@@ -42,6 +42,23 @@ export class Sound {
   giggle(pan: number) {
     [0, 0.09, 0.18].forEach((d, i) => this.tone(880 + i * 130, 700 + i * 130, 0.08, d, 'triangle', 0.3, pan));
   }
+  /** A raccoon's low chitter, nothing like a giggle. */
+  chitter(pan: number) {
+    [0, 0.06, 0.12, 0.2, 0.26].forEach((d, i) => this.tone(260 + (i % 2) * 60, 200, 0.045, d, 'sawtooth', 0.22, pan));
+  }
+  /** Hare's feet on the snow. */
+  thump(pan: number) {
+    [0, 0.12, 0.3, 0.42].forEach((d) => this.tone(130, 60, 0.07, d, 'sine', 0.7, pan));
+  }
+  /** An elf chased out of hiding. */
+  yelp(pan: number) {
+    this.tone(620, 1500, 0.16, 0, 'triangle', 0.5, pan);
+    this.tone(1500, 1000, 0.12, 0.16, 'triangle', 0.35, pan);
+  }
+  /** A raccoon makes off with a parcel. */
+  snatch() {
+    [420, 340, 260].forEach((f, i) => this.tone(f, f * 0.8, 0.12, i * 0.09, 'sawtooth', 0.22));
+  }
   fire() {
     this.tone(190, 48, 0.28, 0, 'sine', 1);
     this.tone(600, 120, 0.1, 0, 'square', 0.12);

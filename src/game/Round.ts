@@ -1,9 +1,11 @@
-import { CONFIG } from './config';
+import { CONFIG, type Wave } from './config';
 
 export type RoundState = 'ready' | 'playing' | 'paused' | 'over';
 
 /** Score, ammunition and clock. Knows nothing about rendering. */
 export class Round {
+  constructor(public wave: Wave = CONFIG.waves[0]) {}
+
   state: RoundState = 'ready';
   timeLeft = CONFIG.round.duration;
   ammo = CONFIG.cannon.magazine;
@@ -19,8 +21,8 @@ export class Round {
   recovered = 0;
   escapes = 0;
 
-  start() {
-    Object.assign(this, new Round());
+  start(wave: Wave = this.wave) {
+    Object.assign(this, new Round(wave));
     this.state = 'playing';
   }
 
@@ -40,11 +42,12 @@ export class Round {
     return this.escapes >= CONFIG.round.maxEscapes;
   }
 
+  /** One star for finishing the wave, more for deliveries. */
   get stars() {
     if (this.failed) return 0;
-    if (this.hits >= 14 && this.accuracy >= 0.7) return 3;
-    if (this.hits >= 8) return 2;
-    return this.hits >= 3 ? 1 : 0;
+    const [two, three] = this.wave.stars;
+    if (this.hits >= three && this.accuracy >= 0.6) return 3;
+    return this.hits >= two ? 2 : 1;
   }
 
   update(dt: number) {

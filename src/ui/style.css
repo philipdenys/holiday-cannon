@@ -30,6 +30,7 @@ body.playing, body.playing #scene { cursor: none; }
 #ring .shut g { animation: slam 0.18s ease-in forwards; color: var(--red); }
 @keyframes slam { to { transform: scale(0.75) rotate(-12deg); } }
 @keyframes shut { 60% { opacity: 1; } 100% { opacity: 0; } }
+#wave { position: absolute; top: 0.95em; left: 50%; transform: translateX(-50%); }
 #combo-label { transform-origin: left; }
 .bump { animation: bump 0.25s; }
 @keyframes bump { 40% { transform: scale(1.25); } }
@@ -63,7 +64,16 @@ body.playing, body.playing #scene { cursor: none; }
 .keys { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; font-size: 0.9em; }
 .keys b { border: 2px solid var(--navy); padding: 0 0.4em; margin-right: 0.35em; }
 .card button { justify-self: start; font: 1.6em 'Patrick Hand', cursive; color: var(--paper); background: var(--navy); border: 0; padding: 0.3em 1.2em; cursor: pointer; }
-.card button:hover { background: #34497a; }
+.card button.plain { background: none; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.8em; }
+.waves { display: grid; gap: 0.5em; }
+.card .waves button { display: flex; justify-content: space-between; align-items: center; gap: 1em; width: 100%; }
+.card .waves button:disabled { background: none; color: var(--navy); opacity: 0.5; box-shadow: inset 0 0 0 2px var(--navy); cursor: default; }
+.waves .got { display: flex; gap: 0.15em; }
+.waves svg { width: 1em; height: 1em; }
+.waves .off { opacity: 0.25; }
+.card button:not(:disabled):hover { background: #34497a; }
+.card button.plain:hover { background: #1d274715; }
 .card button:focus-visible { outline: 3px solid var(--parcel); outline-offset: 3px; }
 .ledger { border-collapse: collapse; width: 100%; }
 .ledger td { border-bottom: 1px solid #1d274740; padding: 0.4em 0; font: 1.35em 'Patrick Hand', cursive; }

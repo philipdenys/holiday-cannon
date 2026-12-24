@@ -23,4 +23,7 @@ export const COLORS = {
   yellow: '#F2D04B',
   navy: '#1D2747',
   cream: '#F4E9CF',
+  raccoon: '#7E8189',
+  raccoonDark: '#33363F',
+  hare: '#9A8470',
 };

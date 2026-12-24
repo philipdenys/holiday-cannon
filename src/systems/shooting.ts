@@ -1,8 +1,9 @@
 import { Raycaster, Sphere, Vector3, type Mesh, type Ray } from 'three';
 import { CONFIG } from '../game/config';
+import type { CritterBrain, CritterKind } from '../game/CritterBrain';
 import type { ElfBrain } from '../game/ElfBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; surface: 'elf' | 'stolen' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; surface: 'elf' | 'critter' | 'stolen' | 'tree' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -15,8 +16,11 @@ const VOLUMES = [
   [1.05, 0.5],
 ];
 
+/** Animals get no extra reach: a near miss should never count against the player. */
+const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38] };
+
 /** What the shot meets first. A tree in front of the elf always wins. */
-export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[]): Shot {
+export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = []): Shot {
   caster.set(ray.origin, ray.direction);
   caster.far = FAR;
   const tree = caster.intersectObjects(trees, false)[0];
@@ -48,6 +52,17 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[]): Shot {
       }
     }
   }
+  for (const critter of critters) {
+    if (!critter.hittable) continue;
+    const [height, radius] = CRITTERS[critter.kind];
+    sphere.center.set(critter.x, critter.y + height, critter.z);
+    sphere.radius = radius;
+    if (!ray.intersectSphere(sphere, tmp)) continue;
+    const d = tmp.distanceTo(ray.origin);
+    if (d >= distance) continue;
+    distance = d;
+    shot = { point: sphere.center.clone(), elf: null, critter, surface: 'critter' };
+  }
   // The stolen parcel is a small target in front of him and wins over the elf himself.
   for (const elf of elves) {
     if (!elf.hittable || !elf.carrying || (shot.elf && shot.elf !== elf)) continue;
@@ -55,7 +70,8 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[]): Shot {
     sphere.center.set(x, y, z);
     sphere.radius = 0.3 * scale;
     if (!ray.intersectSphere(sphere, tmp)) continue;
-    const blocked = tree && tree.distance < tmp.distanceTo(ray.origin);
+    const d = tmp.distanceTo(ray.origin);
+    const blocked = (tree && tree.distance < d) || (shot.critter && distance < d);
     if (!blocked) shot = { point: new Vector3(x, y, z), elf, surface: 'stolen' };
   }
   return shot;

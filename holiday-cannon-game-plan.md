@@ -428,7 +428,7 @@ Do not start by modelling polished elves, trees or a detailed cannon. Build a sm
 | Fire input | Left mouse button |
 | Reload input | R |
 
-These are tuning values, not final balance decisions.
+These are tuning values, not final balance decisions. They describe the V1 prototype; since V2 each wave has three 16-second stops and its own pace, and the live values are in `src/game/config.ts`.
 
 ### Implementation-agent prompt
 

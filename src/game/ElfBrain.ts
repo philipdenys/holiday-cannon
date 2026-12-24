@@ -1,5 +1,5 @@
 import { CONFIG, type Random } from './config';
-import type { Stop } from './route';
+import type { Run, Stop } from './route';
 
 export type ElfState =
   | 'hidden'
@@ -19,8 +19,11 @@ const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing'];
 export type ElfOptions = {
   /** Says whether an earlier elf is still sitting at a spot. */
   occupied?: (x: number, z: number) => boolean;
-  avoidCover?: number;
+  /** Trees that already have someone behind them. */
+  avoid?: number[];
   carrying?: boolean;
+  pace?: number;
+  dashPace?: number;
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -39,6 +42,8 @@ export class ElfBrain {
   /** True once his ring has stamped shut. */
   gotAway = false;
   carrying: boolean;
+  private pace: number;
+  private dashPace: number;
   private occupied: (x: number, z: number) => boolean;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
@@ -47,8 +52,12 @@ export class ElfBrain {
   constructor(private random: Random, readonly stop: Stop, options: ElfOptions = {}) {
     this.occupied = options.occupied ?? (() => false);
     this.carrying = options.carrying ?? false;
-    this.ringTotal = this.ringLeft = CONFIG.elf.ringTime / stop.pace;
-    const choices = stop.frames.map((_, i) => i).filter((i) => i !== options.avoidCover);
+    this.pace = options.pace ?? 1;
+    this.dashPace = options.dashPace ?? 1;
+    this.ringTotal = this.ringLeft = CONFIG.elf.ringTime / this.pace;
+    const all = stop.frames.map((_, i) => i);
+    const free = all.filter((i) => !options.avoid?.includes(i));
+    const choices = free.length ? free : all;
     this.cover = choices[Math.floor(random() * choices.length)];
     this.x = this.stop.frames[this.cover].ax;
     this.z = this.stop.frames[this.cover].az;
@@ -68,6 +77,14 @@ export class ElfBrain {
     if (this.state !== 'dashing' && this.state !== 'leaving' && this.state !== 'escaping') return 0;
     const { rx, rz } = this.stop.frames[this.cover];
     return Math.sign((this.to.x - this.from.x) * rx + (this.to.z - this.from.z) * rz);
+  }
+
+  /** Where he is, or where he will be once he has leaned out. Nobody else may use that spot. */
+  get spot() {
+    if (this.state !== 'peeking') return { x: this.x, z: this.z };
+    const f = this.stop.frames[this.cover];
+    const reach = CONFIG.elf.peekReach * this.side;
+    return { x: f.ax + f.rx * reach, z: f.az + f.rz * reach };
   }
 
   /** Middle of the stolen parcel. It stays behind him until he has leaned out, so the hat shows first. */
@@ -97,7 +114,7 @@ export class ElfBrain {
         break;
       case 'peeking':
         this.placeBeside(f, CONFIG.elf.peekReach * smooth(this.progress));
-        if (done) this.enter('exposed', this.range(CONFIG.elf.exposed) / this.stop.pace);
+        if (done) this.enter('exposed', this.range(CONFIG.elf.exposed) / this.pace);
         break;
       case 'exposed':
         if (done) {
@@ -126,9 +143,9 @@ export class ElfBrain {
   }
 
   /** Starts him off running from a point towards one of the trees. */
-  runIn(x: number, z: number, cover: number, time: number) {
-    this.x = x;
-    this.z = z;
+  runIn({ from, cover, time }: Run) {
+    this.x = from.x;
+    this.z = from.z;
     this.cover = cover;
     this.runTo(cover, 'dashing', 1);
     this.duration = time;
@@ -142,6 +159,23 @@ export class ElfBrain {
     if (!this.hittable) return;
     this.cover = this.nearestCover();
     this.duck();
+  }
+
+  /** A raccoon turns up behind his tree: he bolts for another one. Returns false if he is not hiding. */
+  flush() {
+    if (this.state !== 'hidden') return false;
+    const others = this.stop.frames.map((_, i) => i).filter((i) => i !== this.cover);
+    const next = others[Math.floor(this.random() * others.length)];
+    this.side = next > this.cover ? 1 : -1;
+    this.beginDash(next);
+    return true;
+  }
+
+  /** Takes time off his ring, but never closes it. Returns false when he is out of play. */
+  loseTime(seconds: number) {
+    if (!this.hittable && this.state !== 'hidden') return false;
+    this.ringLeft = Math.min(this.ringLeft, Math.max(CONFIG.critter.ringFloor, this.ringLeft - seconds));
+    return true;
   }
 
   /** Runs for the nearest tree and does not come back. */
@@ -197,7 +231,7 @@ export class ElfBrain {
       this.side = -this.side as 1 | -1;
       this.dashTo = null;
     }
-    this.enter('peeking', CONFIG.elf.peek / this.stop.pace);
+    this.enter('peeking', CONFIG.elf.peek / this.pace);
   }
 
   private sideTaken(side: number) {
@@ -208,7 +242,7 @@ export class ElfBrain {
 
   private beginDash(cover: number) {
     this.cover = cover;
-    this.runTo(cover, 'dashing', CONFIG.elf.dashSpeed * this.stop.pace);
+    this.runTo(cover, 'dashing', CONFIG.elf.dashSpeed * this.dashPace);
   }
 
   private duck() {

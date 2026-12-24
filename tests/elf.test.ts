@@ -46,6 +46,21 @@ describe('ElfBrain', () => {
     expect([...seen].sort()).toEqual(['dashing', 'exposed', 'hidden', 'peeking', 'retreating']);
   });
 
+  it('two elves never lean out at the same spot', () => {
+    const elves: ElfBrain[] = [];
+    const occupied = (x: number, z: number) =>
+      elves.some((e) => ['peeking', 'exposed'].includes(e.state) && Math.hypot(e.spot.x - x, e.spot.z - z) < 1.8);
+    elves.push(make(2, { occupied }, STOPS[2]), make(5, { occupied }, STOPS[2]), make(8, { occupied }, STOPS[2]));
+    for (let i = 0; i < 60 * 120; i++) {
+      for (const e of elves) {
+        e.ringLeft = 5;
+        e.update(1 / 60);
+      }
+      const out = elves.filter((e) => e.state === 'exposed');
+      for (const a of out) for (const b of out) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(1.5);
+    }
+  });
+
   it('stays hidden when both sides of the tree are occupied', () => {
     const elf = make(3, { occupied: () => true });
     for (let i = 0; i < 600; i++) elf.update(1 / 60);
@@ -119,7 +134,7 @@ describe('cover and shots', () => {
 
 describe('postmark ring', () => {
   it('runs only while he is in view, then he gets away', () => {
-    const elf = make(4, {}, STOPS[1]);
+    const elf = make(4, { pace: 1.25 }, STOPS[1]);
     let inView = 0;
     while (!elf.gotAway && inView < 20) {
       const before = elf.ringLeft;
@@ -130,7 +145,7 @@ describe('postmark ring', () => {
       if (visible) inView += 1 / 60;
       else expect(elf.ringLeft).toBe(before);
     }
-    expect(inView).toBeCloseTo(CONFIG.elf.ringTime / STOPS[1].pace, 1);
+    expect(inView).toBeCloseTo(CONFIG.elf.ringTime / 1.25, 1);
     expect(elf.hittable).toBe(false);
     runUntil(elf, 'gone');
   });

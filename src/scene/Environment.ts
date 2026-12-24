@@ -13,11 +13,18 @@ const COVERS = STOPS.flatMap((s) => s.trees);
 const LIGHT = new Vector3(-9, 13, 8);
 
 /** Camera and runner positions during the glide, used to keep the view between them clear. */
-const GLIDE = Array.from({ length: 13 }, (_, i) => {
-  const run = runnerPath(1);
-  const k = i / 12;
-  const p = poseAt(CONFIG.stops[0].time + k * CONFIG.glide.time * 0.999);
-  return { x: p.x, z: p.z, rx: run.from.x + (run.to.x - run.from.x) * k, rz: run.from.z + (run.to.z - run.from.z) * k };
+const GLIDE = STOPS.flatMap((_, stop) => {
+  const start = CONFIG.stops.slice(0, stop + 1).reduce((sum, s) => sum + s.time, 0) + stop * CONFIG.glide.time;
+  return Array.from({ length: 13 }, (_, i) => {
+    const k = i / 12;
+    const p = poseAt(start + k * CONFIG.glide.time * 0.999);
+    if (p.leaving) {
+      const c = ahead(p, 0, 9);
+      return { x: p.x, z: p.z, rx: c.x, rz: c.z };
+    }
+    const run = runnerPath(stop + 1);
+    return { x: p.x, z: p.z, rx: run.from.x + (run.to.x - run.from.x) * k, rz: run.from.z + (run.to.z - run.from.z) * k };
+  });
 });
 
 function distanceToLine(x: number, z: number, ax: number, az: number, bx: number, bz: number) {
@@ -71,7 +78,7 @@ export class Environment {
     scene.add(moon, moon.target);
 
     // Flat near the action, gently rolling behind it.
-    const ground = new PlaneGeometry(170, 130, 57, 43).rotateX(-Math.PI / 2).translate(18, 0, -22);
+    const ground = new PlaneGeometry(200, 175, 67, 58).rotateX(-Math.PI / 2).translate(20, 0, 8);
     const pos = ground.attributes.position as BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       pos.setY(i, height(pos.getX(i), pos.getZ(i)));
@@ -119,7 +126,7 @@ export class Environment {
     scene.add(forest);
 
     const mounds = new Group();
-    for (const [x, z, s] of [[-4.5, -1.5, 1.1], [4.2, -3.2, 0.8], [-9, -4, 1.3], [2.4, -14.5, 0.9], [9.5, -4.5, 1], [24.5, 3.8, 1], [21, -4.6, 0.8]]) {
+    for (const [x, z, s] of [[-4.5, -1.5, 1.1], [4.2, -3.2, 0.8], [-9, -4, 1.3], [2.4, -14.5, 0.9], [9.5, -4.5, 1], [24.5, 3.8, 1], [21, -4.6, 0.8], [30.5, 22.5, 0.9], [36.5, 14.5, 1.1]]) {
       const m = new Mesh(new IcosahedronGeometry(s, 1), flat(COLORS.snow));
       m.position.set(x, -0.12 * s, z);
       m.scale.set(1.7, 0.34, 1);

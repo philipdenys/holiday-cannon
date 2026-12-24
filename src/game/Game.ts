@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
 import { Cannon } from '../entities/Cannon';
 import { Effects } from '../entities/Effects';
+import { CritterView } from '../entities/CritterView';
 import { createStolenParcel, ElfView } from '../entities/ElfView';
 import { Environment } from '../scene/Environment';
 import { setOutlineResolution } from '../scene/outline';
@@ -10,9 +11,11 @@ import type { Sound } from '../systems/Sound';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
 import { CONFIG } from './config';
+import { Progress } from './Progress';
+import { CritterBrain, type CritterKind } from './CritterBrain';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { Round } from './Round';
-import { poseAt, runnerPath, STOPS, type Pose } from './route';
+import { lastDashPath, poseAt, runnerPath, STOPS, type Pose, type Run } from './route';
 
 type Elf = { brain: ElfBrain; view: ElfView; kind: number; last: ElfState };
 const ASPECT = 16 / 9;
@@ -22,6 +25,8 @@ const FOV = 46;
 export class Game {
   readonly round = new Round();
   readonly elves: Elf[] = [];
+  /** The animal crossing right now, if any. */
+  critter: { brain: CritterBrain; view: CritterView } | null = null;
   readonly camera = new PerspectiveCamera(FOV, ASPECT, 0.1, 90);
   private scene = new Scene();
   private environment = new Environment(this.scene);
@@ -29,12 +34,17 @@ export class Game {
   private cannon = new Cannon();
   private hud = new HUD();
   private sheet = new Sheet();
+  private progress = new Progress();
+  private waveIndex = 0;
+  private lastDashDone = false;
   private ring = new PostmarkRing();
   private pose: Pose = poseAt(0);
   private caster = new Raycaster();
   private aimPoint = new Vector3();
   private respawn = 0;
   private spawned = 0;
+  private critterIn = 0;
+  private lastCritter: CritterKind = 'hare';
   private time = 0;
   /** A click that came just too early; it fires as soon as the cannon can. */
   private queued = false;
@@ -49,20 +59,54 @@ export class Game {
     window.addEventListener('blur', () => this.round.state === 'playing' && this.togglePause());
     window.addEventListener('resize', () => this.resize());
     this.resize();
-    this.sheet.start(() => this.start());
+    this.warmUp();
+    this.menu();
   }
 
-  start() {
-    this.sound.unlock();
+  /** Draws one of everything while the start page loads, so the first elf causes no stutter. */
+  private warmUp() {
+    const elf = new ElfBrain(Math.random, STOPS[0], { carrying: true });
+    elf.state = 'exposed';
+    const views = [new ElfView(elf, 0), ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, STOPS[0], 0, 1)))];
+    for (const view of views) {
+      view.update(0, this.pose);
+      this.scene.add(view.root);
+    }
+    this.aim();
+    this.renderer.render(this.scene, this.camera);
+    for (const view of views) this.scene.remove(view.root);
+  }
+
+  private menu() {
+    this.round.state = 'ready';
+    this.clearField();
+    this.pose = poseAt(0);
+    this.sheet.start(this.progress, (wave) => this.start(wave));
+  }
+
+  private clearField() {
     for (const e of this.elves) this.scene.remove(e.view.root);
     this.elves.length = 0;
+    this.removeCritter();
     this.effects.clear();
     this.ring.hide();
-    this.round.start();
     this.queued = false;
+  }
+
+  start(wave = this.waveIndex) {
+    this.sound.unlock();
+    this.clearField();
+    this.waveIndex = wave;
+    this.round.start(CONFIG.waves[wave]);
+    this.pose = poseAt(0);
+    this.lastDashDone = false;
+    this.finished = false;
+    this.endDelay = 0;
     this.respawn = 0.4;
     this.spawned = 0;
+    this.critterIn = CONFIG.critter.first;
     this.sheet.hide();
+    this.hud.say(this.round.wave.title);
   }
 
   update(dt: number) {
@@ -73,6 +117,7 @@ export class Game {
       if (this.queued && !this.round.coolingDown) this.fire();
       if (this.round.state === 'playing') this.updateSpawning(dt);
       this.updateElves(dt);
+      this.updateCritter(dt);
       this.effects.update(dt);
       this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
@@ -91,10 +136,12 @@ export class Game {
     this.endDelay += dt;
     if (this.endDelay < 0.7) return;
     this.finished = true;
-    this.sheet.results(this.round, () => {
-      this.finished = false;
-      this.endDelay = 0;
-      this.start();
+    const { round, waveIndex: wave } = this;
+    const newBest = this.progress.record(wave, round.stars, round.score);
+    this.sheet.results(round, newBest, CONFIG.waves[wave + 1], {
+      next: () => this.start(wave + 1),
+      again: () => this.start(wave),
+      menu: () => this.menu(),
     });
   }
 
@@ -102,19 +149,38 @@ export class Game {
   private travel() {
     const before = this.pose;
     this.pose = poseAt(this.round.elapsed);
-    const { gliding, stop } = this.pose;
+    const { gliding, leaving, stop, left } = this.pose;
     if (gliding && !before.gliding) {
       // Whoever is still about slips off, without counting as an escape.
       for (const e of this.elves) if (e.brain.hittable || e.brain.state === 'hidden') e.brain.flee();
-      const run = runnerPath(stop);
-      const brain = new ElfBrain(Math.random, STOPS[stop], { carrying: true, occupied: this.occupied });
-      brain.runIn(run.from.x, run.from.z, run.cover, run.time);
-      this.addElf(brain);
+      this.critter?.brain.flee();
+      if (!leaving) this.addRunner(runnerPath(stop), stop);
       this.sound.bells(CONFIG.glide.time);
     } else if (!gliding && before.gliding) {
       for (const e of this.elves) if (e.brain.stop !== STOPS[stop]) e.brain.state = 'gone';
+      this.removeCritter();
       this.respawn = CONFIG.elf.respawnDelay;
+    } else if (stop === STOPS.length - 1 && !gliding && left < CONFIG.lastDash && !this.lastDashDone) {
+      this.lastDashDone = true;
+      this.addRunner(lastDashPath(), stop);
     }
+  }
+
+  private addRunner(run: Run, stop: number) {
+    const brain = this.createBrain(stop, true);
+    brain.runIn(run);
+    this.addElf(brain);
+  }
+
+  private createBrain(stop: number, carrying: boolean) {
+    const { pace, dash } = this.round.wave;
+    return new ElfBrain(Math.random, STOPS[stop], {
+      occupied: this.occupied,
+      avoid: this.elves.filter((e) => e.brain.stop === STOPS[stop]).map((e) => e.brain.cover),
+      carrying,
+      pace: pace[stop],
+      dashPace: dash,
+    });
   }
 
   private updateRing() {
@@ -153,14 +219,16 @@ export class Game {
       return;
     }
     this.aim();
-    const shot = resolveShot(this.caster.ray, this.environment.trees, this.elves.map((e) => e.brain));
+    const shot = resolveShot(this.caster.ray, this.environment.trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : []);
     this.cannon.fire();
     this.sound.fire();
     if (this.round.reloadLeft > 0) this.sound.reload();
     if (shot.surface === 'elf') shot.elf!.startle();
+    shot.critter?.startle();
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
+      if (shot.critter) return this.hitCritter(shot.critter, shot.point);
       if (shot.elf) {
         const first = this.round.hits === 0;
         shot.elf.deliver();
@@ -197,25 +265,81 @@ export class Game {
     this.effects.fly(createStolenParcel(kind), from, this.camera.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
   }
 
-  /** One elf causes trouble at a time; the next follows once he is hit. */
+  /** The parcel is wasted and the combo gone. A raccoon also eats into the elf's ring. */
+  private hitCritter(critter: CritterBrain, point: Vector3) {
+    const at = this.onScreen(point.clone());
+    critter.hit();
+    this.round.miss();
+    this.effects.snow(point, 10);
+    if (critter.kind === 'hare') {
+      this.sound.miss();
+      this.hud.popup('Just a hare', at.x, at.y + 0.08, 'miss');
+      return;
+    }
+    const { ringPenalty } = CONFIG.critter;
+    // Only the elf closest to getting away pays, however many are about.
+    const cost = [...this.elves].sort((a, b) => a.brain.ringLeft - b.brain.ringLeft).some((e) => e.brain.loseTime(ringPenalty));
+    this.sound.snatch();
+    this.hud.popup(cost ? `Raccoon! -${ringPenalty} s` : 'Raccoon!', at.x, at.y + 0.24, 'away');
+  }
+
+  private removeCritter() {
+    if (this.critter) this.scene.remove(this.critter.view.root);
+    this.critter = null;
+  }
+
+  private updateCritter(dt: number) {
+    if (this.round.state === 'playing') {
+      this.critterIn -= dt;
+      if (this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
+    }
+    if (!this.critter) return;
+    const { brain, view } = this.critter;
+    brain.update(dt);
+    view.update(dt, this.pose);
+    if (brain.state === 'lurking' && !brain.flushed) {
+      // The short wait lets an elf who just arrived vanish before he bolts.
+      const elf = this.elves.find((e) => e.brain.stop === brain.stop && e.brain.cover === brain.cover && e.brain.state === 'hidden' && e.brain.t > 0.2);
+      if (elf?.brain.flush()) {
+        brain.flushed = true;
+        this.sound.yelp(this.onScreen(new Vector3(elf.brain.x, 1, elf.brain.z)).x);
+      }
+    }
+    if (brain.state === 'gone') this.removeCritter();
+  }
+
+  private addCritter() {
+    const [min, max] = CONFIG.critter.every;
+    this.critterIn = min + (max - min) * Math.random();
+    // Usually the other animal, so both turn up in a round.
+    const other: CritterKind = this.lastCritter === 'hare' ? 'raccoon' : 'hare';
+    const kind = Math.random() < 0.7 ? other : this.lastCritter;
+    this.lastCritter = kind;
+    const elf = this.elves.find((e) => e.brain.hittable || e.brain.state === 'hidden');
+    const brain = CritterBrain.enter(kind, STOPS[this.pose.stop], Math.random, elf?.brain.cover);
+    const view = new CritterView(brain);
+    this.critter = { brain, view };
+    this.scene.add(view.root);
+    const pan = this.onScreen(new Vector3(brain.x, 1, brain.z)).x;
+    if (kind === 'raccoon') this.sound.chitter(pan);
+    else this.sound.thump(pan);
+  }
+
+  /** Keeps as many elves about as the wave asks for at this stop. */
   private updateSpawning(dt: number) {
     if (this.pose.gliding || this.pose.left < CONFIG.elf.lastCall) return;
-    if (this.elves.some((e) => e.brain.hittable || e.brain.state === 'hidden' || e.brain.state === 'startled')) return;
+    const { crew, stolen } = this.round.wave;
+    const about = this.elves.filter((e) => e.brain.hittable || e.brain.state === 'hidden' || e.brain.state === 'startled').length;
+    if (about >= crew[this.pose.stop]) return;
     this.respawn -= dt;
     if (this.respawn > 0) return;
     this.respawn = CONFIG.elf.respawnDelay;
-    this.addElf(
-      new ElfBrain(Math.random, STOPS[this.pose.stop], {
-        occupied: this.occupied,
-        avoidCover: this.elves.at(-1)?.brain.cover,
-        // The first elf of a round keeps it simple.
-        carrying: this.spawned > 0 && Math.random() < CONFIG.elf.stolenChance,
-      }),
-    );
+    // The first elf of a wave keeps it simple.
+    this.addElf(this.createBrain(this.pose.stop, this.spawned > 0 && Math.random() < stolen));
   }
 
   private occupied = (x: number, z: number) =>
-    this.elves.some((e) => (e.brain.state === 'delivered' || e.brain.state === 'leaving') && Math.hypot(e.brain.x - x, e.brain.z - z) < 1.8);
+    this.elves.some((e) => ['delivered', 'leaving', 'startled', 'peeking', 'exposed'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
 
   private addElf(brain: ElfBrain) {
     const kind = this.spawned++ % 3;
@@ -255,7 +379,10 @@ export class Game {
   private togglePause() {
     if (this.round.state === 'playing') {
       this.round.state = 'paused';
-      this.sheet.pause(() => this.togglePause());
+      this.sheet.pause(
+        () => this.togglePause(),
+        () => this.menu(),
+      );
     } else if (this.round.state === 'paused') {
       this.round.state = 'playing';
       this.sheet.hide();

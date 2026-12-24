@@ -64,6 +64,24 @@ describe('Round', () => {
     expect(r.hit()).toBe(200);
   });
 
+  it('gives one star for finishing and more for deliveries', () => {
+    const r = playing();
+    const [two, three] = CONFIG.waves[0].stars;
+    expect(r.stars).toBe(1);
+    const deliver = (n: number) => {
+      while (r.hits < n) {
+        fireOnce(r);
+        r.reloadLeft = 0;
+        r.ammo = 5;
+        r.hit();
+      }
+    };
+    deliver(two);
+    expect(r.stars).toBe(2);
+    deliver(three);
+    expect(r.stars).toBe(3);
+  });
+
   it('ends on time, ignores input afterwards and restarts clean', () => {
     const r = playing();
     fireOnce(r);

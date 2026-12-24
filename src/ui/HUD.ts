@@ -1,4 +1,5 @@
-import { CONFIG } from '../game/config';
+import { CONFIG, type Wave } from '../game/config';
+import type { Progress } from '../game/Progress';
 import type { Round } from '../game/Round';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -27,6 +28,7 @@ export class HUD {
     $('hud').hidden = !playing;
     if (!playing) return;
     $('score').textContent = String(round.score);
+    $('wave').textContent = `Wave ${round.wave.name}`;
     $('time').textContent = clock(round.timeLeft);
     const combo = round.multiplier;
     $('combo').textContent = `x${combo}`;
@@ -71,53 +73,72 @@ export class HUD {
   }
 }
 
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.8L18.2 22 12 18l-6.2 4 1.6-7.6L2 9.6 9 9z"/></svg>';
+
 /** Start, pause and results pages. */
 export class Sheet {
   private el = $('sheet');
 
-  private show(html: string, action: () => void) {
-    this.el.innerHTML = html;
-    const button = this.el.querySelector('button')!;
-    button.addEventListener('click', action);
-    button.focus();
+  /** Buttons run the actions in the order they appear. */
+  private show(html: string, actions: (() => void)[]) {
+    this.el.innerHTML = `<div class="card">${html}</div>`;
+    const shown = performance.now();
+    const buttons = [...this.el.querySelectorAll('button')];
+    buttons.forEach((b, i) =>
+      b.addEventListener('click', () => {
+        // A last shot fired as the page appears must not press a button.
+        if (performance.now() - shown > 350) actions[i]();
+      }),
+    );
+    const main = buttons.filter((b) => !b.disabled && !b.classList.contains('plain'));
+    (main.at(-1) ?? buttons[0]).focus();
   }
 
   hide() {
     this.el.innerHTML = '';
   }
 
-  start(play: () => void) {
+  start(progress: Progress, play: (wave: number) => void) {
+    const waves = CONFIG.waves.map((w, i) => {
+      const open = progress.isOpen(i);
+      const { stars } = progress.best[i];
+      const right = open ? `<span class="got" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => (n <= stars ? STAR : STAR.replace('<svg', '<svg class="off"'))).join('')}</span>` : '<span>Locked</span>';
+      return `<button ${open ? '' : 'disabled'}><span>${w.name} ${w.title}</span>${right}</button>`;
+    });
     this.show(
-      `<div class="card"><h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
+      `<h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
       <p>Elves are raiding the mail route. Wait until one leans out from behind a tree, then send him a parcel.</p>
-      <p>Get him before the postmark ring closes. Three escapes end the round. Shoot stolen gifts out of their arms for a bonus.</p>
+      <p>Get him before the postmark ring closes. Three escapes end the wave. Shoot stolen gifts out of their arms for a bonus.</p>
+      <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
-      <button>Start the round</button></div>`,
-      play,
+      <div class="waves">${waves.join('')}</div>`,
+      CONFIG.waves.map((_, i) => () => play(i)),
     );
   }
 
-  pause(resume: () => void) {
-    this.show('<div class="card"><h2>Paused</h2><button>Carry on</button></div>', resume);
+  pause(resume: () => void, quit: () => void) {
+    this.show('<h2>Paused</h2><div class="actions"><button>Carry on</button><button class="plain">All waves</button></div>', [resume, quit]);
   }
 
-  results(round: Round, again: () => void) {
-    const star = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.8L18.2 22 12 18l-6.2 4 1.6-7.6L2 9.6 9 9z"/></svg>';
-    const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? star : ''}</span>`).join('');
+  results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void }) {
+    const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? STAR : ''}</span>`).join('');
     const rows = [
       ['Delivered', round.hits],
       ['Mail recovered', round.recovered],
       ['Got away', round.escapes],
-      ['Parcels fired', round.shots],
       ['Accuracy', `${Math.round(round.accuracy * 100)}%`],
       ['Best streak', round.bestStreak],
-      ['Score', round.score],
+      [newBest ? 'Score, your best yet' : 'Score', round.score],
     ];
+    const buttons = round.failed
+      ? '<button>Try again</button><button class="plain">All waves</button>'
+      : `${next ? `<button>Next: ${next.name} ${next.title}</button>` : ''}<button class="${next ? 'plain' : ''}">Play again</button><button class="plain">All waves</button>`;
     this.show(
-      `<div class="card"><h2>${round.failed ? 'Three got away' : 'Delivery ledger'}</h2><div class="stamps" role="img" aria-label="${round.stars} of 3 stars">${stamps}</div>
+      `<h2>${round.failed ? 'Three got away' : `Wave ${round.wave.name} delivered`}</h2>
+      <div class="stamps" role="img" aria-label="${round.stars} of 3 stars">${stamps}</div>
       <table class="ledger">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
-      <button>Go again</button></div>`,
-      again,
+      <div class="actions">${buttons}</div>`,
+      round.failed || !next ? [go.again, go.menu] : [go.next, go.again, go.menu],
     );
   }
 }
