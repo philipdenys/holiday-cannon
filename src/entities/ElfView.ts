@@ -273,6 +273,20 @@ export class ElfView {
         break;
       }
       case 'resting':
+        if (brain.kind === 'pincher') {
+          // Stops in the open just to pull a face.
+          tongue = true;
+          open = 0.8;
+          armOut = [2.45 + Math.sin(c * 22) * 0.18, 2.45 - Math.sin(c * 22) * 0.18];
+          headTilt = Math.sin(c * 9) * 0.16;
+          break;
+        }
+        if (careful) {
+          // Sweeps his light over the snow before he goes on.
+          headTilt = Math.sin(c * 4) * 0.12;
+          headNod = 0.15;
+          break;
+        }
         // Hands on his knees, puffing.
         armForward = [0.7, 0.7];
         headNod = 0.12;

@@ -12,6 +12,8 @@ type Entry = {
   urgent?: boolean;
   /** Seconds before the same cue may speak again. Without it: once per round. */
   every?: number;
+  /** Seconds of silence afterwards, when longer than usual. */
+  silence?: number;
 };
 
 /** Everything said on the way by Odile, and by Button once he rides along. No line is longer than eight words. */
@@ -23,6 +25,9 @@ export const LINES = {
   'wave 2.2': { lines: ['Wicks. Watch which tree starts to glow.'], tip: true },
   lantern: { lines: ['Shoot that lantern. See who’s hiding.'], tip: true },
   'old names': { lines: ['Those signs are older than the depot.'], tip: true },
+  'wave 2.3': { lines: ['Long runs now. They stop halfway.'], tip: true },
+  /** Tove has just asked about the stamp. She changes the subject, then says nothing for a good while. */
+  stamp: { lines: ['Old ink. Watch the road.'], urgent: true, silence: 20 },
   joins: { lines: ['I’m your spotter now. I brought a scarf.'], who: 'Button' },
   'blank label': { lines: ['This one’s blank too. I checked twice.'], who: 'Button' },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },
@@ -107,7 +112,7 @@ export class Radio {
     this.last.set(id, this.clock);
     const line = entry.lines[turn % entry.lines.length];
     this.hold(readingTime(line));
-    this.quietUntil = this.busyUntil + CONFIG.radio.gap;
+    this.quietUntil = this.busyUntil + (entry.silence ?? CONFIG.radio.gap);
     return line;
   }
 

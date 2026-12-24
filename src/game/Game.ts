@@ -60,6 +60,9 @@ export class Game {
   private emptied = 0;
   /** Tove comments on her first delivery as soon as nobody else is talking. */
   private toveDue = false;
+  /** The talk about the stamp: Tove has asked, Odile has answered. */
+  private asked = false;
+  private answered = false;
   private waveIndex = 0;
   private lastDashDone = false;
   private ring = new PostmarkRing();
@@ -166,6 +169,8 @@ export class Game {
     this.sheet.hide();
     this.blocked = this.emptied = 0;
     this.toveDue = false;
+    this.asked = this.answered = false;
+    this.button.reset();
     this.radio.startRound();
     this.say(this.round.wave.title);
     if (this.round.wave.boss) this.addBoss();
@@ -256,7 +261,19 @@ export class Game {
       if (round.elapsed > 7) this.radioCue('joins');
       if (this.pose.stop > 0 && !this.pose.gliding) this.radioCue('blank label');
     }
-    if (round.wave.oldNames && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('old names');
+    if (round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding && !this.radio.busy) {
+      if (!this.asked) {
+        this.asked = true;
+        this.button.showStamp();
+        this.say('Same red stamp on every blank one.', 'Tove');
+        return;
+      }
+      if (!this.answered) {
+        this.answered = true;
+        this.radioCue('stamp');
+      }
+    }
+    if (round.wave.oldNames && !round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('old names');
     // By the second stop there is time to look around.
     if (round.wave.openedMail && this.pose.stop > 0 && !this.pose.gliding) this.radioCue(round.wave.openedMail === 'intact' ? 'toys left' : 'labels gone');
     if (this.emptied >= 3) this.radioCue('reloadKey');
@@ -301,7 +318,8 @@ export class Game {
 
   /** Whoever is new in a wave comes out first. A Wick is too slow to race the sledge. */
   private pickKind(running: boolean): ElfKind {
-    const { skitters = 0, wicks = 0 } = this.round.wave;
+    const { skitters = 0, wicks = 0, crossings } = this.round.wave;
+    if (this.spawned === 0 && crossings) return 'pincher';
     if (this.spawned === 0 && (wicks || skitters)) return wicks ? 'wick' : 'skitter';
     const roll = Math.random();
     if (roll < wicks) return running ? 'pincher' : 'wick';
@@ -309,7 +327,7 @@ export class Game {
   }
 
   private createBrain(stop: number, carrying: boolean, running = false) {
-    const { pace, dash } = this.round.wave;
+    const { pace, dash, crossings } = this.round.wave;
     const kind = this.pickKind(running);
     return new ElfBrain(Math.random, this.route.stops[stop], {
       kind,
@@ -319,6 +337,7 @@ export class Game {
       carrying: carrying && kind !== 'wick',
       pace: pace[stop],
       dashPace: dash,
+      crossings,
     });
   }
 
@@ -634,8 +653,8 @@ export class Game {
     this.addElf(this.createBrain(this.pose.stop, this.spawned > 0 && Math.random() < stolen));
   }
 
-  private occupied = (x: number, z: number) =>
-    this.elves.some((e) => ['delivered', 'leaving', 'startled', 'snowed', 'peeking', 'exposed', 'resting', 'dazzled'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
+  private occupied = (x: number, z: number, self: ElfBrain) =>
+    this.elves.some((e) => e.brain !== self && ['delivered', 'leaving', 'startled', 'snowed', 'peeking', 'exposed', 'resting', 'dazzled'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
 
   private addElf(brain: ElfBrain) {
     const kind = this.spawned++ % 3;
@@ -677,6 +696,8 @@ export class Game {
           this.hud.popup('Got away!', at.x, at.y + 0.15, 'away');
         }
       }
+      // Halfway across, a Pincher cannot resist a giggle.
+      if (state !== e.last && state === 'resting' && e.brain.kind === 'pincher') this.sound.giggle(this.panOf(e.brain));
       e.last = e.brain.state;
       e.view.update(dt, this.pose);
     }

@@ -37,6 +37,8 @@ Region 2, Lantern Row, has begun. Beating the boss opens 2.1 Skitters: small elv
 
 Wave 2.2 brings Wicks: slow elves in wide lilac hats who hide for a long time, but whose lantern glows behind their tree and flares up before they look out. The street lanterns can be shot too. One that is hit swings its light behind the trees beside it, and an elf hiding there stumbles out and stands blinking. The old signposts can be read here for the first time.
 
-Still to come: the longer routes and the Label Run.
+In wave 2.3 elves run the whole row of trees and stop halfway across one of the gaps, in either one. Tove asks about the red stamp on the blank parcels; Odile changes the subject and then says little for a while.
+
+Still to come: the Label Run, the boss of this region.
 
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

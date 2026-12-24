@@ -7,7 +7,7 @@ export type ElfState =
   | 'exposed'
   | 'retreating'
   | 'dashing'
-  | 'resting' // out of breath, halfway across a gap
+  | 'resting' // standing still halfway across a gap
   | 'snowed' // up to his neck in snow from a branch
   | 'dazzled' // blinking in the light of a swinging lantern
   | 'startled' // a parcel is on its way to him
@@ -21,13 +21,15 @@ const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 're
 
 export type ElfOptions = {
   kind?: ElfKind;
-  /** Says whether an earlier elf is still sitting at a spot. */
-  occupied?: (x: number, z: number) => boolean;
+  /** Says whether another elf is still at a spot. */
+  occupied?: (x: number, z: number, self: ElfBrain) => boolean;
   /** Trees that already have someone behind them. */
   avoid?: number[];
   carrying?: boolean;
   pace?: number;
   dashPace?: number;
+  /** Runs the whole row and stops halfway across a gap. */
+  crossings?: boolean;
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -50,11 +52,13 @@ export class ElfBrain {
   readonly tuning: ElfTuning;
   private pace: number;
   private dashPace: number;
-  private occupied: (x: number, z: number) => boolean;
+  private occupied: (x: number, z: number, self: ElfBrain) => boolean;
+  private crossings: boolean;
   /** Set when he fell out of the boss's coat. */
   private drop = 0;
-  /** On the first of two dashes. */
-  private halfway = false;
+  /** Points still to pass on this run, before the tree he is making for. */
+  private legs: { x: number; z: number; rest: boolean }[] = [];
+  private restNext = false;
   private settle = 0.25;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
@@ -63,6 +67,13 @@ export class ElfBrain {
   constructor(private random: Random, readonly stop: Stop, options: ElfOptions = {}) {
     this.kind = options.kind ?? 'pincher';
     this.tuning = { ...CONFIG.elf, ...CONFIG.kinds[this.kind] };
+    this.crossings = options.crossings ?? false;
+    if (this.crossings) {
+      const { pause, chance, ring } = CONFIG.crossing;
+      this.tuning.breather ||= pause;
+      this.tuning.dashChance = Math.max(this.tuning.dashChance, chance);
+      this.tuning.ringTime *= ring;
+    }
     this.occupied = options.occupied ?? (() => false);
     this.carrying = options.carrying ?? false;
     this.pace = options.pace ?? 1;
@@ -156,13 +167,17 @@ export class ElfBrain {
       case 'dashing':
         this.slide(this.progress);
         if (!done) break;
-        if (this.halfway) {
-          this.halfway = false;
+        if (this.restNext) {
+          this.restNext = false;
           this.enter('resting', this.tuning.breather / this.pace);
-        } else this.hide();
+        } else if (this.legs.length) this.nextLeg();
+        else if (this.arrived()) this.hide();
+        else this.runTo(this.cover, 'dashing', this.tuning.dashSpeed * this.dashPace);
         break;
       case 'resting':
-        if (done) this.runTo(this.cover, 'dashing', this.tuning.dashSpeed * this.dashPace);
+        if (!done) break;
+        if (this.legs.length) this.nextLeg();
+        else this.runTo(this.cover, 'dashing', this.tuning.dashSpeed * this.dashPace);
         break;
       case 'snowed':
         this.slide(smooth(Math.min(1, this.t / 0.15)));
@@ -320,7 +335,7 @@ export class ElfBrain {
       this.dashTo = others[Math.floor(this.random() * others.length)];
       this.side = this.dashTo > this.cover ? 1 : -1;
       // A feint: he shows on one side, then shoots out on the other.
-      if (this.tuning.breather) this.side = -this.side as 1 | -1;
+      if (this.kind === 'skitter') this.side = -this.side as 1 | -1;
     }
     if (this.sideTaken(this.side)) {
       if (this.sideTaken(-this.side)) return this.hide();
@@ -333,27 +348,59 @@ export class ElfBrain {
   private sideTaken(side: number) {
     const f = this.stop.frames[this.cover];
     const s = side * this.tuning.peekReach;
-    return this.occupied(f.ax + f.rx * s, f.az + f.rz * s);
+    return this.occupied(f.ax + f.rx * s, f.az + f.rz * s, this);
   }
 
-  /** Trees he may run to. If he stops for breath, only a neighbour will do: halfway to the far one is behind the middle tree. */
+  /** Trees he may run to: on the long way round as far as he can go, otherwise a neighbour if he stops for breath. */
   private nextCovers() {
+    const last = this.stop.frames.length - 1;
+    // From the middle tree both ends are one gap away.
+    if (this.crossings && (this.cover === 0 || this.cover === last)) return [last - this.cover];
     const reach = this.tuning.breather ? 1 : Infinity;
     return this.stop.frames.map((_, i) => i).filter((i) => i !== this.cover && Math.abs(i - this.cover) <= reach);
   }
 
   private beginDash(cover: number) {
     if (this.tuning.breather) {
-      const a = this.stop.frames[this.cover];
-      const b = this.stop.frames[cover];
+      this.legs = this.wayTo(cover);
       this.cover = cover;
-      this.halfway = true;
-      this.from = { x: this.x, z: this.z };
-      this.to = { x: (a.ax + b.ax) / 2, z: (a.az + b.az) / 2 };
-      return this.enter('dashing', Math.hypot(this.to.x - this.x, this.to.z - this.z) / (this.tuning.dashSpeed * this.dashPace));
+      return this.nextLeg();
     }
     this.cover = cover;
     this.runTo(cover, 'dashing', this.tuning.dashSpeed * this.dashPace);
+  }
+
+  /** The middle of every gap on the way, and the back of every tree he passes. */
+  private wayTo(cover: number) {
+    const step = cover > this.cover ? 1 : -1;
+    const gaps: number[] = [];
+    for (let i = this.cover; i !== cover; i += step) gaps.push(i);
+    const middle = (i: number) => {
+      const [a, b] = [this.stop.frames[i], this.stop.frames[i + step]];
+      return { x: (a.ax + b.ax) / 2, z: (a.az + b.az) / 2 };
+    };
+    // A Skitter is out of breath in every gap. Others stop in one, preferably where nobody is sitting.
+    const free = gaps.filter((i) => !this.occupied(middle(i).x, middle(i).z, this));
+    const choices = free.length ? free : gaps;
+    const stopAt = choices[Math.floor(this.random() * choices.length)];
+    return gaps.flatMap((i) => {
+      const { ax, az } = this.stop.frames[i + step];
+      const half = { ...middle(i), rest: this.kind === 'skitter' || i === stopAt };
+      return i + step === cover ? [half] : [half, { x: ax, z: az, rest: false }];
+    });
+  }
+
+  private nextLeg() {
+    const { x, z, rest } = this.legs.shift()!;
+    this.restNext = rest;
+    this.from = { x: this.x, z: this.z };
+    this.to = { x, z };
+    this.enter('dashing', Math.hypot(x - this.x, z - this.z) / (this.tuning.dashSpeed * this.dashPace));
+  }
+
+  private arrived() {
+    const f = this.stop.frames[this.cover];
+    return Math.hypot(f.ax - this.x, f.az - this.z) < 0.01;
   }
 
   private duck() {
@@ -374,7 +421,8 @@ export class ElfBrain {
   }
 
   private runTo(cover: number, state: ElfState, speed: number) {
-    this.halfway = false;
+    this.legs = [];
+    this.restNext = false;
     this.from = { x: this.x, z: this.z };
     this.to = { x: this.stop.frames[cover].ax, z: this.stop.frames[cover].az };
     this.enter(state, Math.hypot(this.to.x - this.x, this.to.z - this.z) / speed);

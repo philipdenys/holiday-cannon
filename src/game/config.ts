@@ -18,6 +18,10 @@ export type Wave = {
   duration?: number;
   /** Opened stolen gifts lie along the route. From 1.3 it shows that their labels are gone. */
   openedMail?: 'intact' | 'labels gone';
+  /** Elves run past two trees at once and stop halfway across a gap. */
+  crossings?: boolean;
+  /** Tove asks Odile about the stamp on the blank parcels. */
+  stampTalk?: boolean;
   /** The old signposts here can still be read. */
   oldNames?: boolean;
   /** Tove's remark in the ledger after finishing it. */
@@ -97,6 +101,9 @@ export const CONFIG = {
       dashChance: 0.4,
     },
   } as Record<ElfKind, Partial<ElfTuning>>,
+  /** The long way round, from 2.3: `pause` is the stop halfway across one of the gaps, `chance` how often an elf runs at all.
+   *  The run is long, so his ring gets `ring` times as much time. */
+  crossing: { pause: 0.9, chance: 0.8, ring: 1.12 },
   /** Animals that cross the stops. Hitting one wastes the parcel and breaks the combo. */
   critter: {
     /** Seconds into the round before the first one. */
@@ -219,7 +226,8 @@ export const CONFIG = {
       ],
       // Behind the gaps, so an elf in the open stands against the light.
       lanterns: [[[-3.4, 21.5], [3.9, 22.5], [-7.6, 9]], [[-3.8, 20], [3.6, 20.5], [7.8, 8.5]], [[-3.9, 21], [3.5, 21.5], [-7.4, 8.5]]],
-      signs: [[[-4.6, 9.5]], [[4.9, 7.6]], [[-4.5, 9.2]]],
+      // In front of the middle of a tree, where they hide nobody who leans out.
+      signs: [[[-4.4, 9.6]], [[4.2, 9]], [[-3.65, 9.4]]],
     },
   ] as Region[],
   glide: { time: 4 },
@@ -237,6 +245,7 @@ export const CONFIG = {
     { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, note: 'The road to Lantern Row is open.' },
     { name: '2.1', title: 'Skitters', region: 1, pace: [0.75, 0.8, 0.85], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
     { name: '2.2', title: 'Wicks', region: 1, pace: [0.9, 0.95, 1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
+    { name: '2.3', title: 'The long way round', region: 1, pace: [0.9, 0.95, 1], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
   ] as Wave[],
 };
 

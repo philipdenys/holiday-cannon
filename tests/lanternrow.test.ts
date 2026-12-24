@@ -52,6 +52,22 @@ describe('Lantern Row route', () => {
     }
   });
 
+  it('has no signpost in front of an elf in the open', () => {
+    route.stops.forEach((s, i) => {
+      const angle = (x: number, z: number) => Math.atan2((x - s.x) * Math.cos(s.yaw) - (z - s.z) * Math.sin(s.yaw), -(x - s.x) * Math.sin(s.yaw) - (z - s.z) * Math.cos(s.yaw));
+      for (const [right, forward] of route.region.signs[i]) {
+        for (const f of s.frames) {
+          for (const side of [-1, 1]) {
+            const [x, z] = [f.ax + f.rx * 2.3 * side, f.az + f.rz * 2.3 * side];
+            const apart = Math.abs(angle(x, z) - Math.atan2(right, forward));
+            // Half a signpost and half an elf, as seen from the sledge.
+            expect(apart).toBeGreaterThan(0.72 / Math.hypot(right, forward) + 0.4 / Math.hypot(x - s.x, z - s.z));
+          }
+        }
+      }
+    });
+  });
+
   it.each(['pincher', 'skitter'] as const)('hides a %s fully and shows him clearly', (kind) => {
     for (let seed = 1; seed < 40; seed++) {
       const e = elf(seed, kind);
