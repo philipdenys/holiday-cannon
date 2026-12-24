@@ -66,7 +66,7 @@ export const CONFIG = {
   waves: [
     { name: '1.1', title: 'One Pincher', pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
     { name: '1.2', title: 'Two at once', pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17] },
-    { name: '1.3', title: 'Faster dashes', pace: [0.95, 1, 1.05], dash: 1.4, crew: [2, 2, 3], stolen: 0.5, stars: [14, 20] },
+    { name: '1.3', title: 'Faster dashes', pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20] },
   ],
 };
 
