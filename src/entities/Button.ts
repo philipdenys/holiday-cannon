@@ -17,6 +17,8 @@ export class Button {
   private face = createHead();
   private arms: Group[] = [];
   private parcel = createParcel(1.1);
+  /** Seconds until he has climbed aboard. */
+  boarding = 0;
   private clock = 0;
   private pointing = 0;
   private side = 0;
@@ -96,7 +98,8 @@ export class Button {
     const goal = showing ? 0.35 : this.pointing > 0 ? Math.PI - this.side * 0.75 : this.cheering > 0 ? 0.4 : 0.75 + Math.sin(c * 0.5) * 0.12;
     this.turn += (goal - this.turn) * Math.min(1, dt * 14);
     this.root.rotation.y = this.turn;
-    this.root.position.y = SEAT + (this.cheering > 0 ? Math.abs(Math.sin(c * 13)) * 0.09 : 0);
+    this.boarding = Math.max(0, this.boarding - dt);
+    this.root.position.y = SEAT - this.boarding ** 2 * 2.5 + (this.cheering > 0 ? Math.abs(Math.sin(c * 13)) * 0.09 : 0);
     this.parcel.visible = !busy;
     // Turns the parcel round and round, in case the name is on the other side.
     const flip = clamp((Math.sin(c * 0.9) - 0.55) * 4);

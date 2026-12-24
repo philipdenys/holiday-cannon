@@ -60,7 +60,7 @@ export class Environment {
   private labels: Labels[] = [];
   readonly look;
 
-  constructor(private world: Scene, private route: Route, region: number) {
+  constructor(private world: Scene, private route: Route, private region: number) {
     const look = (this.look = LOOKS[region]);
     const scene = this.root;
     this.covers = route.stops.flatMap((s) => s.trees);
@@ -182,6 +182,10 @@ export class Environment {
     return this.stacks[0]?.visible ? [...this.trees, ...this.stacks] : this.trees;
   }
 
+  set snowing(on: boolean) {
+    this.weather.snowing = on;
+  }
+
   /** Whether the names on the signposts can still be read. */
   set oldNames(on: boolean) {
     for (const s of this.signs) s.readable = on;
@@ -213,6 +217,8 @@ export class Environment {
       const c = ahead(s, 0, 10);
       gap = Math.min(gap, Math.hypot(x - c.x, z - c.z) - 15);
     }
+    // The barn stands behind the first stop of Lantern Row.
+    if (this.region === CONFIG.barn.wave.region) gap = Math.min(gap, distanceToLine(x, z, 0, 6, 0, 50) - 12);
     for (const g of this.glimpses) gap = Math.min(gap, distanceToLine(x, z, g.x, g.z, g.rx, g.rz) - 4);
     return Math.min(1, Math.max(0, gap / 10)) * (0.9 + Math.sin(x * 0.35) * 0.6 + Math.cos(z * 0.4 + x * 0.1) * 0.6);
   }

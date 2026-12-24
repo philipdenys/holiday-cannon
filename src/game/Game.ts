@@ -8,14 +8,17 @@ import { CritterView } from '../entities/CritterView';
 import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
 import { createLump, SnowLoadView } from '../entities/SnowLoadView';
+import { Barn } from '../scene/Barn';
 import { Environment } from '../scene/Environment';
 import { Road } from '../scene/Road';
+import { COLORS } from '../scene/palette';
 import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
 import { inSight, resolveBossShot, resolveRunShot, resolveShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
+import { BarnRide } from './BarnRide';
 import { BossBrain, type BossState } from './BossBrain';
 import { CONFIG, type ElfKind, type Level } from './config';
 import { Progress } from './Progress';
@@ -49,6 +52,9 @@ export class Game {
   private scene = new Scene();
   private environments = ROUTES.map((route, i) => new Environment(this.scene, route, i));
   private road = new Road(this.scene);
+  private barn = new Barn(this.scene);
+  /** The drive through the barn, while it lasts. */
+  ride: BarnRide | null = null;
   private environment: Environment | Road = this.environments[0];
   private route = ROUTES[0];
   private button = new Button();
@@ -57,7 +63,7 @@ export class Game {
   private hud = new HUD();
   private sheet = new Sheet();
   /** `?wave=2.1`, `?boss` or `?boss=2` in the address picks that wave and opens everything for the visit, without saving. */
-  private jump = new URLSearchParams(location.search).get('wave') ?? ({ '2': 'Boss 2' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
+  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   private preview = this.jump !== null;
   private progress = new Progress(undefined, this.preview);
   private radio = this.preview ? new Radio(null) : new Radio();
@@ -129,6 +135,18 @@ export class Game {
       this.aim();
       this.renderer.render(this.scene, this.camera);
     }
+    // The barn, seen from inside with every elf's colours in view.
+    this.enter(CONFIG.barn.wave.region);
+    const ride = new BarnRide(Math.random);
+    this.barn.root.visible = true;
+    for (const t of [0, 5]) {
+      ride.t = t;
+      this.barn.update(ride);
+      this.pose = ride.pose;
+      this.aim();
+      this.renderer.render(this.scene, this.camera);
+    }
+    this.barn.root.visible = false;
     for (const view of views) this.scene.remove(view.root);
     this.addChase();
     this.updateChase(0);
@@ -152,10 +170,19 @@ export class Game {
     this.round.state = 'ready';
     this.enter(0);
     this.clearField();
-    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump);
+    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump, () => this.startBarn());
   }
 
-  private clearField() {
+  /** Everything that stops a parcel. */
+  private get blocks() {
+    const { blocks } = this.environment;
+    return this.ride ? [...this.barn.blocks, ...blocks] : blocks;
+  }
+
+  private clearField(keepBranches = false) {
+    this.ride = null;
+    this.barn.root.visible = false;
+    if (this.environment instanceof Environment) this.environment.snowing = true;
     for (const e of this.elves) this.scene.remove(e.view.root);
     this.elves.length = 0;
     if (this.boss) this.scene.remove(this.boss.view.root);
@@ -165,17 +192,71 @@ export class Game {
     this.effects.wind = 0;
     this.removeCritter();
     this.effects.clear();
-    this.loadBranches();
+    if (!keepBranches) this.loadBranches();
     for (const l of this.environment.lights) l.reset();
     this.hud.hush();
     this.ring.hide();
     this.queued = false;
   }
 
-  start(wave = this.waveIndex) {
+  /** Off through the barn. Its far doors open onto the next wave. */
+  private startBarn() {
+    this.sound.unlock();
+    const { wave } = CONFIG.barn;
+    this.enter(wave.region);
+    this.clearField();
+    this.round.start(wave);
+    this.finished = false;
+    this.endDelay = 0;
+    this.layClues();
+    this.ride = new BarnRide(Math.random);
+    this.barn.root.visible = true;
+    this.button.root.visible = false;
+    this.sheet.hide();
+    this.radio.startRound();
+    this.toveDue = false;
+    this.updateRide(0);
+    this.sound.bells(3);
+  }
+
+  private updateRide(dt: number) {
+    const ride = this.ride!;
+    const before = { ...ride.doors, t: ride.t };
+    const { elves, raccoon } = ride.update(dt);
+    this.pose = ride.pose;
+    this.barn.update(ride);
+    if (this.environment instanceof Environment) this.environment.snowing = !ride.inside;
+    if ((ride.doors.front > 0 && !before.front) || (ride.doors.back > 0 && !before.back)) this.sound.doors(0);
+    for (const brain of elves) {
+      this.addElf(brain);
+      this.sound.giggle(this.panOf(brain.spot));
+    }
+    if (raccoon) {
+      this.critter = { brain: raccoon, view: new CritterView(raccoon) };
+      this.scene.add(this.critter.view.root);
+      this.sound.chitter(this.panOf(raccoon));
+    }
+    // Something is in there already.
+    if (before.t < 0.9 && ride.t >= 0.9) this.sound.giggle(0);
+    if (before.t < 3.2 && ride.t >= 3.2) this.say('Who needs this many pigeonholes?', 'Tove');
+  }
+
+  /** The sledge has arrived: the next wave begins right here, with the points and the combo so far. */
+  private leaveBarn() {
+    // The last parcel lands first.
+    if (this.effects.busy) return;
+    const { score, streak } = this.round;
+    this.start(CONFIG.waves.findIndex((w) => w.name === CONFIG.barn.before), true);
+    this.round.score = score;
+    this.round.streak = this.round.bestStreak = streak;
+    this.button.boarding = 0.7;
+  }
+
+  /** `arriving` from the barn, the view stays exactly as it is. */
+  start(wave = this.waveIndex, arriving = false) {
     this.sound.unlock();
     this.enter(CONFIG.waves[wave].region, CONFIG.waves[wave].chase);
-    this.clearField();
+    this.clearField(arriving);
     this.waveIndex = wave;
     this.round.start(CONFIG.waves[wave]);
     this.layClues();
@@ -201,12 +282,13 @@ export class Game {
     this.time += dt;
     if (this.round.state !== 'paused') {
       this.round.update(dt);
-      if (!this.round.wave.boss) this.travel();
+      if (this.ride) this.updateRide(this.round.state === 'playing' ? dt : 0);
+      else if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
       if (this.boss) this.updateBoss(dt);
       else if (this.chase) this.updateChase(dt);
       else {
-        if (this.round.state === 'playing') this.updateSpawning(dt);
+        if (this.round.state === 'playing' && !this.ride) this.updateSpawning(dt);
         this.updateCritter(dt);
       }
       this.updateElves(dt);
@@ -220,7 +302,8 @@ export class Game {
       this.button.update(dt);
       this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
-      if (this.round.state === 'over' && !this.finished) this.finish(dt);
+      if (this.round.state === 'over' && this.ride) this.leaveBarn();
+      else if (this.round.state === 'over' && !this.finished) this.finish(dt);
     }
     this.environment.update(dt, this.time, this.pose);
     this.aim();
@@ -239,8 +322,10 @@ export class Game {
     const { round, waveIndex: wave } = this;
     this.sound.finish(round.stars);
     const newBest = this.progress.record(wave, round.stars, round.score);
-    this.sheet.results(round, newBest, CONFIG.waves[wave + 1], {
-      next: () => this.start(wave + 1),
+    const next = CONFIG.waves[wave + 1];
+    const barn = next?.name === CONFIG.barn.before;
+    this.sheet.results(round, newBest, barn ? CONFIG.barn.wave : next, {
+      next: () => (barn ? this.startBarn() : this.start(wave + 1)),
       again: () => this.start(wave),
       menu: () => this.menu(),
     });
@@ -254,6 +339,8 @@ export class Game {
 
   /** Someone on Tove's side speaks, if this is a good moment. */
   private radioCue(cue: Cue) {
+    // Odile stays off the air in the barn.
+    if (this.ride) return;
     // Whatever happens, the wave's introduction goes first.
     if (!this.round.wave.boss && this.round.elapsed < CONFIG.radio.intro[0]) return;
     const line = this.radio.cue(cue);
@@ -268,6 +355,7 @@ export class Game {
   private updateRadio(dt: number) {
     this.radio.update(dt);
     const { round, boss } = this;
+    if (this.ride) return;
     if (boss?.brain.state === 'defeated' && boss.brain.t > 2.9) this.radioCue('labels');
     if (round.state !== 'playing') return;
     if (this.chase?.brain.state === 'salvo') this.radioCue('crew');
@@ -386,9 +474,9 @@ export class Game {
   /** The ring marks whoever is about to get away, but never points at an elf the player cannot see. */
   private updateRing() {
     const target =
-      this.round.state === 'playing' &&
+      this.round.state === 'playing' && !this.ride &&
       this.elves
-        .filter((e) => e.brain.hittable && inSight(this.camera.position, this.environment.blocks, e.brain))
+        .filter((e) => e.brain.hittable && inSight(this.camera.position, this.blocks, e.brain))
         .sort((a, b) => a.brain.ringLeft - b.brain.ringLeft)[0];
     if (!target) return this.ring.hide();
     const { x, y, z, ringLeft, ringTotal, tuning } = target.brain;
@@ -424,7 +512,7 @@ export class Game {
       return;
     }
     this.aim();
-    const trees = this.environment.blocks;
+    const trees = this.blocks;
     const loads = this.loads.map((l) => l.load);
     const shot = this.chase
       ? resolveRunShot(this.caster.ray, trees, this.chase.brain)
@@ -467,7 +555,7 @@ export class Game {
         this.effects.confetti(shot.point);
         this.sound.hit(this.round.streak + 1);
         this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
-        if (first) this.toveDue = true;
+        if (first && !this.ride) this.toveDue = true;
         if (this.button.root.visible && this.round.streak === 5) {
           this.button.cheer();
           this.radioCue('five');
@@ -477,7 +565,9 @@ export class Game {
       this.round.miss();
       this.sound.miss(shot.surface === 'tree' || shot.surface === 'crates');
       if (shot.surface === 'sky') return;
-      this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12);
+      const indoors = this.ride?.inside && shot.surface !== 'tree';
+      this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12, indoors ? COLORS.hay : undefined);
+      if (indoors) this.sound.hay(at.x);
       if (shot.surface === 'tree') {
         this.environment.hitTree(shot.point);
         if (this.route.region.labels) this.sound.rustle(at.x);
@@ -539,7 +629,7 @@ export class Game {
     }
     const { ringPenalty } = CONFIG.critter;
     // Only the elf closest to getting away pays, however many are about.
-    const cost = [...this.elves].sort((a, b) => a.brain.ringLeft - b.brain.ringLeft).some((e) => e.brain.loseTime(ringPenalty));
+    const cost = !this.ride && [...this.elves].sort((a, b) => a.brain.ringLeft - b.brain.ringLeft).some((e) => e.brain.loseTime(ringPenalty));
     this.sound.snatch();
     this.hud.popup(cost ? `Raccoon! -${ringPenalty} s` : 'Raccoon!', at.x, at.y + 0.24, 'away');
   }
@@ -771,7 +861,7 @@ export class Game {
   private updateCritter(dt: number) {
     if (this.round.state === 'playing') {
       this.critterIn -= dt;
-      if (this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
+      if (!this.ride && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
     }
     if (!this.critter) return;
     const { brain, view } = this.critter;
@@ -837,7 +927,7 @@ export class Game {
     for (const e of this.elves) {
       e.brain.update(dt);
       const { state } = e.brain;
-      if (!e.brain.flaring && !e.brain.sprinkling && state !== 'peeking') e.warned = false;
+      if (!e.brain.flaring && !e.brain.sprinkling && !e.brain.lurking && state !== 'peeking') e.warned = false;
       // Up in a tree he gives himself away with a giggle and a sprinkle of snow.
       if (e.brain.sprinkling) {
         const { x, y, z } = e.brain;
@@ -851,7 +941,7 @@ export class Game {
           this.button.point(pan);
         }
       }
-      if (state === 'hidden' && e.brain.level === 'crates') this.radioCue('crates');
+      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue('crates');
       // His lantern squeaks as it flares up, well before he shows himself.
       if (e.brain.flaring && !e.warned) {
         e.warned = true;
@@ -861,7 +951,7 @@ export class Game {
       }
       if (state !== e.last && (state === 'peeking' || state === 'escaping')) {
         const at = this.onScreen(new Vector3(e.brain.x, e.brain.y + CONFIG.elf.scale, e.brain.z));
-        if (state === 'peeking' && !e.warned) {
+        if (state === 'peeking' && !e.warned && !this.ride) {
           if (e.brain.kind === 'wick') this.sound.squeak(at.x);
           else if (e.brain.kind === 'hatstand') this.sound.snort(this.panOf(e.brain.spot));
           else if (e.brain.kind === 'skitter') this.sound.jingle(at.x);

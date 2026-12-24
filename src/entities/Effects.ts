@@ -103,14 +103,19 @@ export class Effects {
     for (let i = 0; i < 70; i++) this.paper.emit(at, 4.2, 2.6, i % 5 ? COLORS.label : COLORS.cream, 1.6 + Math.random() * 0.8, 4.5, 2, 5);
   }
 
-  snow(at: Vector3, amount = 12) {
-    for (let i = 0; i < amount; i++) this.puffs.emit(at, 2.2, 1.2, COLORS.snow, 0.08 + Math.random() * 0.12, 0.9, 1.5, 7);
+  snow(at: Vector3, amount = 12, color = COLORS.snow) {
+    for (let i = 0; i < amount; i++) this.puffs.emit(at, 2.2, 1.2, color, 0.08 + Math.random() * 0.12, 0.9, 1.5, 7);
   }
 
   /** A little snow trickling down from the branches. */
   sprinkle(at: Vector3) {
     const p = at.clone().add(new Vector3((Math.random() - 0.5) * 1.5, 0, (Math.random() - 0.5) * 0.6));
     this.puffs.emit(p, 0.3, 0, COLORS.snow, 0.06 + Math.random() * 0.08, 1.1, 0.6, 6);
+  }
+
+  /** A parcel is still on its way. */
+  get busy() {
+    return this.flights.length > 0;
   }
 
   clear() {

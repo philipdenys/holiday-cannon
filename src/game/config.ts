@@ -24,6 +24,8 @@ export type Wave = {
   /** Title of the ledger page when the boss wins. */
   lost?: string;
   duration?: number;
+  /** A ride for bonus points: no clock, no escapes, no results page. */
+  ride?: boolean;
   /** Opened stolen gifts lie along the route. From 1.3 it shows that their labels are gone. */
   openedMail?: 'intact' | 'labels gone';
   /** Elves run past two trees at once and stop halfway across a gap. */
@@ -288,6 +290,40 @@ export const CONFIG = {
     change: 0.85,
     /** Chance that an elf climbs from the crates into the tree above, or back. */
     climb: 0.4,
+  },
+  /** The old sorting barn, on the way from the Clearing to Lantern Row. Distances `d` run along the track from the start of the ride. */
+  barn: {
+    wave: { name: 'Barn', title: 'The sorting barn', region: 1, pace: [1], dash: 1, crew: [0], stolen: 0, stars: [0, 0], ride: true, duration: 13.1 } as Wave,
+    /** The wave it opens onto. */
+    before: '2.1',
+    /** Where it ends: exactly at the first stop of Lantern Row. */
+    end: { x: 0, z: 6 },
+    length: 39.73,
+    /** [seconds, units per second] */
+    speed: [[0, 4], [2, 4], [3, 2.4], [9.6, 2.4], [10.6, 6], [10.93, 6], [13.1, 0]],
+    front: 11,
+    back: 36.5,
+    frontDoors: 1.6,
+    backDoors: 9.9,
+    doorTime: 0.55,
+    /** Pigeonholes line the walls between these. */
+    holes: [12.2, 27],
+    loftFrom: [28.5, 36.3],
+    /** Height of the hayloft, and of an elf's feet when he looks over a bale or a stall. */
+    loft: 3.4,
+    floor: 0.75,
+    /** A giggle sounds this long before each elf. */
+    warning: 0.6,
+    /** `at`: when he starts to show, `up`: how long he stays. Never more than two at a time. */
+    elves: [
+      { at: 3.4, up: 1.15, place: 'bale', x: -2.7, d: 21, kind: 'pincher' },
+      { at: 4.8, up: 1.1, place: 'stall', x: 3.3, d: 24.2, kind: 'pincher' },
+      { at: 6.1, up: 1.1, place: 'loft', x: -2.75, d: 32, kind: 'pincher' },
+      { at: 7.75, up: 0.95, place: 'bale', x: 2.9, d: 31, kind: 'pincher' },
+      { at: 8, up: 1, place: 'loft', x: 2.75, d: 34.4, kind: 'pincher' },
+      { at: 9.35, up: 0.95, place: 'bale', x: -2.35, d: 35.4, kind: 'pincher' },
+    ] as { at: number; up: number; place: 'bale' | 'stall' | 'loft'; x: number; d: number; kind: ElfKind }[],
+    raccoon: { at: 6.9, from: 3, to: -3.7, d: 30.8, height: 4.5 },
   },
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */

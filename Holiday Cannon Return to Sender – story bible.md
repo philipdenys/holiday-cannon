@@ -512,7 +512,7 @@ The V1 prototype needs almost none of this: one Pincher, two stops in the Cleari
 
 ### Decisions
 
-- [ ] Sorting barn: a short scene of its own after the Tall Order, or the opening of wave 2.1? This also decides whether escapes count inside.
+- [x] Sorting barn: a ride of its own between the Tall Order and wave 2.1, without a results page in between. Hits earn bonus points that carry over; escapes do not count. It can be replayed from the start page.
 - [ ] Escape limit: is three per wave the right number? It is the starting value; tune it in playtests.
 - [ ] Holiday name: keep the invented Long Night, or call it Christmas? Long Night sells beyond December; Christmas is easier to market.
 - [ ] Subtitle: “Return to Sender” is a common phrase and a famous song title, so check search visibility and trademarks before using it publicly.

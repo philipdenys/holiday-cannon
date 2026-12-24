@@ -13,6 +13,13 @@ export const COLORS = {
   wood: '#906A4B',
   woodDark: '#6E4F38',
   crate: '#B58E68',
+  /** Weathered grey-brown, never red. */
+  barn: '#8A7D70',
+  barnLight: '#998B7C',
+  barnDark: '#5E544B',
+  barnHole: '#37322F',
+  barnCard: '#B9AC97',
+  hay: '#CDAE62',
   brass: '#C8963E',
   iron: '#6E7073',
   parcel: '#CA9962',

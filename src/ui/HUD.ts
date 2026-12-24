@@ -33,9 +33,10 @@ export class HUD {
     $('hud').hidden = !playing;
     if (!playing) return;
     $('score').textContent = String(round.score);
-    $('wave').textContent = round.wave.boss ? round.wave.title : `Wave ${round.wave.name}`;
+    $('wave').textContent = round.wave.boss || round.wave.ride ? round.wave.title : `Wave ${round.wave.name}`;
     this.showButtons(boss);
-    $('escapes').hidden = !!round.wave.boss;
+    $('escapes').hidden = !!round.wave.boss || !!round.wave.ride;
+    $('time').parentElement!.hidden = !!round.wave.ride;
     $('time').textContent = clock(round.timeLeft);
     const combo = round.multiplier;
     $('combo').textContent = `x${combo}`;
@@ -99,7 +100,7 @@ export class HUD {
   }
 }
 
-const label = (w: Wave) => (w.boss ? `Boss: ${w.title}` : `${w.name} ${w.title}`);
+const label = (w: Wave) => (w.ride ? w.title : w.boss ? `Boss: ${w.title}` : `${w.name} ${w.title}`);
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.8L18.2 22 12 18l-6.2 4 1.6-7.6L2 9.6 9 9z"/></svg>';
 
 /** Start, pause and results pages. */
@@ -126,13 +127,21 @@ export class Sheet {
   }
 
   /** `pick` is the name of a wave to start on. */
-  start(progress: Progress, play: (wave: number) => void, pick: string | null = null) {
+  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}) {
+    const { barn } = CONFIG;
+    const after = CONFIG.waves.findIndex((w) => w.name === barn.before);
+    const names = CONFIG.waves.map((w) => w.name);
     const waves = CONFIG.waves.map((w, i) => {
       const open = progress.isOpen(i);
       const { stars } = progress.best[i];
       const right = open ? `<span class="got" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => (n <= stars ? STAR : STAR.replace('<svg', '<svg class="off"'))).join('')}</span>` : '<span>Locked</span>';
       return `<button ${open ? '' : 'disabled'}><span>${label(w)}</span>${right}</button>`;
     });
+    // The barn has no stars of its own and opens together with the wave behind it.
+    waves[after] = `<button ${progress.isOpen(after) ? '' : 'disabled'}><span>${label(barn.wave)}</span><span>${progress.isOpen(after) ? 'Bonus' : 'Locked'}</span></button>${waves[after]}`;
+    names.splice(after, 0, barn.wave.name);
+    const actions = CONFIG.waves.map((_, i) => () => play(i));
+    actions.splice(after, 0, ride);
     const regions = CONFIG.regions.map((r, i) => `<section><h2>${r.name}</h2>${waves.filter((_, w) => CONFIG.waves[w].region === i).join('')}</section>`);
     this.show(
       `<h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
@@ -141,8 +150,8 @@ export class Sheet {
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
       <div class="waves">${regions.join('')}</div>`,
-      CONFIG.waves.map((_, i) => () => play(i)),
-      CONFIG.waves.findIndex((w) => w.name === pick),
+      actions,
+      names.indexOf(pick ?? ''),
       true,
     );
   }

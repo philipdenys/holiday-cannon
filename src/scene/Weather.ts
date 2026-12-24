@@ -26,6 +26,10 @@ export class Weather {
     this.root.add(new HemisphereLight(look.above, look.below, look.ambient), moon, moon.target, this.flakes);
   }
 
+  set snowing(on: boolean) {
+    this.flakes.visible = on;
+  }
+
   /** `wind` blows the flakes sideways, in units per second. */
   update(dt: number, time: number, eye: { x: number; z: number; yaw: number }, centre: { x: number; z: number }, wind = 0) {
     this.moon.target.position.set(centre.x, 0, centre.z);

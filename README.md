@@ -35,6 +35,8 @@ The story so far is told in passing: opened gifts lie along the route in 1.2 wit
 
 After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
 
+The road from the Clearing to Lantern Row runs through the old sorting barn: a 13-second ride in which elves pop up over bales of hay, out of a stall and from the hayloft, each announced by a giggle. Nothing can be lost in there. Points and combo carry over into 2.1, which starts the moment the sledge rolls out of the far doors. The barn stands behind the first stop of Lantern Row, so nothing is loaded or cut in between. Add `?barn` to the address to go straight there.
+
 Region 2, Lantern Row, has three waves and a boss. Beating the boss opens 2.1 Skitters: small elves in blue bobble hats who dash twice in a row, and are easiest to hit when they stop between dashes to breathe. Button now rides along as spotter and points to the side where an elf is about to appear. Add `?wave=2.1` to the address to go straight there; like `?boss`, it saves nothing.
 
 Wave 2.2 brings Wicks: slow elves in wide lilac hats who hide for a long time, but whose lantern glows behind their tree and flares up before they look out. The street lanterns can be shot too. One that is hit swings its light behind the trees beside it, and an elf hiding there stumbles out and stands blinking. The old signposts can be read here for the first time.

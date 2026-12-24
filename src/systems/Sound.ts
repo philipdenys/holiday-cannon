@@ -4,7 +4,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  snort: 0.79, rustle: 3, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -100,6 +100,26 @@ export class Sound {
   rustle(pan: number) {
     this.play('rustle', pan, 0.2, (s, out) => {
       for (let i = 0; i < 14; i++) s.noise(out, i * 0.05 + Math.random() * 0.03, 0.05, { freq: 3400 + Math.random() * 2600, q: 1.3, vol: (0.7 - i * 0.04) * (0.5 + Math.random() * 0.5), attack: 0.008 });
+    });
+  }
+
+  /** Big old barn doors: a groan of hinges, then both leaves bang against the wall. */
+  doors(pan: number) {
+    this.play('doors', pan, 0.5, (s, out) => {
+      s.tone(out, 0, 0.42, [170, 230, 140], 0.16, 'sawtooth', 0.08, 0.06);
+      s.noise(out, 0.02, 0.4, { freq: [700, 1100], q: 7, vol: 0.5, attack: 0.08 });
+      for (const at of [0.44, 0.53]) {
+        s.tone(out, at, 0.22, [120, 52], 0.9);
+        s.noise(out, at, 0.1, { type: 'lowpass', freq: 1400, vol: 0.7 });
+      }
+    });
+  }
+
+  /** A parcel thuds into a bale of hay. */
+  hay(pan: number) {
+    this.play('hay', pan, 0.15, (s, out) => {
+      s.tone(out, 0, 0.12, [110, 60], 0.5);
+      for (let i = 0; i < 7; i++) s.noise(out, i * 0.03, 0.05, { freq: 2300 + Math.random() * 1500, q: 1, vol: 0.5 - i * 0.05, attack: 0.006 });
     });
   }
 
