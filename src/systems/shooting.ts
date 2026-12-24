@@ -3,9 +3,10 @@ import { CONFIG } from '../game/config';
 import type { CritterBrain, CritterKind } from '../game/CritterBrain';
 import type { BossBrain } from '../game/BossBrain';
 import type { ElfBrain } from '../game/ElfBrain';
+import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; surface: 'elf' | 'critter' | 'stolen' | 'boss' | 'coat' | 'branch' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; surface: 'elf' | 'critter' | 'stolen' | 'boss' | 'coat' | 'branch' | 'lantern' | 'tree' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -22,7 +23,7 @@ const VOLUMES = [
 const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38] };
 
 /** What the shot meets first. A tree in front of the elf always wins. */
-export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = []): Shot {
+export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = [], lights: StreetLight[] = []): Shot {
   caster.set(ray.origin, ray.direction);
   caster.far = FAR;
   const tree = caster.intersectObjects(trees, false)[0];
@@ -49,6 +50,17 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     if (d >= distance) continue;
     distance = d;
     shot = { point: sphere.center.clone(), elf: null, load, surface: 'branch' };
+  }
+
+  for (const light of lights) {
+    const { x, y, z } = light.lamp;
+    sphere.center.set(x, y, z);
+    sphere.radius = CONFIG.streetLight.radius;
+    if (!light.ready || !ray.intersectSphere(sphere, tmp)) continue;
+    const d = tmp.distanceTo(ray.origin);
+    if (d >= distance) continue;
+    distance = d;
+    shot = { point: sphere.center.clone(), elf: null, light, surface: 'lantern' };
   }
 
   for (const elf of elves) {

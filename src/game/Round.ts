@@ -23,8 +23,8 @@ export class Round {
   hits = 0;
   /** Stolen parcels shot out of an elf's arms. */
   recovered = 0;
-  /** Snow brought down on someone's head. */
-  snowed = 0;
+  /** Snow brought down on someone's head, or light swung into his hiding place. */
+  tricks = 0;
   escapes = 0;
 
   start(wave: Wave = this.wave) {
@@ -37,7 +37,7 @@ export class Round {
   }
 
   get accuracy() {
-    return this.shots ? (this.hits + this.recovered + this.snowed) / this.shots : 0;
+    return this.shots ? (this.hits + this.recovered + this.tricks) / this.shots : 0;
   }
 
   get elapsed() {
@@ -111,11 +111,11 @@ export class Round {
     return CONFIG.round.recoveryBonus;
   }
 
-  /** Snow landed on someone: a small bonus that leaves the streak alone. */
-  snow(): number {
-    this.snowed++;
-    this.score += CONFIG.snowLoad.bonus;
-    return CONFIG.snowLoad.bonus;
+  /** Snow or light got someone: a small bonus that leaves the streak alone. */
+  trick(bonus: number): number {
+    this.tricks++;
+    this.score += bonus;
+    return bonus;
   }
 
   /** An elf got away. The third one ends the round. */

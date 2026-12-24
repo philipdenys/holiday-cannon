@@ -4,7 +4,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -62,6 +62,26 @@ export class Sound {
   jingle(pan: number) {
     this.play('jingle', pan, 0.3, (s, out) => {
       [0, 0.07, 0.14, 0.24].forEach((at, i) => s.ring(out, at, [2093, 2349, 2794, 3136][i] * vary(0.01), SLEIGH_BELL, 0.2, 0.5));
+    });
+  }
+
+  /** "Eee-urr": the rusty handle of a Wick's lantern, just before he looks out. */
+  squeak(pan: number) {
+    this.play('squeak', pan, 0.3, (s, out) => {
+      const p = 1250 * vary(0.05);
+      s.tone(out, 0, 0.26, [p, p * 1.45, p * 1.3], 0.5, 'triangle', 0.05, 0.05);
+      s.noise(out, 0.02, 0.24, { freq: [2600, 3600], q: 6, vol: 0.5, attack: 0.08 });
+      s.tone(out, 0.36, 0.34, [p * 1.2, p * 0.78], 0.45, 'triangle', 0.06, 0.05);
+      s.noise(out, 0.38, 0.3, { freq: [3200, 2000], q: 6, vol: 0.4, attack: 0.1 });
+    });
+  }
+
+  /** A parcel knocks against a street lantern, which creaks to and fro. */
+  clang(pan: number) {
+    this.play('clang', pan, 0.35, (s, out) => {
+      s.noise(out, 0, 0.05, { freq: 2200, vol: 0.5 });
+      s.ring(out, 0, 620 * vary(0.03), SLEIGH_BELL, 0.9, 0.6);
+      [0.35, 0.8, 1.25].forEach((at, i) => s.tone(out, at, 0.2, i % 2 ? [900, 700] : [700, 900], 0.12 - i * 0.03, 'triangle', 0.05, 0.05));
     });
   }
 

@@ -10,12 +10,16 @@ export type Wave = {
   stolen: number;
   /** Share of the elves who are Skitters. */
   skitters?: number;
+  /** Share of the elves who are Wicks. */
+  wicks?: number;
   stars: number[];
   /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
   boss?: boolean;
   duration?: number;
   /** Opened stolen gifts lie along the route. From 1.3 it shows that their labels are gone. */
   openedMail?: 'intact' | 'labels gone';
+  /** The old signposts here can still be read. */
+  oldNames?: boolean;
   /** Tove's remark in the ledger after finishing it. */
   note?: string;
 };
@@ -52,6 +56,8 @@ const ELF = {
   /** Seconds an elf can be in view before his postmark ring stamps shut. Pauses while he hides. */
   ringTime: 3.6,
   escapeSpeed: 9,
+  /** Seconds before he looks out that his lantern flares up. Only Wicks carry one. */
+  flare: 0,
   /** No new elf appears this close to the end of a stop. */
   lastCall: 2.6,
 };
@@ -79,6 +85,16 @@ export const CONFIG = {
       // Low to the ground, he has to come out further to be seen past the branches.
       peekReach: 2.8,
       seatReach: 3.2,
+    },
+    /** Slow and careful, and he hides for a long time. The light of his lantern shows behind which tree. */
+    wick: {
+      ringTime: 5,
+      hidden: [2.2, 3.4],
+      flare: 1.1,
+      peek: 0.7,
+      exposed: [1, 1.5],
+      dashSpeed: 3.8,
+      dashChance: 0.4,
     },
   } as Record<ElfKind, Partial<ElfTuning>>,
   /** Animals that cross the stops. Hitting one wastes the parcel and breaks the combo. */
@@ -150,6 +166,19 @@ export const CONFIG = {
     /** Seconds until the branch is full again. */
     refill: 14,
   },
+  /** Street lanterns. A hit makes one swing and light up whoever hides beside it. */
+  streetLight: {
+    /** Where the lamp hangs: this far along the arm, this high. */
+    arm: 0.66,
+    height: 2.86,
+    radius: 0.45,
+    /** Seconds the light swings about, and until it hangs still enough to be hit again. */
+    swing: 2.4,
+    rest: 6,
+    /** How long an elf stands blinking in the light. His ring waits. */
+    dazzle: 1.8,
+    bonus: 50,
+  },
   /** Odile. `gap`: seconds of silence after she speaks. `repeatTip`: rounds in which she explains the same thing. */
   radio: { gap: 4, repeatTip: 2, intro: [2.6, 8], hurry: 15 },
   /** Where opened gifts lie, as [right, ahead] of each stop: in view, low, and off the sledge's track. */
@@ -207,8 +236,9 @@ export const CONFIG = {
     { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
     { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, note: 'The road to Lantern Row is open.' },
     { name: '2.1', title: 'Skitters', region: 1, pace: [0.75, 0.8, 0.85], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
+    { name: '2.2', title: 'Wicks', region: 1, pace: [0.9, 0.95, 1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
   ] as Wave[],
 };
 
-export type ElfKind = 'pincher' | 'skitter';
+export type ElfKind = 'pincher' | 'skitter' | 'wick';
 export type Random = () => number;

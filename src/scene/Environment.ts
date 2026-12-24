@@ -5,12 +5,16 @@ import {
 import { createTreeGeometry } from '../entities/tree';
 import { CONFIG } from '../game/config';
 import { ahead, type Pose, type Route } from '../game/route';
-import { createSignpost, Lantern } from '../entities/Street';
+import { StreetLight } from '../game/StreetLight';
+import { Lantern, Signpost } from '../entities/Street';
 import { flat } from './materials';
 import { LOOKS } from './palette';
 
 const FLAKES = 380;
 const LIGHT = new Vector3(-9, 13, 8);
+
+/** Elves who once lived along Lantern Row. */
+const NAMES = [['Bramble', 'Tansy', 'Pip'], ['Nutmeg', 'Clove', 'Fern'], ['Sorrel', 'Figgy', 'Juniper']];
 
 type Glimpse = { x: number; z: number; rx: number; rz: number };
 
@@ -45,7 +49,9 @@ export class Environment {
   private root = new Group();
   private covers: { x: number; z: number }[];
   private glimpses: Glimpse[];
+  readonly lights: StreetLight[] = [];
   private lanterns: Lantern[] = [];
+  private signs: Signpost[] = [];
   private shake: number[];
   private moon: DirectionalLight;
   readonly look;
@@ -129,19 +135,18 @@ export class Environment {
 
     route.stops.forEach((stop, i) => {
       for (const [right, forward] of route.region.lanterns[i]) {
-        const lantern = new Lantern();
-        const { x, z } = ahead(stop, right, forward);
-        lantern.root.position.set(x, 0, z);
-        // The arm reaches towards the middle of the view.
-        lantern.root.rotation.y = stop.yaw + (right > 0 ? Math.PI : 0);
+        const light = new StreetLight(stop, right, forward);
+        const lantern = new Lantern(light);
+        this.lights.push(light);
         this.lanterns.push(lantern);
         scene.add(lantern.root);
       }
       for (const [right, forward] of route.region.signs[i]) {
         const { x, z } = ahead(stop, right, forward);
-        const sign = createSignpost(stop.yaw - right * 0.08);
-        sign.position.set(x, 0, z);
-        scene.add(sign);
+        const sign = new Signpost(stop.yaw - right * 0.08, NAMES[i % NAMES.length]);
+        sign.root.position.set(x, 0, z);
+        this.signs.push(sign);
+        scene.add(sign.root);
       }
     });
 
@@ -151,6 +156,11 @@ export class Environment {
     this.flakes = new Points(g, new PointsMaterial({ color: look.snow, size: 0.07 }));
     this.flakes.frustumCulled = false;
     scene.add(this.flakes);
+  }
+
+  /** Whether the names on the signposts can still be read. */
+  set oldNames(on: boolean) {
+    for (const s of this.signs) s.readable = on;
   }
 
   /** Shows this region and hides the others, which stay ready. */

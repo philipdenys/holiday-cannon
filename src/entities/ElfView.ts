@@ -1,5 +1,5 @@
 import {
-  ConeGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3,
+  AdditiveBlending, CircleGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import type { ElfKind } from '../game/config';
 import type { ElfBrain } from '../game/ElfBrain';
@@ -7,6 +7,7 @@ import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
 import { ball, box, clamp, mesh, pop } from './parts';
 import { createPile } from './SnowLoadView';
+import { createPool, glass, glow, roof } from './Street';
 
 const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
 const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
@@ -23,6 +24,12 @@ const hatParts = [
 const hatHeights = [0.2, 0.18, 0.18];
 const beanie = new SphereGeometry(0.37, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
 const brim = new CylinderGeometry(0.385, 0.37, 0.12, 9);
+/** A Wick's hat: a broad flat brim under a short, blunt crown. */
+const wideBrim = new CylinderGeometry(0.6, 0.66, 0.06, 10);
+const crown = [new CylinderGeometry(0.24, 0.34, 0.24, 9).translate(0, 0.12, 0), new CylinderGeometry(0.1, 0.24, 0.2, 9).translate(0, 0.1, 0)];
+const rod = new CylinderGeometry(0.028, 0.034, 1, 6).translate(0, 0.5, 0);
+const halo = new CircleGeometry(1, 14);
+const haze = new MeshBasicMaterial({ color: COLORS.lantern, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false, fog: false });
 
 export function createGift(kind: number) {
   const g = new Group();
@@ -57,7 +64,7 @@ export function createStolenParcel(kind: number) {
   return g;
 }
 
-/** An elf's head: a Pincher's long red hat, which the boss wears too, or a Skitter's blue bobble hat. */
+/** An elf's head: a Pincher's long red hat, which the boss wears too, a Skitter's blue bobble hat or a Wick's wide lilac one. */
 export function createHead(kind: ElfKind = 'pincher') {
   const head = new Group();
   const hat: Group[] = [];
@@ -86,6 +93,18 @@ export function createHead(kind: ElfKind = 'pincher') {
     cap.add(bobble);
     head.add(cap);
     hat.push(cap, bobble);
+    return { head, hat, eyes, smile: grin, mouth, tongue };
+  }
+  if (kind === 'wick') {
+    const base = new Group();
+    base.position.y = 0.14;
+    base.add(mesh(wideBrim, COLORS.lilac), mesh(crown[0], COLORS.lilac));
+    const tip = new Group();
+    tip.position.y = 0.22;
+    tip.add(mesh(crown[1], COLORS.lilac));
+    base.add(tip);
+    head.add(base);
+    hat.push(base, tip);
     return { head, hat, eyes, smile: grin, mouth, tongue };
   }
   let parent: Group = head;
@@ -121,6 +140,10 @@ export class ElfView {
   private clock = Math.random() * 10;
   private last: { x: number; z: number };
   private pile = createPile();
+  /** A Wick's lantern on its pole, and the light it throws. */
+  private pole: Group | null = null;
+  private lamp = new Group();
+  private light = new Group();
   private clump = mesh(ball, COLORS.snow, 0.04, 0.3, 0.12, 0.3, 0.12, 0.28);
   /** Set when he tears the wrapping, once per delivery. */
   private torn = false;
@@ -155,6 +178,19 @@ export class ElfView {
 
     head.position.y = 0.86;
     body.add(head);
+
+    if (brain.kind === 'wick') {
+      this.pole = new Group();
+      const lampLight = new Mesh(glass, glow);
+      lampLight.position.y = -0.4;
+      this.lamp.add(mesh(roof, COLORS.brass, 0, -0.12, 0), lampLight, mesh(box, COLORS.brass, 0, -0.62, 0, 0.3, 0.05, 0.3));
+      this.lamp.position.set(0.24, 1.62, 0.05);
+      this.lamp.scale.setScalar(0.72);
+      this.pole.add(mesh(rod, COLORS.woodDark, 0, 0, 0, 1, 1.68, 1), mesh(box, COLORS.woodDark, 0.11, 1.64, 0, 0.3, 0.05, 0.05), this.lamp);
+      body.add(this.pole);
+      this.light.add(createPool(1.5, 0.9), new Mesh(halo, haze));
+      this.root.add(this.light);
+    }
 
     // Outline covers the elf only, not the parcel he opens later.
     this.setOutline = addOutline(body);
@@ -198,6 +234,7 @@ export class ElfView {
     let lift = 0;
     let squash = 1;
     const running = brain.state === 'dashing' || brain.state === 'escaping';
+    const careful = brain.kind === 'wick';
     let droop = 0.55;
     let headTilt = 0;
     let headNod = 0;
@@ -218,6 +255,13 @@ export class ElfView {
         break;
       case 'exposed': {
         lean = -brain.side * 0.2;
+        if (careful) {
+          // No taunts: he holds up his light and looks slowly from left to right.
+          lean = -brain.side * 0.08;
+          headTilt = Math.sin(c * 2.4) * 0.12;
+          headNod = 0.08;
+          break;
+        }
         if (brain.t > 0.25) {
           tongue = true;
           open = 0.8;
@@ -242,16 +286,26 @@ export class ElfView {
         droop = 0.9;
         headTilt = Math.sin(c * 38) * (brain.progress > 0.75 ? 0.16 : 0.05);
         break;
+      case 'dazzled':
+        // One arm over his eyes.
+        armForward = [2.1, 2.1];
+        armOut = [-0.45, -0.45];
+        headNod = 0.25;
+        wide = 0.5;
+        open = brain.t < 0.6 ? 1 : 0.4;
+        headTilt = Math.sin(c * 14) * 0.08;
+        break;
       case 'escaping':
-        tongue = true;
+        tongue = !careful;
         open = 0.8;
       // falls through
       case 'dashing': {
         turn = facePlayer + brain.heading * 1.25;
-        const stride = Math.sin(c * 20);
+        const beat = careful && brain.state === 'dashing' ? 11 : 20;
+        const stride = Math.sin(c * beat);
         legForward = [stride, -stride];
         armForward = [-stride * 0.9, stride * 0.9];
-        lift = Math.abs(Math.cos(c * 20)) * 0.12;
+        lift = Math.abs(Math.cos(c * beat)) * (beat < 20 ? 0.05 : 0.12);
         droop = 0.25;
         break;
       }
@@ -339,6 +393,27 @@ export class ElfView {
         armOut[i] = 0.75;
         armForward[i] = 0.5;
       }
+    }
+
+    if (this.pole) {
+      // In the hand on the side where he leans out, or planted in the snow while he unwraps.
+      const s = brain.state === 'delivered' ? 1 : brain.heading || brain.side;
+      const busy = ['delivered', 'leaving', 'dazzled'].includes(brain.state);
+      this.pole.position.set(s * (busy ? 0.62 : 0.44), -lift, 0.12);
+      this.pole.scale.x = s;
+      this.lamp.rotation.z = Math.sin(c * (brain.flaring ? 9 : 2.6)) * (brain.flaring ? 0.3 : 0.12);
+      if (!busy) {
+        armForward[s > 0 ? 1 : 0] = 1.1;
+        armOut[s > 0 ? 1 : 0] = 0.55;
+      }
+      // Behind the tree the light spreads past it on both sides; out in the open it stays around the lamp.
+      const hidden = brain.state === 'hidden';
+      const flicker = 1 + Math.sin(c * 11) * 0.02;
+      const [floor, glare] = this.light.children;
+      floor.scale.setScalar((hidden ? 1.2 + brain.glow * 1.2 : 1) * flicker);
+      glare.scale.setScalar((hidden ? 1.4 + brain.glow * 1.3 : 0.6) * flicker);
+      glare.position.set(hidden ? 0 : s * 0.62, hidden ? 0.8 : 1.3, 0);
+      this.light.rotation.y = facePlayer;
     }
 
     // Speed to the player's right, which makes the hat trail.

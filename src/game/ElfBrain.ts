@@ -9,6 +9,7 @@ export type ElfState =
   | 'dashing'
   | 'resting' // out of breath, halfway across a gap
   | 'snowed' // up to his neck in snow from a branch
+  | 'dazzled' // blinking in the light of a swinging lantern
   | 'startled' // a parcel is on its way to him
   | 'delivered'
   | 'leaving'
@@ -16,7 +17,7 @@ export type ElfState =
   | 'gone';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'snowed'];
+const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'snowed', 'dazzled'];
 
 export type ElfOptions = {
   kind?: ElfKind;
@@ -67,6 +68,8 @@ export class ElfBrain {
     this.pace = options.pace ?? 1;
     this.dashPace = options.dashPace ?? 1;
     this.ringTotal = this.ringLeft = this.tuning.ringTime / this.pace;
+    // His glow needs time to be noticed.
+    if (this.tuning.flare) this.duration = this.tuning.flare + 0.7;
     const all = stop.frames.map((_, i) => i);
     const free = all.filter((i) => !options.avoid?.includes(i));
     const choices = free.length ? free : all;
@@ -102,16 +105,28 @@ export class ElfBrain {
   /** Middle of the stolen parcel. It stays behind him until he has leaned out, so the hat shows first. */
   get parcelPosition() {
     const { rx, rz } = this.stop.frames[this.cover];
-    const out = this.state === 'peeking' ? this.progress : this.state === 'exposed' || ['dashing', 'resting', 'snowed'].includes(this.state) ? 1 : 0;
+    const out = this.state === 'peeking' ? this.progress : this.state === 'exposed' || ['dashing', 'resting', 'snowed', 'dazzled'].includes(this.state) ? 1 : 0;
     const reach = (this.heading || this.side) * (0.1 + 0.42 * out) * this.tuning.scale;
     // (-rz, rx) points back towards the player.
     const near = 0.2 * this.tuning.scale;
     return { x: this.x + rx * reach - rz * near, y: 0.42 * this.tuning.scale, z: this.z + rz * reach + rx * near };
   }
 
+  /** His lantern has flared up: he is about to look out. */
+  get flaring() {
+    return this.tuning.flare > 0 && this.state === 'hidden' && this.duration - this.t <= this.tuning.flare;
+  }
+
+  /** Light of the lantern he carries, 0 to 1. It shows behind his tree and brightens before he comes out. */
+  get glow() {
+    const { flare } = this.tuning;
+    if (!flare) return 0;
+    return this.state === 'hidden' ? 0.35 + 0.65 * Math.min(1, Math.max(0, 1 - (this.duration - this.t) / flare)) : 1;
+  }
+
   update(dt: number) {
     this.t += dt;
-    if (this.hittable && this.state !== 'snowed') {
+    if (this.hittable && this.state !== 'snowed' && this.state !== 'dazzled') {
       this.ringLeft = Math.max(0, this.ringLeft - dt);
       if (this.ringLeft === 0) {
         this.gotAway = true;
@@ -151,6 +166,10 @@ export class ElfBrain {
         break;
       case 'snowed':
         this.slide(smooth(Math.min(1, this.t / 0.15)));
+        if (done) this.duck();
+        break;
+      case 'dazzled':
+        this.slide(smooth(Math.min(1, this.t / 0.3)));
         if (done) this.duck();
         break;
       case 'delivered':
@@ -211,6 +230,14 @@ export class ElfBrain {
     this.dashTo = null;
     this.side = side;
     this.enter('peeking', this.tuning.peek / this.pace);
+    return true;
+  }
+
+  /** Light swings into his hiding place: he stumbles out and stands there blinking. Returns false if he is not hiding. */
+  dazzle(side: 1 | -1) {
+    if (this.state !== 'hidden' || this.sideTaken(side)) return false;
+    this.snow(this.cover, side);
+    this.enter('dazzled', CONFIG.streetLight.dazzle);
     return true;
   }
 

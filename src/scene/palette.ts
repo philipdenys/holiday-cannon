@@ -27,6 +27,7 @@ export const COLORS = {
   raccoonDark: '#33363F',
   hare: '#9A8470',
   lantern: '#F2A93B',
+  lilac: '#B58AE0',
 };
 
 /** What changes from region to region. */

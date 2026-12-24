@@ -107,7 +107,7 @@ describe('getting snowed in', () => {
     r.start();
     r.fire();
     r.hit();
-    expect(r.snow()).toBe(CONFIG.snowLoad.bonus);
+    expect(r.trick(CONFIG.snowLoad.bonus)).toBe(CONFIG.snowLoad.bonus);
     r.shots = 2;
     expect(r.accuracy).toBe(1);
     expect(r.hit()).toBe(200);
