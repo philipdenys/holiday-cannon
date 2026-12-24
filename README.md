@@ -19,7 +19,7 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 - `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `Radio.ts` and `route.ts`
 - `src/entities/`: elf, boss, animals, cannon, tree and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
-- `src/systems/`: input, shooting and placeholder sounds
+- `src/systems/`: input, shooting and sound
 
 ## Status
 
@@ -33,4 +33,4 @@ The story so far is told in passing: opened gifts lie along the route in 1.2 wit
 
 After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
 
-Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. All sounds are placeholders.
+Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

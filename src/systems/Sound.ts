@@ -1,129 +1,287 @@
-/** Placeholder sounds made from oscillators, so the prototype needs no audio files. */
+import { CONFIG } from '../game/config';
+import { Synth, VOWELS } from './synth';
+
+const VOLUME = 0.8;
+/** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
+const LEVELS = {
+  giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
+};
+
+const GLOCKENSPIEL = [[1, 1], [2.76, 0.35], [5.4, 0.12]];
+const SLEIGH_BELL = [[1, 1], [1.52, 0.7], [2.34, 0.5], [3.1, 0.3]];
+const WOOD = [[1, 1], [2.4, 0.4], [4.1, 0.15]];
+/** A major pentatonic scale, so every combination sounds friendly. */
+const SCALE = [784, 880, 988, 1175, 1319, 1568];
+const { ee, eh, ah, oh, oo } = VOWELS;
+
+const vary = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
+
+/** Every sound in the game, made on the spot. No audio files. Positions run from -1, left, to 1, right. */
 export class Sound {
-  private ctx: AudioContext | null = null;
-  private out: GainNode | null = null;
+  private synth: Synth | null = null;
   muted = false;
+
+  constructor(private createContext: () => BaseAudioContext = () => new AudioContext()) {}
 
   /** Browsers only allow sound after a click, so call this from one. */
   unlock() {
-    if (!this.ctx) {
-      this.ctx = new AudioContext();
-      this.out = this.ctx.createGain();
-      this.out.gain.value = this.muted ? 0 : 0.35;
-      this.out.connect(this.ctx.destination);
+    if (!this.synth) {
+      this.synth = new Synth(this.createContext(), this.muted ? 0 : VOLUME);
+      this.synth.wind(0.03);
     }
-    void this.ctx.resume();
+    const { ctx } = this.synth;
+    if (ctx instanceof AudioContext) void ctx.resume();
   }
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.out) this.out.gain.value = this.muted ? 0 : 0.35;
+    if (this.synth) this.synth.volume = this.muted ? 0 : VOLUME;
   }
 
-  private tone(from: number, to: number, length: number, delay = 0, type: OscillatorType = 'triangle', volume = 0.5, pan = 0) {
-    if (!this.ctx || !this.out) return;
-    const t = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const side = this.ctx.createStereoPanner();
-    side.pan.value = Math.max(-1, Math.min(1, pan));
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, t);
-    osc.frequency.exponentialRampToValueAtTime(to, t + length);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(gain).connect(side).connect(this.out);
-    osc.start(t);
-    osc.stop(t + length + 0.02);
+  private play(name: keyof typeof LEVELS, pan: number, echo: number, make: (s: Synth, out: AudioNode) => void) {
+    if (this.synth) make(this.synth, this.synth.strip(LEVELS[name], pan, echo));
   }
 
-  /** The warning before an elf shows himself, heard from his side. */
+  // --- Elves ---
+
+  /** "Hee-hee-hee!" The warning before an elf shows himself, heard from his side. */
   giggle(pan: number) {
-    [0, 0.09, 0.18].forEach((d, i) => this.tone(880 + i * 130, 700 + i * 130, 0.08, d, 'triangle', 0.3, pan));
+    this.play('giggle', pan, 0.3, (s, out) => {
+      const pitch = 540 * vary(0.12);
+      const count = Math.random() < 0.5 ? 3 : 4;
+      for (let i = 0; i < count; i++) {
+        const p = pitch * (1.12 - i * 0.07) * vary(0.02);
+        s.noise(out, i * 0.105, 0.035, { freq: 3600, vol: 0.12 });
+        s.voice(out, i * 0.105 + 0.02, 0.085, { pitch: [p, p * 1.18, p * 0.92], vowel: ee, size: 1.2, vol: 0.9, breath: 0.2, attack: 0.012 });
+      }
+    });
   }
-  /** A raccoon's low chitter, nothing like a giggle. */
-  chitter(pan: number) {
-    [0, 0.06, 0.12, 0.2, 0.26].forEach((d, i) => this.tone(260 + (i % 2) * 60, 200, 0.045, d, 'sawtooth', 0.22, pan));
-  }
-  /** Hare's feet on the snow. */
-  thump(pan: number) {
-    [0, 0.12, 0.3, 0.42].forEach((d) => this.tone(130, 60, 0.07, d, 'sine', 0.7, pan));
-  }
-  /** An elf chased out of hiding. */
+
+  /** "Waah!" An elf chased out of hiding, or falling over. */
   yelp(pan: number) {
-    this.tone(620, 1500, 0.16, 0, 'triangle', 0.5, pan);
-    this.tone(1500, 1000, 0.12, 0.16, 'triangle', 0.35, pan);
+    this.play('yelp', pan, 0.3, (s, out) => {
+      const p = 480 * vary(0.08);
+      s.voice(out, 0, 0.34, { pitch: [p, p * 2, p * 1.3], vowel: oo, to: ah, size: 1.2, vol: 1, breath: 0.12 });
+    });
   }
-  /** A raccoon makes off with a parcel. */
-  snatch() {
-    [420, 340, 260].forEach((f, i) => this.tone(f, f * 0.8, 0.12, i * 0.09, 'sawtooth', 0.22));
+
+  /** He opens his present: "Ooooh!" and a happy squeak. */
+  delight() {
+    this.play('delight', 0, 0.3, (s, out) => {
+      const p = 420 * vary(0.1);
+      s.voice(out, 0, 0.42, { pitch: [p, p * 1.65, p * 1.4], vowel: oo, to: oh, size: 1.2, vol: 1, breath: 0.12, attack: 0.05, vibrato: 0.02 });
+      s.voice(out, 0.46, 0.09, { pitch: [p * 1.8, p * 2.1], vowel: ee, size: 1.2, vol: 0.7 });
+      s.voice(out, 0.58, 0.16, { pitch: [p * 2, p * 2.4, p * 1.9], vowel: ee, size: 1.2, vol: 0.7 });
+    });
   }
-  /** Odile on the radio: a click, then a mumble with one beat per word. */
-  radio(words: number) {
-    this.tone(1800, 900, 0.03, 0, 'square', 0.1);
-    for (let i = 0; i < words; i++) this.tone(210 + ((i * 37) % 70), 170 + ((i * 53) % 60), 0.1, 0.08 + i * 0.13, 'square', 0.1);
-    this.tone(900, 1500, 0.03, 0.12 + words * 0.13, 'square', 0.08);
+
+  /** Wrapping paper torn open. */
+  tear() {
+    this.play('tear', 0, 0.12, (s, out) => {
+      for (let i = 0; i < 9; i++) s.noise(out, i * 0.028 + Math.random() * 0.012, 0.04, { freq: 2400 + i * 260, q: 1.4, vol: 0.4 + Math.random() * 0.5 });
+      s.noise(out, 0.02, 0.28, { type: 'highpass', freq: [2500, 5200], vol: 0.25, attack: 0.05 });
+    });
   }
-  /** A branch lets go of its snow. */
+
+  // --- The cannon, Auntie: she wheezes, hiccups and sulks when empty ---
+
+  /** A deep pop with a puff of air. The emptier she is, the higher her hiccup. */
+  fire(left: number = CONFIG.cannon.magazine) {
+    this.play('fire', 0, 0.35, (s, out) => {
+      s.tone(out, 0, 0.26, [170 * vary(0.04), 46], 1, 'sine', 0.003);
+      s.tone(out, 0, 0.14, [430, 120], 0.6, 'triangle', 0.002);
+      s.noise(out, 0, 0.16, { type: 'lowpass', freq: [3200, 400], vol: 1 });
+      const p = 215 * (1 + (CONFIG.cannon.magazine - left) * 0.13);
+      s.voice(out, 0.13, 0.1, { pitch: [p, p * 1.7], vowel: oh, to: ee, vol: 0.4, breath: 0.35 });
+    });
+  }
+
+  /** Empty: a sulky "hmph". */
+  dry() {
+    this.play('dry', 0, 0.1, (s, out) => {
+      s.ring(out, 0, 240, WOOD, 0.08, 0.5);
+      s.voice(out, 0.03, 0.17, { pitch: [190, 135], vowel: oh, to: oo, vol: 0.7, breath: 0.5 });
+    });
+  }
+
+  /** A long breath in while five parcels drop into place, then a satisfied clunk just as she is ready. */
+  reload() {
+    this.play('reload', 0, 0.15, (s, out) => {
+      const { reload, magazine } = CONFIG.cannon;
+      s.noise(out, 0, reload * 0.86, { freq: [420, 1500], q: 3, vol: 0.45, attack: 0.7 });
+      s.voice(out, 0.05, reload * 0.8, { pitch: [150, 260], vowel: oo, to: ee, vol: 0.12, breath: 0.8, attack: 0.6, vibrato: 0.05 });
+      for (let i = 0; i < magazine; i++) {
+        const at = 0.18 + (i * (reload - 0.45)) / magazine;
+        s.ring(out, at, 170 + i * 18, WOOD, 0.09, 0.7);
+        s.noise(out, at, 0.05, { type: 'lowpass', freq: 1500, vol: 0.4 });
+      }
+      s.ring(out, reload - 0.08, 330, WOOD, 0.13, 0.9);
+      s.ring(out, reload - 0.02, 1180, GLOCKENSPIEL, 0.3, 0.16);
+    });
+  }
+
+  // --- What a parcel does ---
+
+  /** Delivered: a soft thud, paper, and a chime that climbs with the combo. */
+  hit(streak = 1) {
+    this.play('hit', 0, 0.35, (s, out) => {
+      s.tone(out, 0, 0.12, [210, 80], 0.7);
+      s.noise(out, 0, 0.09, { freq: 1900, vol: 0.5 });
+      const from = Math.min(streak, 4) - 1;
+      [0, 1, 2].forEach((i) => s.ring(out, 0.03 + i * 0.065, SCALE[from + i], GLOCKENSPIEL, 0.55, 0.42));
+    });
+  }
+
+  /** Into the snow, or into the branches of a tree. */
+  miss(tree = false) {
+    this.play('miss', 0, 0.1, (s, out) => {
+      s.noise(out, 0, 0.16, { type: 'lowpass', freq: [900, 200], vol: 1 });
+      if (tree) for (let i = 0; i < 6; i++) s.noise(out, 0.03 + i * 0.035, 0.05, { freq: 3000 + Math.random() * 2000, q: 2, vol: 0.35 });
+    });
+  }
+
+  /** Stolen mail comes back: a quick run up the chimes. */
+  recover() {
+    this.play('recover', 0, 0.35, (s, out) => {
+      s.noise(out, 0, 0.3, { freq: [700, 3200], vol: 0.25, attack: 0.15 });
+      [2, 3, 5].forEach((n, i) => s.ring(out, i * 0.07, SCALE[n], GLOCKENSPIEL, 0.4, 0.45));
+    });
+  }
+
+  /** The ring stamps shut: wood, brass and a full stop. */
+  stamp() {
+    this.play('stamp', 0, 0.4, (s, out) => {
+      s.noise(out, 0, 0.03, { freq: 2600, vol: 0.5 });
+      s.tone(out, 0.02, 0.22, [130, 44], 0.7, 'sine', 0.002);
+      s.ring(out, 0.02, 290, WOOD, 0.16, 0.8);
+      s.ring(out, 0.02, 523, [[1, 1], [1.41, 0.7], [2.2, 0.4]], 0.35, 0.14);
+    });
+  }
+
+  // --- Snow and animals ---
+
+  /** A branch bends, creaks and lets go of its snow. */
   creak(pan: number) {
-    this.tone(320, 480, 0.12, 0, 'sawtooth', 0.12, pan);
-    this.tone(900, 180, 0.26, 0.05, 'triangle', 0.18, pan);
+    this.play('creak', pan, 0.2, (s, out) => {
+      for (let i = 0; i < 9; i++) s.ring(out, i * 0.016 * vary(0.2), 380 + i * 35, WOOD, 0.03, 0.5);
+      s.noise(out, 0.1, 0.24, { freq: [3200, 700], vol: 0.6, attack: 0.05 });
+    });
   }
+
   /** The snow lands. */
   flump(pan: number) {
-    this.tone(150, 42, 0.24, 0, 'sine', 1, pan);
-    this.tone(95, 50, 0.18, 0.05, 'triangle', 0.6, pan);
+    this.play('flump', pan, 0.2, (s, out) => {
+      s.tone(out, 0, 0.2, [130, 48], 0.5);
+      s.noise(out, 0, 0.32, { type: 'lowpass', freq: [1300, 180], vol: 1 });
+      for (let i = 0; i < 5; i++) s.noise(out, 0.12 + i * 0.05 * vary(0.3), 0.05, { type: 'lowpass', freq: 1800, vol: 0.3 });
+    });
   }
-  /** The inspector clears his throat: the coat took the parcel. */
-  harrumph(pan: number) {
-    this.tone(170, 120, 0.12, 0, 'sawtooth', 0.3, pan);
-    this.tone(210, 95, 0.26, 0.15, 'sawtooth', 0.35, pan);
+
+  /** A raccoon's low, dry chitter, nothing like a giggle. */
+  chitter(pan: number) {
+    this.play('chitter', pan, 0.2, (s, out) => {
+      for (let i = 0; i < 11; i++) {
+        const p = (i < 6 ? 150 : 190) * vary(0.06);
+        s.voice(out, i * 0.042 + (i > 5 ? 0.09 : 0), 0.034, { pitch: p, vowel: eh, size: 0.9, vol: 1, breath: 0.4, attack: 0.004 });
+      }
+    });
   }
-  /** An elf slides down out of the coat. */
-  slide(pan: number) {
-    this.tone(1300, 260, 0.45, 0, 'triangle', 0.5, pan);
-    this.tone(120, 60, 0.15, 0.4, 'sine', 0.8, pan);
+
+  /** Hare's feet: pairs of soft thumps with a crunch of snow. */
+  thump(pan: number) {
+    this.play('thump', pan, 0.15, (s, out) => {
+      for (const at of [0, 0.09, 0.3, 0.39]) {
+        s.tone(out, at, 0.09, [170, 70], 0.7);
+        s.noise(out, at, 0.07, { freq: 1100, q: 0.7, vol: 0.8 });
+      }
+    });
   }
-  /** The coat gives up, out of breath. */
-  deflate() {
-    this.tone(420, 70, 0.9, 0, 'sawtooth', 0.2);
+
+  /** The raccoon makes off with a parcel: a grab of paper and a smug churr. */
+  snatch() {
+    this.play('snatch', 0, 0.2, (s, out) => {
+      s.noise(out, 0, 0.12, { freq: [3500, 1500], vol: 0.6 });
+      for (let i = 0; i < 9; i++) s.voice(out, 0.13 + i * 0.036, 0.032, { pitch: 230 - i * 9, vowel: ah, size: 0.9, vol: 1, breath: 0.3, attack: 0.004 });
+    });
   }
-  fire() {
-    this.tone(190, 48, 0.28, 0, 'sine', 1);
-    this.tone(600, 120, 0.1, 0, 'square', 0.12);
-  }
-  hit() {
-    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, i * 0.05, 'triangle', 0.45));
-  }
-  delight() {
-    this.tone(420, 900, 0.22, 0, 'triangle', 0.4);
-    this.tone(900, 760, 0.25, 0.2, 'triangle', 0.35);
-  }
-  miss() {
-    this.tone(210, 120, 0.14, 0, 'sine', 0.5);
-  }
-  /** The ring stamps shut. */
-  stamp() {
-    this.tone(150, 45, 0.2, 0, 'square', 0.5);
-    this.tone(90, 40, 0.25, 0.02, 'sine', 1);
-  }
-  recover() {
-    [784, 988, 1319].forEach((f, i) => this.tone(f, f, 0.16, i * 0.06, 'triangle', 0.4));
-  }
-  /** Sledge bells while it glides. */
+
+  /** Sleigh bells while the sledge glides, with the runners hissing underneath. */
   bells(seconds: number) {
-    for (let t = 0; t < seconds - 0.3; t += 0.24) {
-      this.tone(2100, 2050, 0.09, t, 'triangle', 0.13);
-      this.tone(2650, 2600, 0.07, t + 0.05, 'triangle', 0.09);
-    }
+    this.play('bells', 0, 0.3, (s, out) => {
+      s.noise(out, 0, seconds, { freq: [500, 1100, 500], q: 0.5, vol: 0.12, attack: 0.8 });
+      for (let i = 0; i * 0.22 < seconds - 0.4; i++) {
+        const loud = i % 2 ? 0.5 : 1;
+        for (let k = 0; k < 3; k++) s.ring(out, i * 0.22 + Math.random() * 0.025, 2300 * vary(0.12), SLEIGH_BELL, 0.16, 0.14 * loud);
+      }
+    });
   }
-  dry() {
-    this.tone(140, 110, 0.06, 0, 'square', 0.15);
+
+  // --- People ---
+
+  /** Odile on the radio: a click, a few syllables per line, static underneath. */
+  radio(words: number) {
+    this.play('radio', 0, 0, (s, out) => {
+      // An old speaker: no lows, no highs.
+      const thin = s.ctx.createBiquadFilter();
+      thin.type = 'highpass';
+      thin.frequency.value = 480;
+      const dull = s.ctx.createBiquadFilter();
+      dull.type = 'lowpass';
+      dull.frequency.value = 2400;
+      thin.connect(dull).connect(out);
+      const beat = 0.17;
+      const end = 0.1 + words * beat;
+      s.noise(thin, 0, 0.04, { freq: 1800, vol: 1 });
+      s.noise(thin, 0, end + 0.12, { freq: 1500, q: 0.4, vol: 0.09, attack: 0.02 });
+      const mouth = [ah, eh, oh, ee, eh, oo];
+      for (let i = 0; i < words; i++) {
+        // Her voice drifts down through a sentence.
+        const p = 205 * (1.12 - (0.28 * i) / words) * vary(0.07);
+        s.voice(thin, 0.1 + i * beat * vary(0.05), beat * (0.7 + Math.random() * 0.35), {
+          pitch: [p, p * vary(0.1)], vowel: mouth[Math.floor(Math.random() * 6)], to: mouth[Math.floor(Math.random() * 6)], vol: 0.9, breath: 0.12, attack: 0.025,
+        });
+      }
+      s.noise(thin, end + 0.08, 0.05, { freq: 1500, vol: 0.9 });
+    });
   }
-  reload() {
-    this.tone(170, 330, 0.5, 0.05, 'sawtooth', 0.07);
-    this.tone(330, 150, 0.55, 0.55, 'sawtooth', 0.07);
-    [0, 1, 2, 3, 4].forEach((i) => this.tone(240, 160, 0.07, 0.35 + i * 0.18, 'sine', 0.6));
+
+  /** The inspector clears his throat: "ha-harrumph". The coat took the parcel. */
+  harrumph(pan: number) {
+    this.play('harrumph', pan, 0.25, (s, out) => {
+      s.voice(out, 0, 0.1, { pitch: [125, 110], vowel: ah, size: 0.85, vol: 0.8, breath: 0.45 });
+      s.voice(out, 0.14, 0.36, { pitch: [105, 145, 88], vowel: ah, to: oo, size: 0.85, vol: 1, breath: 0.3, attack: 0.04, vibrato: 0.09 });
+    });
+  }
+
+  /** An elf slides down out of the coat, like a slide whistle, and lands. */
+  slide(pan: number) {
+    this.play('slide', pan, 0.3, (s, out) => {
+      s.tone(out, 0, 0.5, [1500, 1250, 420], 0.5, 'sine', 0.12, 0.03);
+      s.noise(out, 0, 0.5, { freq: [3000, 900], q: 3, vol: 0.2, attack: 0.05 });
+      s.tone(out, 0.5, 0.16, [130, 50], 1);
+      s.noise(out, 0.5, 0.16, { type: 'lowpass', freq: [1200, 250], vol: 0.8 });
+    });
+  }
+
+  /** The coat runs out of air, flapping as it goes. */
+  deflate() {
+    this.play('deflate', 0, 0.25, (s, out) => {
+      s.noise(out, 0, 1, { freq: [1700, 350], q: 1.5, vol: 0.6, attack: 0.05 });
+      for (let i = 0; i < 22; i++) s.voice(out, i * 0.04 * (1 + i * 0.008), 0.035, { pitch: 150 - i * 4, vowel: oh, to: oo, vol: 0.7 * (1 - i / 28), breath: 0.3, attack: 0.004 });
+    });
+  }
+
+  /** The ledger opens: a little tune, longer for more stars. Two falling notes when it is lost. */
+  finish(stars: number) {
+    this.play('finish', 0, 0.4, (s, out) => {
+      if (!stars) {
+        [440, 349].forEach((f, i) => s.ring(out, i * 0.26, f, GLOCKENSPIEL, 0.8, 0.5));
+        return;
+      }
+      const tune = [0, 2, 3, 5].slice(0, stars + 1);
+      tune.forEach((n, i) => s.ring(out, i * 0.13, SCALE[n], GLOCKENSPIEL, 0.7, 0.45));
+      for (const n of [0, 2, 3]) s.ring(out, tune.length * 0.13 + 0.06, SCALE[n], GLOCKENSPIEL, 1.1, 0.3);
+    });
   }
 }

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Holiday Cannon sounds</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; background: #f5f1e8; color: #1d2747; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+      main { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; }
+      button { font: inherit; text-align: left; padding: 0.6rem 0.9rem; border: 2px solid #1d2747; background: none; color: inherit; cursor: pointer; }
+      button:hover { background: #1d274715; }
+      button:focus-visible { outline: 3px solid #ca9962; outline-offset: 2px; }
+      button b { display: block; }
+      input { vertical-align: middle; }
+    </style>
+  </head>
+  <body>
+    <h1>Sounds</h1>
+    <p>Click to play. Many sounds vary a little each time. Only for development; the built game leaves this page out.</p>
+    <p><label>Left <input id="pan" type="range" min="-1" max="1" step="0.1" value="0" /> right</label> (elves, snow, animals and the inspector)</p>
+    <main></main>
+    <script type="module">
+      import { Sound } from '/src/systems/Sound.ts';
+      const sound = new Sound();
+      const pan = () => Number(document.querySelector('#pan').value);
+      let left = 5, streak = 0;
+      const all = [
+        ['giggle', 'An elf is about to lean out', () => sound.giggle(pan())],
+        ['fire', 'Click five times: her hiccup rises', () => sound.fire((left = left ? left - 1 : 4))],
+        ['reload', 'Breath in, five parcels, clunk', () => sound.reload()],
+        ['dry', 'Clicking while empty', () => sound.dry()],
+        ['hit', 'Delivered; climbs with the combo', () => sound.hit((streak = (streak % 5) + 1))],
+        ['tear + delight', 'He opens his present', () => (sound.tear(), sound.delight())],
+        ['miss', 'Into the snow', () => sound.miss()],
+        ['miss, tree', 'Into the branches', () => sound.miss(true)],
+        ['recover', 'Stolen mail comes back', () => sound.recover()],
+        ['stamp', 'Got away', () => sound.stamp()],
+        ['yelp', 'Chased out, or falls over', () => sound.yelp(pan())],
+        ['radio', 'Odile, six words', () => sound.radio(6)],
+        ['creak + flump', 'Snow off a branch', () => (sound.creak(pan()), setTimeout(() => sound.flump(pan()), 280))],
+        ['bells', 'The sledge glides', () => sound.bells(4)],
+        ['chitter', 'Raccoon', () => sound.chitter(pan())],
+        ['snatch', 'Raccoon takes a parcel', () => sound.snatch()],
+        ['thump', 'Hare', () => sound.thump(pan())],
+        ['harrumph', 'You hit the inspector’s coat', () => sound.harrumph(pan())],
+        ['slide', 'An elf falls out of the coat', () => sound.slide(pan())],
+        ['deflate', 'The coat collapses', () => sound.deflate()],
+        ['finish, 3 stars', 'Results', () => sound.finish(3)],
+        ['finish, lost', 'Results', () => sound.finish(0)],
+      ];
+      for (const [name, when, play] of all) {
+        const b = document.createElement('button');
+        b.innerHTML = `<b>${name}</b>${when}`;
+        b.onclick = () => (sound.unlock(), play());
+        document.querySelector('main').append(b);
+      }
+    </script>
+  </body>
+</html>

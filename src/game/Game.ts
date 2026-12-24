@@ -179,6 +179,7 @@ export class Game {
     this.finished = true;
     this.hud.hush();
     const { round, waveIndex: wave } = this;
+    this.sound.finish(round.stars);
     const newBest = this.progress.record(wave, round.stars, round.score);
     this.sheet.results(round, newBest, CONFIG.waves[wave + 1], {
       next: () => this.start(wave + 1),
@@ -310,7 +311,7 @@ export class Game {
       ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
       : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads);
     this.cannon.fire();
-    this.sound.fire();
+    this.sound.fire(this.round.ammo);
     if (this.round.reloadLeft > 0) {
       this.sound.reload();
       this.emptied++;
@@ -331,13 +332,13 @@ export class Game {
         const first = this.round.hits === 0;
         shot.elf.deliver();
         this.effects.confetti(shot.point);
-        this.sound.hit();
+        this.sound.hit(this.round.streak + 1);
         this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
         if (first) this.toveDue = true;
         return;
       }
       this.round.miss();
-      this.sound.miss();
+      this.sound.miss(shot.surface === 'tree');
       if (shot.surface === 'sky') return;
       this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12);
       if (shot.surface === 'tree') {
@@ -470,7 +471,7 @@ export class Game {
     const pan = this.panOf(brain);
     const result = brain.hit();
     this.effects.confetti(point);
-    this.sound.hit();
+    this.sound.hit(this.round.streak + 1);
     this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
     if (result === 'hit') return;
     // Whoever was hit falls out of the coat and gets his parcel.
@@ -558,6 +559,7 @@ export class Game {
     const view = new ElfView(brain, kind);
     view.onTear = (at) => {
       this.effects.wrapping(at);
+      this.sound.tear();
       this.sound.delight();
     };
     this.scene.add(view.root);
