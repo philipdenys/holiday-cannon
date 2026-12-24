@@ -1,4 +1,4 @@
-import { CONFIG, type ElfKind, type ElfTuning, type Random } from './config';
+import { CONFIG, type ElfKind, type ElfTuning, type Level, type Random } from './config';
 import type { Run, Stop } from './route';
 
 export type ElfState =
@@ -30,6 +30,9 @@ export type ElfOptions = {
   dashPace?: number;
   /** Runs the whole row and stops halfway across a gap. */
   crossings?: boolean;
+  level?: Level;
+  /** Levels he may climb to. */
+  levels?: Level[];
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -64,6 +67,14 @@ export class ElfBrain {
   private decoyOut = 0;
   private decoyLost = false;
   private settle = 0.25;
+  level: Level;
+  private levels: Level[];
+  /** Height above the snow; below zero while he crouches behind crates. */
+  private high = 0;
+  private fromHigh = 0;
+  private toHigh = 0;
+  /** On top of the crates rather than behind them. */
+  private standing = false;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
   private to = { x: 0, z: 0 };
@@ -93,6 +104,58 @@ export class ElfBrain {
     this.cover = choices[Math.floor(random() * choices.length)];
     this.x = this.stop.frames[this.cover].ax;
     this.z = this.stop.frames[this.cover].az;
+    this.levels = options.levels ?? [];
+    this.level = options.level ?? 'ground';
+    if (this.level === 'crates') {
+      const stacks = all.filter((i) => stop.crates?.[i]);
+      const open = stacks.filter((i) => free.includes(i));
+      if (open.length) this.cover = open[Math.floor(random() * open.length)];
+      else this.level = 'ground';
+    }
+    if (this.level !== 'ground') this.crouch();
+  }
+
+  get aloft() {
+    return this.level !== 'ground';
+  }
+
+  /** Where he hides up here, or where he shows himself. */
+  private perch(out: boolean) {
+    const { ax, az, rx, rz } = this.stop.frames[this.cover];
+    const near = (d: number, aside = 0) => ({ x: ax - rz * (CONFIG.hideDepth + d) + rx * aside, z: az + rx * (CONFIG.hideDepth + d) + rz * aside });
+    if (this.level === 'tree') {
+      const { height, aside, out: reach } = CONFIG.treetop;
+      return out ? { ...near(reach, aside * this.side), y: height } : { ...near(0.1), y: height - 1 };
+    }
+    const { front, behind, height, crouch } = CONFIG.crates;
+    if (!out) return { ...near(front - behind), y: crouch };
+    if (this.standing) return { ...near(front), y: height + 0.05 };
+    return { ...near(front - behind), y: height - 0.4 * this.tuning.scale };
+  }
+
+  /** Puts him in his hiding place on this level. */
+  private crouch() {
+    this.standing = this.carrying || this.random() < CONFIG.crates.stand;
+    const { x, z, y } = this.perch(false);
+    [this.x, this.z, this.high] = [x, z, y];
+    // The snow has to sprinkle first.
+    if (this.level === 'tree') this.duration = Math.max(this.duration, CONFIG.treetop.warning + 0.1);
+  }
+
+  /** Between hiding and showing himself: up first, then forward. */
+  private rise(k: number) {
+    const a = this.perch(false);
+    const b = this.perch(true);
+    const up = smooth(Math.min(1, k * (this.standing && this.level === 'crates' ? 1.7 : 1)));
+    const on = this.standing && this.level === 'crates' ? smooth(Math.max(0, (k - 0.45) / 0.55)) : smooth(k);
+    this.x = a.x + (b.x - a.x) * on;
+    this.z = a.z + (b.z - a.z) * on;
+    this.high = a.y + (b.y - a.y) * up;
+  }
+
+  /** Snow sprinkles from the branches: he is about to burst out. */
+  get sprinkling() {
+    return this.level === 'tree' && this.state === 'hidden' && this.duration - this.t <= CONFIG.treetop.warning;
   }
 
   get hittable() {
@@ -106,6 +169,7 @@ export class ElfBrain {
 
   /** -1 when running to the player's left, 1 to the right, 0 when not running. */
   get heading() {
+    if (this.aloft) return 0;
     if (this.state !== 'dashing' && this.state !== 'leaving' && this.state !== 'escaping') return 0;
     const { rx, rz } = this.stop.frames[this.cover];
     return Math.sign((this.to.x - this.from.x) * rx + (this.to.z - this.from.z) * rz);
@@ -114,6 +178,7 @@ export class ElfBrain {
   /** Where he is, or where he will be once he has leaned out. Nobody else may use that spot. */
   get spot() {
     if (this.state !== 'peeking') return { x: this.x, z: this.z };
+    if (this.aloft) return this.perch(true);
     const f = this.stop.frames[this.cover];
     const reach = this.tuning.peekReach * this.side;
     return { x: f.ax + f.rx * reach, z: f.az + f.rz * reach };
@@ -126,7 +191,7 @@ export class ElfBrain {
     const reach = (this.heading || this.side) * (0.1 + 0.42 * out) * this.tuning.scale;
     // (-rz, rx) points back towards the player.
     const near = 0.2 * this.tuning.scale;
-    return { x: this.x + rx * reach - rz * near, y: 0.42 * this.tuning.scale, z: this.z + rz * reach + rx * near };
+    return { x: this.x + rx * reach - rz * near, y: 0.42 * this.tuning.scale + this.high, z: this.z + rz * reach + rx * near };
   }
 
   /** The hat on a stick, while it shows. It stands where an elf would lean out. */
@@ -180,7 +245,8 @@ export class ElfBrain {
         if (done) this.beginPeek();
         break;
       case 'peeking':
-        this.placeBeside(f, this.tuning.peekReach * smooth(this.progress));
+        if (this.aloft) this.rise(this.progress);
+        else this.placeBeside(f, this.tuning.peekReach * smooth(this.progress));
         if (done) this.enter('exposed', this.range(this.tuning.exposed) / this.pace);
         break;
       case 'exposed':
@@ -243,13 +309,13 @@ export class ElfBrain {
   loseParcel() {
     this.carrying = false;
     if (!this.hittable) return;
-    this.cover = this.nearestCover();
+    if (!this.aloft) this.cover = this.nearestCover();
     this.duck();
   }
 
   /** A raccoon turns up behind his tree: he bolts for another one. Returns false if he is not hiding. */
   flush() {
-    if (this.state !== 'hidden') return false;
+    if (this.state !== 'hidden' || this.aloft) return false;
     const others = this.nextCovers();
     const next = others[Math.floor(this.random() * others.length)];
     this.side = next > this.cover ? 1 : -1;
@@ -270,7 +336,7 @@ export class ElfBrain {
 
   /** Snow thumps down beside his hiding place: he looks out at once. Returns false if he cannot. */
   lookOut(side: 1 | -1) {
-    if (this.state !== 'hidden' || this.sideTaken(side)) return false;
+    if (this.aloft || this.state !== 'hidden' || this.sideTaken(side)) return false;
     this.dashTo = null;
     this.side = side;
     this.enter('peeking', this.tuning.peek / this.pace);
@@ -279,7 +345,7 @@ export class ElfBrain {
 
   /** Light swings into his hiding place: he stumbles out and stands there blinking. Returns false if he is not hiding. */
   dazzle(side: 1 | -1) {
-    if (this.state !== 'hidden' || this.sideTaken(side)) return false;
+    if (this.aloft || this.state !== 'hidden' || this.sideTaken(side)) return false;
     this.snow(this.cover, side);
     this.enter('dazzled', CONFIG.streetLight.dazzle);
     return true;
@@ -295,6 +361,7 @@ export class ElfBrain {
   /** Runs for the nearest tree and does not come back. */
   flee() {
     if (this.state === 'hidden') return this.enter('gone', 0);
+    if (this.aloft) return this.dive('escaping', 0.32);
     this.cover = this.nearestCover();
     this.runTo(this.cover, 'escaping', CONFIG.elf.escapeSpeed);
   }
@@ -325,9 +392,12 @@ export class ElfBrain {
     this.to.x += dx;
   }
 
-  /** Height above the snow while he tumbles. */
+  /** Height above the snow. */
   get y() {
-    return this.rolling ? this.drop * (1 - this.rolling ** 2) + Math.sin(this.rolling * Math.PI) * 0.5 : 0;
+    if (this.state !== 'delivered') return this.high;
+    // Off the crates he hops over the edge first.
+    const hop = this.level === 'crates' ? 1.6 : 0.5;
+    return this.rolling ? this.drop * (1 - this.rolling ** 2) + Math.sin(this.rolling * Math.PI) * (this.sliding ? 0 : hop) : 0;
   }
 
   /** Progress of the tumble, 0 when he is not in one. */
@@ -335,8 +405,14 @@ export class ElfBrain {
     return this.drop && this.state === 'delivered' && this.t < this.settle ? Math.max(0.001, this.t / this.settle) : 0;
   }
 
+  /** On his way down the branches on the seat of his trousers. */
+  get sliding() {
+    return this.level === 'tree' && this.rolling > 0;
+  }
+
   /** The parcel lands. He settles where the player can see him. */
   deliver() {
+    if (this.aloft) return this.comeDown();
     this.cover = this.nearestCover();
     const f = this.stop.frames[this.cover];
     const lateral = (this.x - f.ax) * f.rx + (this.z - f.az) * f.rz;
@@ -347,6 +423,39 @@ export class ElfBrain {
       this.to = { x: f.ax + f.rx * s, z: f.az + f.rz * s };
     }
     this.enter('delivered', CONFIG.elf.delightTime);
+  }
+
+  /** Hit up high: down he comes, to open his parcel in the snow in front of the tree. */
+  private comeDown() {
+    const { rx, rz } = this.stop.frames[this.cover];
+    this.from = { x: this.x, z: this.z };
+    const { front } = CONFIG.crates;
+    // Clear of the lowest branches, and of the crates if there are any.
+    const near = CONFIG.hideDepth + (this.level === 'crates' || (this.levels.includes('crates') && this.stop.crates?.[this.cover]) ? front + 1.5 : 2.9);
+    const { ax, az } = this.stop.frames[this.cover];
+    this.to = { x: ax + rx * this.side * 0.6 - rz * near, z: az + rz * this.side * 0.6 + rx * near };
+    this.drop = Math.max(0.3, this.high);
+    this.high = 0;
+    this.settle = this.level === 'tree' ? CONFIG.treetop.slide : 0.6;
+    this.enter('delivered', CONFIG.elf.delightTime);
+  }
+
+  /** Back into his hiding place up here. */
+  private dive(state: ElfState, time: number) {
+    const { x, z, y } = this.perch(false);
+    this.from = { x: this.x, z: this.z };
+    this.to = { x, z };
+    this.fromHigh = this.high;
+    this.toHigh = y;
+    this.enter(state, time);
+  }
+
+  /** Out of sight he may climb to the other place at this tree. */
+  private climb() {
+    const other: Level = this.level === 'crates' ? 'tree' : 'crates';
+    if (!this.levels.includes(other) || !this.stop.crates?.[this.cover] || this.random() >= CONFIG.levels.climb) return;
+    this.level = other;
+    this.duration += 0.5;
   }
 
   private enter(state: ElfState, duration: number) {
@@ -368,10 +477,17 @@ export class ElfBrain {
       if (this.sideTaken(-this.decoySide)) this.decoySide = -this.decoySide as 1 | -1;
     }
     this.enter('hidden', this.range(this.tuning.hidden));
+    if (!this.aloft) return;
+    this.climb();
+    this.crouch();
   }
 
   private beginPeek() {
     this.dashTo = null;
+    if (this.aloft) {
+      this.side = this.random() < 0.5 ? 1 : -1;
+      return this.enter('peeking', this.tuning.peek / this.pace);
+    }
     if (this.tuning.decoy) {
       this.side = -this.decoySide as 1 | -1;
       if (this.sideTaken(this.side)) return this.hide();
@@ -454,6 +570,7 @@ export class ElfBrain {
   }
 
   private duck() {
+    if (this.aloft) return this.dive('retreating', this.tuning.retreat);
     this.runTo(this.cover, 'retreating', CONFIG.elf.escapeSpeed);
   }
 
@@ -495,5 +612,6 @@ export class ElfBrain {
   private slide(k: number) {
     this.x = this.from.x + (this.to.x - this.from.x) * k;
     this.z = this.from.z + (this.to.z - this.from.z) * k;
+    if (this.aloft && this.state !== 'delivered' && this.state !== 'leaving') this.high = this.fromHigh + (this.toHigh - this.fromHigh) * k;
   }
 }

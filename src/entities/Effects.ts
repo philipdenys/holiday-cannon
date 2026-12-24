@@ -107,6 +107,12 @@ export class Effects {
     for (let i = 0; i < amount; i++) this.puffs.emit(at, 2.2, 1.2, COLORS.snow, 0.08 + Math.random() * 0.12, 0.9, 1.5, 7);
   }
 
+  /** A little snow trickling down from the branches. */
+  sprinkle(at: Vector3) {
+    const p = at.clone().add(new Vector3((Math.random() - 0.5) * 1.5, 0, (Math.random() - 0.5) * 0.6));
+    this.puffs.emit(p, 0.3, 0, COLORS.snow, 0.06 + Math.random() * 0.08, 1.1, 0.6, 6);
+  }
+
   clear() {
     for (const f of this.flights) this.scene.remove(f.group);
     this.flights = [];

@@ -86,6 +86,10 @@ export class Road {
     }
   }
 
+  get blocks() {
+    return this.trees;
+  }
+
   show(others: { root: Group }[]) {
     for (const o of others) o.root.visible = o === this;
     this.world.background = new Color(this.look.sky);

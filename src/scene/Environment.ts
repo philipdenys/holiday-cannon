@@ -2,6 +2,7 @@ import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
 import { hang, Labels } from '../entities/Labels';
+import { createCrates } from '../entities/Crates';
 import { createTreeGeometry } from '../entities/tree';
 import { CONFIG } from '../game/config';
 import { ahead, type Pose, type Route } from '../game/route';
@@ -45,6 +46,8 @@ function distanceToLine(x: number, z: number, ax: number, az: number, bx: number
 export class Environment {
   readonly trees: Mesh[] = [];
   readonly root = new Group();
+  /** Stacks of crates, out of the way in waves that do not use them. */
+  private stacks: Mesh[] = [];
   private covers: { x: number; z: number }[];
   private glimpses: Glimpse[];
   readonly lights: StreetLight[] = [];
@@ -87,6 +90,19 @@ export class Environment {
       this.trees.push(tree);
       scene.add(tree);
     });
+
+    for (const stop of route.stops) {
+      stop.crates?.forEach((c) => {
+        if (!c) return;
+        const stack = createCrates(look.snow);
+        stack.position.set(c.x, 0, c.z);
+        stack.rotation.y = Math.atan2(stop.x - c.x, stop.z - c.z);
+        stack.updateMatrixWorld();
+        this.stacks.push(stack);
+        scene.add(stack);
+      });
+    }
+    this.crates = false;
 
     // Backdrop pines, placed by a fixed sequence so the view never changes.
     let seed = 11;
@@ -155,6 +171,15 @@ export class Environment {
       }
       scene.add(Labels.onForest(spots, rnd, 1.5));
     }
+  }
+
+  set crates(on: boolean) {
+    for (const s of this.stacks) s.visible = on;
+  }
+
+  /** Everything that stops a parcel. */
+  get blocks() {
+    return this.stacks[0]?.visible ? [...this.trees, ...this.stacks] : this.trees;
   }
 
   /** Whether the names on the signposts can still be read. */

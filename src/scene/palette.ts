@@ -12,6 +12,7 @@ export const COLORS = {
   leather: '#7D533B',
   wood: '#906A4B',
   woodDark: '#6E4F38',
+  crate: '#B58E68',
   brass: '#C8963E',
   iron: '#6E7073',
   parcel: '#CA9962',

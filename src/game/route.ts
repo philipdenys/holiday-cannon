@@ -3,7 +3,7 @@ import { CONFIG, type Region } from './config';
 type Point = { x: number; z: number };
 /** Hiding spot (a) behind a tree as seen from the stop, and the player's right (r) there. */
 type Frame = { ax: number; az: number; rx: number; rz: number };
-export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[] };
+export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[] };
 export type Pose = {
   x: number;
   z: number;
@@ -44,9 +44,13 @@ export class Route {
   readonly stops: Stop[];
 
   constructor(readonly region: Region) {
-    this.stops = region.stops.map((s) => {
+    this.stops = region.stops.map((s, i) => {
       const trees = s.trees.map(([right, forward]) => ahead(s, right, forward));
-      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames: trees.map((t) => frame(t, s)) };
+      const frames = trees.map((t) => frame(t, s));
+      const { front } = CONFIG.crates;
+      // (-rz, rx) points back towards the player.
+      const crates = trees.map((t, c) => (region.crates?.[i].includes(c) ? { x: t.x - frames[c].rz * front, z: t.z + frames[c].rx * front } : null));
+      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates };
     });
   }
 

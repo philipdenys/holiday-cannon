@@ -7,7 +7,7 @@ import type { RunBrain, Weak } from '../game/RunBrain';
 import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -30,7 +30,7 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
   const tree = caster.intersectObjects(trees, false)[0];
   let distance = tree ? tree.distance : FAR;
   let shot: Shot = tree
-    ? { point: tree.point.clone(), elf: null, surface: 'tree' }
+    ? { point: tree.point.clone(), elf: null, surface: tree.object.userData.crates ? 'crates' : 'tree' }
     : { point: ray.at(FAR, new Vector3()), elf: null, surface: 'sky' };
 
   if (ray.direction.y < 0) {
@@ -68,14 +68,14 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     if (!elf.hittable) continue;
     const { scale, forgiveness } = elf.tuning;
     for (const [height, radius] of VOLUMES) {
-      sphere.center.set(elf.x, height * scale, elf.z);
+      sphere.center.set(elf.x, elf.y + height * scale, elf.z);
       sphere.radius = radius * scale + forgiveness;
       if (!ray.intersectSphere(sphere, tmp)) continue;
       const d = tmp.distanceTo(ray.origin);
       // The snow behind his boots must not steal a low shot.
       if (d < distance || (shot.surface === 'snow' && d < distance + 1)) {
         distance = d;
-        shot = { point: new Vector3(elf.x, 0.6 * scale, elf.z), elf, surface: 'elf' };
+        shot = { point: new Vector3(elf.x, elf.y + 0.6 * scale, elf.z), elf, surface: 'elf' };
       }
     }
   }
@@ -117,10 +117,12 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
   return shot;
 }
 
-/** Whether any of him, hat included, shows past the trees. */
-export function inSight(eye: Vector3, trees: Mesh[], { x, z, tuning }: ElfBrain) {
+/** Whether any of him, hat included, shows past the trees and crates. */
+export function inSight(eye: Vector3, trees: Mesh[], { x, y, z, tuning }: ElfBrain) {
   return [0.42, 1.05, 1.6].some((height) => {
-    tmp.set(x, height * tuning.scale, z).sub(eye);
+    // Crouching behind crates, he is partly below the snow.
+    if (y + height * tuning.scale <= 0) return false;
+    tmp.set(x, y + height * tuning.scale, z).sub(eye);
     caster.far = tmp.length();
     caster.set(eye, tmp.normalize());
     return !caster.intersectObjects(trees, false).length;

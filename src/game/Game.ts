@@ -17,7 +17,7 @@ import type { Sound } from '../systems/Sound';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
 import { BossBrain, type BossState } from './BossBrain';
-import { CONFIG, type ElfKind } from './config';
+import { CONFIG, type ElfKind, type Level } from './config';
 import { Progress } from './Progress';
 import { CritterBrain, type CritterKind } from './CritterBrain';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
@@ -77,6 +77,7 @@ export class Game {
   private aimPoint = new Vector3();
   private respawn = 0;
   private spawned = 0;
+  private lastLevel: Level = 'ground';
   private hatMourned = false;
   private critterIn = 0;
   private lastCritter: CritterKind = 'hare';
@@ -352,10 +353,21 @@ export class Game {
     return roll < wicks + skitters + hatstands && !running ? 'hatstand' : 'pincher';
   }
 
+  /** The newest level comes first, and the next elf usually shows up on a different one from the last. */
+  private pickLevel(kind: ElfKind, running: boolean): Level {
+    const levels = this.round.wave.levels ?? ['ground'];
+    // A lantern or a hat on a stick needs the side of a tree.
+    if (running || kind === 'wick' || kind === 'hatstand') return 'ground';
+    if (this.spawned === 0) return levels.at(-1)!;
+    const others = levels.filter((l) => l !== this.lastLevel);
+    const choices = others.length && Math.random() < CONFIG.levels.change ? others : levels;
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
   private createBrain(stop: number, carrying: boolean, running = false) {
     const { pace, dash, crossings } = this.round.wave;
     const kind = this.pickKind(running);
-    return new ElfBrain(Math.random, this.route.stops[stop], {
+    const brain = new ElfBrain(Math.random, this.route.stops[stop], {
       kind,
       occupied: this.occupied,
       avoid: this.elves.filter((e) => e.brain.stop === this.route.stops[stop]).map((e) => e.brain.cover),
@@ -364,7 +376,11 @@ export class Game {
       pace: pace[stop],
       dashPace: dash,
       crossings,
+      level: this.pickLevel(kind, running),
+      levels: this.round.wave.levels,
     });
+    this.lastLevel = brain.level;
+    return brain;
   }
 
   /** The ring marks whoever is about to get away, but never points at an elf the player cannot see. */
@@ -372,12 +388,12 @@ export class Game {
     const target =
       this.round.state === 'playing' &&
       this.elves
-        .filter((e) => e.brain.hittable && inSight(this.camera.position, this.environment.trees, e.brain))
+        .filter((e) => e.brain.hittable && inSight(this.camera.position, this.environment.blocks, e.brain))
         .sort((a, b) => a.brain.ringLeft - b.brain.ringLeft)[0];
     if (!target) return this.ring.hide();
-    const { x, z, ringLeft, ringTotal, tuning } = target.brain;
-    const at = this.onScreen(new Vector3(x, 0.85 * tuning.scale, z));
-    const top = this.onScreen(new Vector3(x, 1.85 * tuning.scale, z));
+    const { x, y, z, ringLeft, ringTotal, tuning } = target.brain;
+    const at = this.onScreen(new Vector3(x, y + 0.85 * tuning.scale, z));
+    const top = this.onScreen(new Vector3(x, y + 1.85 * tuning.scale, z));
     this.ring.show(at.x, at.y, ((top.y - at.y) / 2) * innerHeight, ringLeft / ringTotal);
   }
 
@@ -408,7 +424,7 @@ export class Game {
       return;
     }
     this.aim();
-    const { trees } = this.environment;
+    const trees = this.environment.blocks;
     const loads = this.loads.map((l) => l.load);
     const shot = this.chase
       ? resolveRunShot(this.caster.ray, trees, this.chase.brain)
@@ -459,7 +475,7 @@ export class Game {
         return;
       }
       this.round.miss();
-      this.sound.miss(shot.surface === 'tree');
+      this.sound.miss(shot.surface === 'tree' || shot.surface === 'crates');
       if (shot.surface === 'sky') return;
       this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12);
       if (shot.surface === 'tree') {
@@ -467,7 +483,7 @@ export class Game {
         if (this.route.region.labels) this.sound.rustle(at.x);
         if (++this.blocked >= 2) this.radioCue('pines');
       }
-      this.hud.popup(shot.surface === 'tree' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
+      this.hud.popup(shot.surface === 'tree' || shot.surface === 'crates' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
     }, shot.surface === 'tree' || shot.surface === 'snow');
   }
 
@@ -588,6 +604,7 @@ export class Game {
 
   private layClues() {
     if (this.environment instanceof Environment) this.environment.oldNames = !!this.round.wave.oldNames;
+    if (this.environment instanceof Environment) this.environment.crates = !!this.round.wave.levels?.includes('crates');
     if (this.openedMail) this.scene.remove(this.openedMail);
     const { openedMail } = this.round.wave;
     this.openedMail = openedMail ? scatterOpenedMail(this.route.stops, openedMail === 'labels gone') : null;
@@ -762,7 +779,7 @@ export class Game {
     view.update(dt, this.pose);
     if (brain.state === 'lurking' && !brain.flushed) {
       // The short wait lets an elf who just arrived vanish before he bolts.
-      const elf = this.elves.find((e) => e.brain.stop === brain.stop && e.brain.cover === brain.cover && e.brain.state === 'hidden' && e.brain.t > 0.2);
+      const elf = this.elves.find((e) => e.brain.stop === brain.stop && e.brain.cover === brain.cover && !e.brain.aloft && e.brain.state === 'hidden' && e.brain.t > 0.2);
       if (elf?.brain.flush()) {
         brain.flushed = true;
         this.sound.yelp(this.onScreen(new Vector3(elf.brain.x, 1, elf.brain.z)).x);
@@ -778,7 +795,7 @@ export class Game {
     const other: CritterKind = this.lastCritter === 'hare' ? 'raccoon' : 'hare';
     const kind = Math.random() < 0.7 ? other : this.lastCritter;
     this.lastCritter = kind;
-    const elf = this.elves.find((e) => e.brain.hittable || e.brain.state === 'hidden');
+    const elf = this.elves.find((e) => !e.brain.aloft && (e.brain.hittable || e.brain.state === 'hidden'));
     const brain = CritterBrain.enter(kind, this.route.stops[this.pose.stop], Math.random, elf?.brain.cover);
     const view = new CritterView(brain);
     this.critter = { brain, view };
@@ -820,7 +837,21 @@ export class Game {
     for (const e of this.elves) {
       e.brain.update(dt);
       const { state } = e.brain;
-      if (!e.brain.flaring && state !== 'peeking') e.warned = false;
+      if (!e.brain.flaring && !e.brain.sprinkling && state !== 'peeking') e.warned = false;
+      // Up in a tree he gives himself away with a giggle and a sprinkle of snow.
+      if (e.brain.sprinkling) {
+        const { x, y, z } = e.brain;
+        const at = new Vector3(x, y + 0.6, z).lerp(new Vector3(this.pose.x, y + 0.6, this.pose.z), 0.11);
+        if (Math.random() < dt * 34) this.effects.sprinkle(at);
+        this.radioCue('treetop');
+        if (!e.warned) {
+          e.warned = true;
+          const pan = this.panOf(e.brain);
+          this.sound.giggle(pan);
+          this.button.point(pan);
+        }
+      }
+      if (state === 'hidden' && e.brain.level === 'crates') this.radioCue('crates');
       // His lantern squeaks as it flares up, well before he shows himself.
       if (e.brain.flaring && !e.warned) {
         e.warned = true;
@@ -829,7 +860,7 @@ export class Game {
         this.button.point(pan);
       }
       if (state !== e.last && (state === 'peeking' || state === 'escaping')) {
-        const at = this.onScreen(new Vector3(e.brain.x, CONFIG.elf.scale, e.brain.z));
+        const at = this.onScreen(new Vector3(e.brain.x, e.brain.y + CONFIG.elf.scale, e.brain.z));
         if (state === 'peeking' && !e.warned) {
           if (e.brain.kind === 'wick') this.sound.squeak(at.x);
           else if (e.brain.kind === 'hatstand') this.sound.snort(this.panOf(e.brain.spot));

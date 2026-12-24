@@ -25,6 +25,8 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 
 Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions.
 
+Elves show themselves at three heights. In 1.1 they stay beside the trees. From 1.2 they also pop up over stacks of crates or jump on top, and in 1.3 they burst out of the branches as well, a moment after snow sprinkles down. The next elf usually picks a different height from the last. One who is hit up in a tree slides down and opens his parcel in the snow.
+
 Every cover tree has one branch heavy with snow. Shoot it and the snow buries whoever leans out below for two seconds, with his ring paused; an elf hiding behind that tree comes to look.
 
 Odile, the depot mechanic, talks to you over the radio. She explains something the first two times it matters, then leaves it, and calls out when the cannon is empty. Her lines are in `src/game/Radio.ts`.

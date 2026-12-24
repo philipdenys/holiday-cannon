@@ -14,6 +14,8 @@ export type Wave = {
   wicks?: number;
   /** Share of the elves who are Hatstands. */
   hatstands?: number;
+  /** Heights at which elves show themselves, the newest last. Without it they stay on the ground. */
+  levels?: Level[];
   stars: number[];
   /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
   boss?: boolean;
@@ -34,6 +36,9 @@ export type Wave = {
   note?: string;
 };
 
+/** How high an elf shows himself: beside a tree, over a stack of crates, or up in the branches. */
+export type Level = 'ground' | 'crates' | 'tree';
+
 type Spot = [right: number, ahead: number];
 export type Region = {
   name: string;
@@ -42,6 +47,8 @@ export type Region = {
   /** Street lanterns and signposts, per stop. */
   lanterns: Spot[][];
   signs: Spot[][];
+  /** Trees with a stack of crates in front, per stop. Only there in waves that use them. */
+  crates?: number[][];
   /** Stolen labels hang on every tree. */
   labels?: boolean;
 };
@@ -255,6 +262,33 @@ export const CONFIG = {
       [[-3.2, 8.6], [4.2, 9.6]],
     ],
   },
+  /** Stacks of crates in front of a tree, where they hide nobody who leans out beside it. */
+  crates: {
+    height: 1.7,
+    /** Distance in front of the trunk. */
+    front: 3.7,
+    /** How far behind the stack an elf crouches, and how low. */
+    behind: 1.4,
+    crouch: -1.2,
+    /** Chance that he jumps on top instead of peering over. */
+    stand: 0.5,
+  },
+  /** Up in the branches. `out` is how far in front of the trunk he bursts through, `aside` how far off the middle. */
+  treetop: {
+    height: 3.6,
+    out: 1.25,
+    aside: 0.4,
+    /** Snow sprinkles down this long before he shows. */
+    warning: 0.8,
+    /** Seconds to slide down after a hit. */
+    slide: 0.85,
+  },
+  levels: {
+    /** Chance that the next elf picks a different level from the last one. */
+    change: 0.85,
+    /** Chance that an elf climbs from the crates into the tree above, or back. */
+    climb: 0.4,
+  },
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */
   hideDepth: 2.5,
@@ -271,6 +305,7 @@ export const CONFIG = {
       ],
       lanterns: [[], [], []],
       signs: [[], [], []],
+      crates: [[2], [1, 2], [0, 1]],
     },
     {
       // Bends the other way, with trees at more different distances than in the Clearing.
@@ -310,8 +345,8 @@ export const CONFIG = {
    *  `crew` is how many elves are about at once. `stars` are the deliveries needed for two and three stars. */
   waves: [
     { name: '1.1', title: 'One Pincher', region: 0, pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
-    { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
-    { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
+    { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, levels: ['ground', 'crates'], stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
+    { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, levels: ['ground', 'crates', 'tree'], stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
     { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, lost: 'The inspector sent you home', note: 'The road to Lantern Row is open.' },
     { name: '2.1', title: 'Skitters', region: 1, pace: [0.75, 0.8, 0.85], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
     { name: '2.2', title: 'Wicks', region: 1, pace: [0.9, 0.95, 1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },

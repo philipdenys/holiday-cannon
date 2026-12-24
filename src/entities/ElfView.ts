@@ -269,6 +269,8 @@ export class ElfView {
     const c = this.clock;
     this.root.position.set(brain.x, brain.y, brain.z);
     this.setOutline(brain.hittable);
+    // Nothing may stick out of the branches or the crates.
+    this.root.visible = !(brain.aloft && brain.state === 'hidden');
 
     // Pose for this frame; each state overrides what it needs.
     const facePlayer = Math.atan2(eye.x - brain.x, eye.z - brain.z);
@@ -355,6 +357,7 @@ export class ElfView {
       case 'escaping':
         tongue = !careful;
         open = 0.8;
+        if (brain.aloft) break;
       // falls through
       case 'dashing': {
         turn = facePlayer + brain.heading * 1.25;
@@ -376,7 +379,7 @@ export class ElfView {
       case 'delivered': {
         const t = brain.t;
         const sit = pop(t / 0.3);
-        if (brain.rolling) lean = (1 - brain.rolling) * Math.PI * 2;
+        if (brain.rolling && !brain.sliding) lean = (1 - brain.rolling) * Math.PI * 2;
         lift = -0.19 * sit + (t < 0.3 ? Math.sin((t / 0.3) * Math.PI) * 0.3 : 0);
         squash = 1 - 0.22 * Math.max(0, 1 - Math.abs(t - 0.34) / 0.12);
         legForward = [1.45 * sit, 1.45 * sit];

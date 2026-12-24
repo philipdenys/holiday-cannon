@@ -10,7 +10,7 @@ export const TIERS = [
   [5.1, 2.0, 0.8],
 ];
 
-function paint(geometry: BufferGeometry, color: string) {
+export function paint(geometry: BufferGeometry, color: string) {
   const c = new Color(color);
   const count = geometry.attributes.position.count;
   const data = new Float32Array(count * 3);

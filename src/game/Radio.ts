@@ -21,6 +21,8 @@ export const LINES = {
   'wave 1.1': { lines: ['She holds five. Be polite to her.'], tip: true },
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
   'wave 1.3': { lines: ['They’ve found their running legs.'], tip: true },
+  crates: { lines: ['Someone’s behind those crates.'], tip: true },
+  treetop: { lines: ['Snow falling? Look up, Stamps.'], tip: true },
   'wave 2.1': { lines: ['Small ones. Shoot when they stop to breathe.'], tip: true },
   'wave 2.2': { lines: ['Wicks. Watch which tree starts to glow.'], tip: true },
   lantern: { lines: ['Shoot that lantern. See who’s hiding.'], tip: true },
