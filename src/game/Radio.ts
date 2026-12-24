@@ -1,0 +1,114 @@
+import { CONFIG } from './config';
+import { browserStore } from './Progress';
+
+type Entry = {
+  /** Said in turn, one per cue. */
+  lines: string[];
+  /** Explains something: said once per round, and not again once the player knows it. */
+  tip?: boolean;
+  /** Worth interrupting someone for. */
+  urgent?: boolean;
+  /** Seconds before the same cue may speak again. Without it: once per round. */
+  every?: number;
+};
+
+/** Everything Odile says in Region 1. No line is longer than eight words. */
+export const LINES = {
+  'wave 1.1': { lines: ['She holds five. Be polite to her.'], tip: true },
+  'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
+  'wave 1.3': { lines: ['They’ve found their running legs.'], tip: true },
+  pines: { lines: ['Nothing gets delivered through a pine, Stamps.'], tip: true },
+  reloadKey: { lines: ['Press R while they’re hiding, Stamps.'], tip: true },
+  stolen: { lines: ['That’s our mail! Shoot the gift he’s holding.'], tip: true },
+  branch: { lines: ['That branch above him looks heavy.'], tip: true },
+  race: { lines: ['Hold on. One of them’s racing us.'], tip: true },
+  coat: { lines: ['Never mind the coat. Aim for the face.'], tip: true },
+  empty: { lines: ['Let her breathe.', 'Five gone. Give her a moment.', 'She’s sulking. Nearly there.'], every: 16 },
+  escape: { lines: ['One got away. Watch the ring.'] },
+  lastChance: { lines: ['Lose one more and we’re done, Stamps.'], urgent: true },
+  hare: { lines: ['The hare didn’t order anything.'] },
+  raccoon: { lines: ['Raccoons don’t sign for parcels, Stamps.'] },
+  hurry: { lines: ['Fifteen seconds, Stamps. Make them count.'], urgent: true },
+  labels: { lines: ['Labels? Who steals labels?'], urgent: true },
+} satisfies Record<string, Entry>;
+export type Cue = keyof typeof LINES;
+
+const KEY = 'holiday-cannon-radio';
+
+/** Seconds a line stays up: long enough to read while aiming. */
+export const readingTime = (line: string) => 1.5 + 0.22 * line.split(' ').length;
+
+/** Decides when Odile speaks. Knows nothing about rendering or sound. */
+export class Radio {
+  private clock = 0;
+  /** Someone is speaking until then. */
+  private busyUntil = 0;
+  private quietUntil = 0;
+  private last = new Map<Cue, number>();
+  private turn = new Map<Cue, number>();
+  /** Rounds in which each tip was said, remembered between visits. */
+  private heard: Partial<Record<string, number>> = {};
+
+  constructor(private store: Pick<Storage, 'getItem' | 'setItem'> | null = browserStore()) {
+    try {
+      const saved: unknown = JSON.parse(store?.getItem(KEY) ?? '{}');
+      if (saved && typeof saved === 'object') this.heard = saved;
+    } catch {
+      // Unreadable: she explains everything again.
+    }
+  }
+
+  startRound() {
+    this.clock = this.busyUntil = this.quietUntil = 0;
+    this.last.clear();
+    this.turn.clear();
+  }
+
+  update(dt: number) {
+    this.clock += dt;
+  }
+
+  get busy() {
+    return this.clock < this.busyUntil;
+  }
+
+  /** Somebody else has the floor. */
+  hold(seconds: number) {
+    this.busyUntil = this.clock + seconds;
+    this.quietUntil = Math.max(this.quietUntil, this.busyUntil + 0.4);
+  }
+
+  /** Returns the line to say, or null when she had better keep quiet. Asking again later is fine. */
+  cue(id: Cue): string | null {
+    const entry: Entry = LINES[id];
+    if (this.clock < (entry.urgent ? 0 : this.quietUntil)) return null;
+    const last = this.last.get(id);
+    if (last !== undefined && this.clock - last < (entry.every ?? Infinity)) return null;
+    if (entry.tip) {
+      const times = Number(this.heard[id]) || 0;
+      if (times >= CONFIG.radio.repeatTip) return null;
+      this.remember(id, times + 1);
+    }
+    const turn = this.turn.get(id) ?? 0;
+    this.turn.set(id, turn + 1);
+    this.last.set(id, this.clock);
+    const line = entry.lines[turn % entry.lines.length];
+    this.hold(readingTime(line));
+    this.quietUntil = this.busyUntil + CONFIG.radio.gap;
+    return line;
+  }
+
+  /** The player did it without being told, so she never needs to say it. */
+  learned(id: Cue) {
+    if ((Number(this.heard[id]) || 0) < CONFIG.radio.repeatTip) this.remember(id, CONFIG.radio.repeatTip);
+  }
+
+  private remember(id: Cue, times: number) {
+    this.heard[id] = times;
+    try {
+      this.store?.setItem(KEY, JSON.stringify(this.heard));
+    } catch {
+      // Storage may be full or blocked; she just repeats herself next time.
+    }
+  }
+}

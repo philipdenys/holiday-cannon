@@ -43,7 +43,7 @@ export class Progress {
   }
 }
 
-function browserStore() {
+export function browserStore() {
   try {
     return window.localStorage;
   } catch {

@@ -16,7 +16,7 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `Radio.ts` and `route.ts`
 - `src/entities/`: elf, boss, animals, cannon, tree and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
 - `src/systems/`: input, shooting and placeholder sounds
@@ -27,6 +27,8 @@ Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster da
 
 Every cover tree has one branch heavy with snow. Shoot it and the snow buries whoever leans out below for two seconds, with his ring paused; an elf hiding behind that tree comes to look.
 
+Odile, the depot mechanic, talks to you over the radio. She explains something the first two times it matters, then leaves it, and calls out when the cannon is empty. Her lines are in `src/game/Radio.ts`.
+
 After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
 
-Still to come for V2: carol singers and snowmen, Odile's lines and story clues.
+Still to come for V2: carol singers and snowmen, the story clues.

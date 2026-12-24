@@ -59,6 +59,12 @@ export class Sound {
   snatch() {
     [420, 340, 260].forEach((f, i) => this.tone(f, f * 0.8, 0.12, i * 0.09, 'sawtooth', 0.22));
   }
+  /** Odile on the radio: a click, then a mumble with one beat per word. */
+  radio(words: number) {
+    this.tone(1800, 900, 0.03, 0, 'square', 0.1);
+    for (let i = 0; i < words; i++) this.tone(210 + ((i * 37) % 70), 170 + ((i * 53) % 60), 0.1, 0.08 + i * 0.13, 'square', 0.1);
+    this.tone(900, 1500, 0.03, 0.12 + words * 0.13, 'square', 0.08);
+  }
   /** A branch lets go of its snow. */
   creak(pan: number) {
     this.tone(320, 480, 0.12, 0, 'sawtooth', 0.12, pan);

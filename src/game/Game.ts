@@ -17,6 +17,7 @@ import { CONFIG } from './config';
 import { Progress } from './Progress';
 import { CritterBrain, type CritterKind } from './CritterBrain';
 import { SnowLoad } from './SnowLoad';
+import { Radio, readingTime, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { Round } from './Round';
 import { lastDashPath, poseAt, runnerPath, STOPS, type Pose, type Run } from './route';
@@ -42,7 +43,14 @@ export class Game {
   private hud = new HUD();
   private sheet = new Sheet();
   /** Opening the game with `?boss` in the address unlocks everything for that visit, without saving. */
-  private progress = new Progress(undefined, new URLSearchParams(location.search).has('boss'));
+  private preview = new URLSearchParams(location.search).has('boss');
+  private progress = new Progress(undefined, this.preview);
+  private radio = this.preview ? new Radio(null) : new Radio();
+  /** Shots into a tree since the last hit, and magazines emptied without using R. */
+  private blocked = 0;
+  private emptied = 0;
+  /** Tove comments on her first delivery as soon as nobody else is talking. */
+  private toveDue = false;
   private waveIndex = 0;
   private lastDashDone = false;
   private ring = new PostmarkRing();
@@ -61,7 +69,11 @@ export class Game {
     this.camera.add(this.cannon.root);
     this.scene.add(this.camera);
     input.onFire = () => this.fire();
-    input.onReload = () => this.round.reload() && this.sound.reload();
+    input.onReload = () => {
+      if (!this.round.reload()) return;
+      this.sound.reload();
+      this.radio.learned('reloadKey');
+    };
     input.onPause = () => this.togglePause();
     input.onMute = () => this.sound.toggleMute();
     window.addEventListener('blur', () => this.round.state === 'playing' && this.togglePause());
@@ -119,7 +131,10 @@ export class Game {
     this.spawned = 0;
     this.critterIn = CONFIG.critter.first;
     this.sheet.hide();
-    this.hud.say(this.round.wave.title);
+    this.blocked = this.emptied = 0;
+    this.toveDue = false;
+    this.radio.startRound();
+    this.say(this.round.wave.title);
     if (this.round.wave.boss) this.addBoss();
   }
 
@@ -140,6 +155,7 @@ export class Game {
         view.update(dt);
       }
       this.effects.update(dt);
+      this.updateRadio(dt);
       this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
       if (this.round.state === 'over' && !this.finished) this.finish(dt);
@@ -157,6 +173,7 @@ export class Game {
     this.endDelay += dt;
     if (this.endDelay < (this.round.won ? CONFIG.boss.farewell : 0.7)) return;
     this.finished = true;
+    this.hud.hush();
     const { round, waveIndex: wave } = this;
     const newBest = this.progress.record(wave, round.stars, round.score);
     this.sheet.results(round, newBest, CONFIG.waves[wave + 1], {
@@ -164,6 +181,44 @@ export class Game {
       again: () => this.start(wave),
       menu: () => this.menu(),
     });
+  }
+
+  private say(text: string, who?: string) {
+    const seconds = readingTime(text);
+    this.radio.hold(seconds);
+    this.hud.say(text, seconds, who);
+  }
+
+  /** Odile speaks if this is a good moment. */
+  private odile(cue: Cue) {
+    // Whatever happens, the wave's introduction goes first.
+    if (!this.boss && this.round.elapsed < CONFIG.radio.intro[0]) return;
+    const line = this.radio.cue(cue);
+    if (!line) return;
+    this.hud.say(line, readingTime(line), 'Odile');
+    this.sound.radio(line.split(' ').length);
+  }
+
+  private updateRadio(dt: number) {
+    this.radio.update(dt);
+    const { round, boss } = this;
+    if (boss?.brain.state === 'defeated' && boss.brain.t > 2.9) this.odile('labels');
+    if (round.state !== 'playing') return;
+    if (boss) {
+      if (round.timeLeft < CONFIG.radio.hurry) this.odile('hurry');
+      return;
+    }
+    if (this.toveDue && !this.radio.busy) {
+      this.toveDue = false;
+      this.say('Delivered. I think.', 'Tove');
+    }
+    if (round.elapsed < CONFIG.radio.intro[1]) this.odile(`wave ${round.wave.name}` as Cue);
+    if (this.emptied >= 3) this.odile('reloadKey');
+    for (const { brain } of this.elves) {
+      if (brain.state !== 'exposed') continue;
+      if (brain.carrying) this.odile('stolen');
+      if (this.waveIndex > 0 && this.loads.some(({ load }) => load.ready && load.stop === brain.stop && load.covers(brain))) this.odile('branch');
+    }
   }
 
   /** Moves the sledge along the route and handles leaving and arriving. */
@@ -175,7 +230,10 @@ export class Game {
       // Whoever is still about slips off, without counting as an escape.
       for (const e of this.elves) if (e.brain.hittable || e.brain.state === 'hidden') e.brain.flee();
       this.critter?.brain.flee();
-      if (!leaving) this.addRunner(runnerPath(stop), stop);
+      if (!leaving) {
+        this.addRunner(runnerPath(stop), stop);
+        this.odile('race');
+      }
       this.sound.bells(CONFIG.glide.time);
     } else if (!gliding && before.gliding) {
       for (const e of this.elves) if (e.brain.stop !== STOPS[stop]) e.brain.state = 'gone';
@@ -247,7 +305,11 @@ export class Game {
       : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads);
     this.cannon.fire();
     this.sound.fire();
-    if (this.round.reloadLeft > 0) this.sound.reload();
+    if (this.round.reloadLeft > 0) {
+      this.sound.reload();
+      this.emptied++;
+      this.odile('empty');
+    }
     if (shot.surface === 'elf') shot.elf!.startle();
     if (shot.surface === 'boss') this.boss!.brain.startle();
     shot.critter?.startle();
@@ -259,19 +321,23 @@ export class Game {
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
       if (shot.elf) {
+        this.blocked = 0;
         const first = this.round.hits === 0;
         shot.elf.deliver();
         this.effects.confetti(shot.point);
         this.sound.hit();
         this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
-        if (first) this.hud.say('“Delivered. I think.”');
+        if (first) this.toveDue = true;
         return;
       }
       this.round.miss();
       this.sound.miss();
       if (shot.surface === 'sky') return;
       this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12);
-      if (shot.surface === 'tree') this.environment.hitTree(shot.point);
+      if (shot.surface === 'tree') {
+        this.environment.hitTree(shot.point);
+        if (++this.blocked >= 2) this.odile('pines');
+      }
       this.hud.popup(shot.surface === 'tree' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
     });
   }
@@ -288,6 +354,7 @@ export class Game {
     }
     const kind = this.elves.find((e) => e.brain === elf)!.kind;
     elf.loseParcel();
+    this.radio.learned('stolen');
     this.effects.snow(from, 8);
     this.sound.recover();
     this.hud.popup(`Recovered +${this.round.recover()}`, at.x, at.y + 0.12);
@@ -298,6 +365,7 @@ export class Game {
   private hitCritter(critter: CritterBrain, point: Vector3) {
     const at = this.onScreen(point.clone());
     critter.hit();
+    this.odile(critter.kind);
     this.round.miss();
     this.effects.snow(point, 10);
     if (critter.kind === 'hare') {
@@ -341,6 +409,7 @@ export class Game {
       this.sound.flump(pan);
       this.effects.snow(ground, 26);
       const at = this.onScreen(ground.clone());
+      if (caught.length || bossCaught) this.radio.learned('branch');
       if (caught.length || bossCaught) return this.hud.popup(`Snowed in +${this.round.snow()}`, at.x, at.y + 0.3);
       // Nobody there, but an elf hiding behind this tree comes to look.
       const curious = this.elves.some((e) => e.brain.stop === load.stop && e.brain.cover === load.cover && e.brain.lookOut(load.side));
@@ -367,7 +436,7 @@ export class Game {
     boss.brain.update(dt);
     const { state } = boss.brain;
     if (state !== boss.last) {
-      if (state === 'presenting') this.hud.say('“Halt! Inspector of Snow.”');
+      if (state === 'presenting') this.say('Halt! Inspector of Snow.', 'Inspector');
       if (state === 'peeking') this.sound.giggle(this.panOf(boss.brain));
       if (state === 'pausing' && boss.brain.phase === 2) {
         this.sound.yelp(this.panOf(boss.brain));
@@ -398,8 +467,8 @@ export class Game {
     this.sound.slide(pan);
     if (result === 'defeated') {
       this.round.win();
-      this.hud.say('“Inspection… passed.”');
-    } else this.hud.say(brain.phase === 1 ? '“Nothing fell out.”' : '“I am still very tall.”');
+      this.say('Inspection… passed.', 'Inspector');
+    } else this.say(brain.phase === 1 ? 'Nothing fell out.' : 'I am still very tall.', 'Inspector');
   }
 
   /** Only what sticks out of the coat counts; the inspector keeps the parcel. */
@@ -410,6 +479,7 @@ export class Game {
     this.effects.snow(point, 6);
     this.sound.harrumph(at.x);
     this.hud.popup('Tut-tut', at.x, at.y + 0.08, 'miss');
+    if (this.boss && !['entering', 'presenting'].includes(this.boss.brain.state)) this.odile('coat');
   }
 
   private removeCritter() {
@@ -490,6 +560,7 @@ export class Game {
         if (state === 'peeking') this.sound.giggle(at.x);
         else if (e.brain.gotAway) {
           this.round.escape();
+          if (this.round.state === 'playing') this.odile(this.round.escapes === CONFIG.round.maxEscapes - 1 ? 'lastChance' : 'escape');
           this.ring.stampShut();
           this.sound.stamp();
           this.hud.popup('Got away!', at.x, at.y + 0.15, 'away');

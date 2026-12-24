@@ -88,10 +88,13 @@ export class HUD {
     $('line').hidden = true;
   }
 
-  say(text: string) {
-    $('line').textContent = text;
+  /** A line at the top of the screen, with the speaker's name in front when someone says it. */
+  say(text: string, seconds: number, who?: string) {
+    const name = document.createElement('b');
+    name.textContent = who ?? '';
+    $('line').replaceChildren(...(who ? [name, `“${text}”`] : [text]));
     $('line').hidden = false;
-    this.lineTimer = 2.4;
+    this.lineTimer = seconds;
   }
 }
 

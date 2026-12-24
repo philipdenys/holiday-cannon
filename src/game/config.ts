@@ -77,7 +77,7 @@ export const CONFIG = {
     /** Where he stands after a hit, clear of the tree. */
     clear: 2.8,
     /** Seconds from the last hit to the results: the coat salutes and collapses. */
-    farewell: 4.8,
+    farewell: 5.6,
     headRadius: 0.5,
     /** Height of the middle buttonhole, and how far the face sticks out of it. */
     buttonhole: 1,
@@ -107,6 +107,8 @@ export const CONFIG = {
     /** Seconds until the branch is full again. */
     refill: 14,
   },
+  /** Odile. `gap`: seconds of silence after she speaks. `repeatTip`: rounds in which she explains the same thing. */
+  radio: { gap: 4, repeatTip: 2, intro: [2.6, 8], hurry: 15 },
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */
   hideDepth: 2.5,
