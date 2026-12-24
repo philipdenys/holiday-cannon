@@ -1,11 +1,12 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
+import { Building } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
 import { createCrates } from '../entities/Crates';
 import { createTreeGeometry } from '../entities/tree';
 import { CONFIG } from '../game/config';
-import { ahead, type Pose, type Route } from '../game/route';
+import { ahead, type Perch, type Pose, type Route } from '../game/route';
 import { StreetLight } from '../game/StreetLight';
 import { Lantern, Signpost } from '../entities/Street';
 import { flat } from './materials';
@@ -46,6 +47,8 @@ function distanceToLine(x: number, z: number, ax: number, az: number, bx: number
 export class Environment {
   readonly trees: Mesh[] = [];
   readonly root = new Group();
+  /** Lantern Row has these where other regions have pines. */
+  private buildings: { building: Building; perches: Perch[] }[] = [];
   /** Stacks of crates, out of the way in waves that do not use them. */
   private stacks: Mesh[] = [];
   private covers: { x: number; z: number }[];
@@ -81,7 +84,19 @@ export class Environment {
 
     const geometry = createTreeGeometry(10, look);
     const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    this.covers.forEach((c, i) => {
+    route.stops.forEach((stop, s) =>
+      stop.buildings?.forEach((kind, i) => {
+        const at = stop.trees[i];
+        const building = new Building(kind, look.snow, NAMES[s][i]);
+        building.mesh.position.set(at.x, 0, at.z);
+        building.mesh.rotation.y = Math.atan2(stop.x - at.x, stop.z - at.z);
+        building.mesh.updateMatrixWorld();
+        this.buildings.push({ building, perches: stop.perches![i] });
+        this.trees.push(building.mesh);
+        scene.add(building.mesh);
+      }),
+    );
+    if (!this.buildings.length) this.covers.forEach((c, i) => {
       const tree = new Mesh(geometry, material);
       tree.position.set(c.x, 0, c.z);
       tree.rotation.y = i * 1.3;
@@ -150,7 +165,9 @@ export class Environment {
       }
       for (const [right, forward] of route.region.signs[i]) {
         const { x, z } = ahead(stop, right, forward);
-        const sign = new Signpost(stop.yaw - right * 0.08, NAMES[i % NAMES.length]);
+        const sign = new Signpost(stop.yaw - right * (forward > 12 ? 0.03 : 0.08), NAMES[i % NAMES.length]);
+        // Further away it is made larger, to stay readable.
+        sign.root.scale.setScalar(Math.max(1, forward / 11));
         sign.root.position.set(x, 0, z);
         this.signs.push(sign);
         scene.add(sign.root);
@@ -189,6 +206,7 @@ export class Environment {
   /** Whether the names on the signposts can still be read. */
   set oldNames(on: boolean) {
     for (const s of this.signs) s.readable = on;
+    for (const { building } of this.buildings) building.readable = on;
   }
 
   /** Shows this region and hides the others, which stay ready. */
@@ -221,6 +239,11 @@ export class Environment {
     if (this.region === CONFIG.barn.wave.region) gap = Math.min(gap, distanceToLine(x, z, 0, 6, 0, 50) - 12);
     for (const g of this.glimpses) gap = Math.min(gap, distanceToLine(x, z, g.x, g.z, g.rx, g.rz) - 4);
     return Math.min(1, Math.max(0, gap / 10)) * (0.9 + Math.sin(x * 0.35) * 0.6 + Math.cos(z * 0.4 + x * 0.1) * 0.6);
+  }
+
+  /** Opens the doors and shutters someone is about to use, and closes the others. */
+  open(dt: number, stirring: (Perch | undefined)[]) {
+    for (const { building, perches } of this.buildings) building.update(dt, stirring, perches);
   }
 
   /** Rocks the tree a parcel landed on. */

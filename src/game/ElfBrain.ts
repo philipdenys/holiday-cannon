@@ -1,5 +1,5 @@
 import { CONFIG, type ElfKind, type ElfTuning, type Level, type Random } from './config';
-import type { Run, Stop } from './route';
+import type { Perch, Run, Stop } from './route';
 
 export type ElfState =
   | 'hidden'
@@ -19,9 +19,9 @@ export type ElfState =
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'snowed', 'dazzled'];
 
-type Spot = { x: number; y: number; z: number };
+type Spot = Perch['show'];
 /** A hiding place of its own, away from any tree. He shows himself once. */
-export type Nook = { hide: Spot; show: Spot; /** Where he sits after a hit. */ land: { x: number; z: number }; wait: number; up: number };
+export type Nook = Pick<Perch, 'hide' | 'show' | 'land'> & { wait: number; up: number };
 
 export type ElfOptions = {
   kind?: ElfKind;
@@ -74,7 +74,10 @@ export class ElfBrain {
   private settle = 0.25;
   level: Level;
   private levels: Level[];
-  private nook: Nook | undefined;
+  /** In the barn he shows himself once and is gone. */
+  private once = false;
+  /** Where he is, when that is a building. */
+  perchAt: Perch | undefined;
   /** Height above the snow; below zero while he crouches behind crates. */
   private high = 0;
   private fromHigh = 0;
@@ -88,6 +91,11 @@ export class ElfBrain {
   constructor(private random: Random, readonly stop: Stop, options: ElfOptions = {}) {
     this.kind = options.kind ?? 'pincher';
     this.tuning = { ...CONFIG.elf, ...CONFIG.kinds[this.kind] };
+    if (stop.reach) {
+      const more = Math.max(0, stop.reach - this.tuning.peekReach);
+      this.tuning.peekReach += more;
+      this.tuning.seatReach += more;
+    }
     this.crossings = options.crossings ?? false;
     if (this.crossings) {
       const { pause, chance, ring } = CONFIG.crossing;
@@ -112,18 +120,20 @@ export class ElfBrain {
     this.z = this.stop.frames[this.cover].az;
     this.levels = options.levels ?? [];
     this.level = options.level ?? 'ground';
-    if (this.level === 'crates') {
-      const stacks = all.filter((i) => stop.crates?.[i]);
+    if (this.aloft && (stop.perches || this.level === 'crates')) {
+      const stacks = all.filter((i) => this.offers(i, this.level));
       const open = stacks.filter((i) => free.includes(i));
       if (open.length) this.cover = open[Math.floor(random() * open.length)];
       else this.level = 'ground';
     }
-    this.nook = options.nook;
-    if (this.nook) {
+    const { nook } = options;
+    if (nook) {
       this.level = 'crates';
-      this.tuning.exposed = [this.nook.up, this.nook.up];
+      this.once = true;
+      this.perchAt = { ...nook, name: 'nook', level: 'crates' };
+      this.tuning.exposed = [nook.up, nook.up];
       this.ringLeft = this.ringTotal = Infinity;
-      this.duration = this.nook.wait;
+      this.duration = nook.wait;
     }
     if (this.level !== 'ground') this.crouch();
   }
@@ -132,9 +142,19 @@ export class ElfBrain {
     return this.level !== 'ground';
   }
 
+  /** Whether there is anywhere on this level to go at one of the trees or buildings. */
+  private offers(cover: number, level: Level) {
+    if (this.stop.perches) return this.stop.perches[cover].some((p) => p.level === level);
+    return level === 'tree' || !!this.stop.crates?.[cover];
+  }
+
   /** Where he hides up here, or where he shows himself. */
   private perch(out: boolean): Spot {
-    if (this.nook) return out ? this.nook.show : this.nook.hide;
+    if (this.perchAt) {
+      const { hide, show, edge } = this.perchAt;
+      if (!out) return hide;
+      return edge === undefined ? show : { ...show, y: edge - 0.4 * this.tuning.scale };
+    }
     const { ax, az, rx, rz } = this.stop.frames[this.cover];
     const near = (d: number, aside = 0) => ({ x: ax - rz * (CONFIG.hideDepth + d) + rx * aside, z: az + rx * (CONFIG.hideDepth + d) + rz * aside });
     if (this.level === 'tree') {
@@ -149,27 +169,43 @@ export class ElfBrain {
 
   /** Puts him in his hiding place on this level. */
   private crouch() {
-    this.standing = !this.nook && (this.carrying || this.random() < CONFIG.crates.stand);
+    if (this.stop.perches && !this.once) {
+      const here = this.stop.perches[this.cover].filter((p) => p.level === this.level);
+      this.perchAt = here[Math.floor(this.random() * here.length)];
+    }
+    this.standing = !this.perchAt && (this.carrying || this.random() < CONFIG.crates.stand);
     const { x, z, y } = this.perch(false);
     [this.x, this.z, this.high] = [x, z, y];
     // The snow has to sprinkle first.
-    if (this.level === 'tree') this.duration = Math.max(this.duration, CONFIG.treetop.warning + 0.1);
+    if (this.perchAt || this.level === 'tree') this.duration = Math.max(this.duration, CONFIG.treetop.warning + 0.1);
   }
 
   /** Between hiding and showing himself: up first, then forward. */
   private rise(k: number) {
     const a = this.perch(false);
     const b = this.perch(true);
-    const up = smooth(Math.min(1, k * (this.standing && this.level === 'crates' ? 1.7 : 1)));
-    const on = this.standing && this.level === 'crates' ? smooth(Math.max(0, (k - 0.45) / 0.55)) : smooth(k);
+    const climbs = this.perchAt?.over || (this.standing && this.level === 'crates');
+    const up = smooth(Math.min(1, k * (climbs ? 1.7 : 1)));
+    const on = climbs ? smooth(Math.max(0, (k - 0.45) / 0.55)) : smooth(k);
     this.x = a.x + (b.x - a.x) * on;
     this.z = a.z + (b.z - a.z) * on;
     this.high = a.y + (b.y - a.y) * up;
   }
 
-  /** Somewhere in the barn he giggles, still out of sight. */
+  /** Still out of sight, but giggling: he is about to come out of a building. */
   get lurking() {
-    return !!this.nook && this.state === 'hidden';
+    return !!this.perchAt && this.state === 'hidden' && this.duration - this.t <= CONFIG.buildings.warning;
+  }
+
+  /** The door or window he is using stands open. */
+  get stirring() {
+    return this.perchAt && (this.lurking || (this.aloft && ['peeking', 'exposed', 'retreating', 'startled', 'escaping'].includes(this.state))) ? this.perchAt : undefined;
+  }
+
+  /** Where snow trickles down before he shows himself up high. */
+  get above() {
+    const { x, y, z } = this.perch(true);
+    return { x, y: y - (this.perchAt ? -0.5 : 0.4), z };
   }
 
   /** Snow sprinkles from the branches: he is about to burst out. */
@@ -415,8 +451,8 @@ export class ElfBrain {
   get y() {
     if (this.state !== 'delivered') return this.high;
     // Off the crates he hops over the edge first.
-    const hop = this.level === 'crates' && this.drop < 2 ? 1.6 : 0.5;
-    return this.rolling ? this.drop * (1 - this.rolling ** 2) + Math.sin(this.rolling * Math.PI) * (this.sliding ? 0 : hop) : 0;
+    const hop = this.level === 'crates' && this.drop < 2 ? (this.perchAt?.name === 'door' ? 0.4 : 1.6) : 0.5;
+    return this.rolling ? this.drop * (1 - this.rolling ** 2) + Math.sin(this.rolling * Math.PI) * (this.sliding ? (this.perchAt ? 0.9 : 0) : hop) : 0;
   }
 
   /** Progress of the tumble, 0 when he is not in one. */
@@ -453,7 +489,7 @@ export class ElfBrain {
     const near = CONFIG.hideDepth + (this.level === 'crates' || (this.levels.includes('crates') && this.stop.crates?.[this.cover]) ? front + 1.5 : 2.9);
     const { ax, az } = this.stop.frames[this.cover];
     this.to = { x: ax + rx * this.side * 0.6 - rz * near, z: az + rz * this.side * 0.6 + rx * near };
-    if (this.nook) this.to = { ...this.nook.land };
+    if (this.perchAt) this.to = { ...this.perchAt.land };
     this.drop = Math.max(0.3, this.high);
     this.high = 0;
     this.settle = this.level === 'tree' ? CONFIG.treetop.slide : 0.6;
@@ -473,7 +509,7 @@ export class ElfBrain {
   /** Out of sight he may climb to the other place at this tree. */
   private climb() {
     const other: Level = this.level === 'crates' ? 'tree' : 'crates';
-    if (!this.levels.includes(other) || !this.stop.crates?.[this.cover] || this.random() >= CONFIG.levels.climb) return;
+    if (!this.levels.includes(other) || !this.offers(this.cover, other) || !this.offers(this.cover, 'crates') || this.random() >= CONFIG.levels.climb) return;
     this.level = other;
     this.duration += 0.5;
   }
@@ -489,7 +525,7 @@ export class ElfBrain {
   }
 
   private hide() {
-    if (this.nook) return this.enter('gone', 0);
+    if (this.once) return this.enter('gone', 0);
     this.decoyLost = false;
     this.decoyOut = 0;
     // He needs the other side for himself.

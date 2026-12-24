@@ -66,7 +66,7 @@ export class Lantern {
 }
 
 /** What was painted on a board, as far as it can still be read. */
-function fadedName(name: string) {
+export function fadedName(name: string) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;

@@ -1,22 +1,16 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG } from '../src/game/config';
 import { ElfBrain, type ElfState } from '../src/game/ElfBrain';
 import { ROUTES, type Stop } from '../src/game/route';
 import { SnowLoad } from '../src/game/SnowLoad';
 import { StreetLight } from '../src/game/StreetLight';
 import { resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const route = ROUTES[1];
-const geometry = createTreeGeometry();
-const trees = route.stops.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
+const trees = coversOf(route);
 const lights = route.stops.flatMap((s, i) => route.region.lanterns[i].map(([r, f]) => new StreetLight(s, r, f)));
 const aim = (s: Stop, x: number, y: number, z: number) => {
   const eye = new Vector3(s.x, CONFIG.eyeHeight, s.z);

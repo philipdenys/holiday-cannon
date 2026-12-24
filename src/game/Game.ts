@@ -448,7 +448,9 @@ export class Game {
     const levels = this.round.wave.levels ?? ['ground'];
     // A lantern or a hat on a stick needs the side of a tree.
     if (running || kind === 'wick' || kind === 'hatstand') return 'ground';
-    if (this.spawned === 0) return levels.at(-1)!;
+    // Where a new type is introduced, the ground shows best what he does.
+    const { skitters, wicks, crossings } = this.round.wave;
+    if (this.spawned === 0) return skitters || wicks || crossings ? 'ground' : levels.at(-1)!;
     const others = levels.filter((l) => l !== this.lastLevel);
     const choices = others.length && Math.random() < CONFIG.levels.change ? others : levels;
     return choices[Math.floor(Math.random() * choices.length)];
@@ -684,7 +686,7 @@ export class Game {
     // The light falls where someone steps out from behind the tree.
     const cover = found?.cover ?? light.beside[0].cover;
     const { ax, az, rx, rz } = light.stop.frames[cover];
-    const out = CONFIG.elf.peekReach * sideOf(cover);
+    const out = (light.stop.reach ?? CONFIG.elf.peekReach) * sideOf(cover);
     // An earlier parcel may have set it swinging already.
     if (!light.hit({ x: ax + rx * out, z: az + rz * out })) return this.round.miss();
     this.sound.clang(at.x);
@@ -932,18 +934,21 @@ export class Game {
       if (!e.brain.flaring && !e.brain.sprinkling && !e.brain.lurking && state !== 'peeking') e.warned = false;
       // Up in a tree he gives himself away with a giggle and a sprinkle of snow.
       if (e.brain.sprinkling) {
-        const { x, y, z } = e.brain;
-        const at = new Vector3(x, y + 0.6, z).lerp(new Vector3(this.pose.x, y + 0.6, this.pose.z), 0.11);
+        const { x, y, z } = e.brain.above;
+        const at = new Vector3(x, y, z).lerp(new Vector3(this.pose.x, y, this.pose.z), e.brain.perchAt ? 0.04 : 0.11);
         if (Math.random() < dt * 34) this.effects.sprinkle(at);
         this.radioCue('treetop');
+      }
+      if (e.brain.sprinkling || (e.brain.lurking && !this.ride)) {
         if (!e.warned) {
           e.warned = true;
           const pan = this.panOf(e.brain);
-          this.sound.giggle(pan);
+          if (e.brain.kind === 'skitter') this.sound.jingle(pan);
+          else this.sound.giggle(pan);
           this.button.point(pan);
         }
       }
-      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue('crates');
+      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(e.brain.perchAt ? 'windows' : 'crates');
       // His lantern squeaks as it flares up, well before he shows himself.
       if (e.brain.flaring && !e.warned) {
         e.warned = true;
@@ -974,6 +979,7 @@ export class Game {
       e.last = e.brain.state;
       e.view.update(dt, this.pose);
     }
+    if (this.environment instanceof Environment) this.environment.open(dt, this.elves.map((e) => e.brain.stirring));
     for (let i = this.elves.length - 1; i >= 0; i--) {
       if (this.elves[i].brain.state !== 'gone') continue;
       this.scene.remove(this.elves[i].view.root);

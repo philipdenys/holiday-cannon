@@ -1,7 +1,7 @@
 import { ConeGeometry, Group, Mesh } from 'three';
 import type { SnowLoad } from '../game/SnowLoad';
 import { COLORS } from '../scene/palette';
-import { ball, mesh } from './parts';
+import { ball, box, mesh } from './parts';
 
 /** Points along +x, thick end at the trunk. */
 const bough = new ConeGeometry(0.62, 2.5, 7).rotateZ(-Math.PI / 2).translate(1.25, 0, 0);
@@ -36,8 +36,10 @@ export class SnowLoadView {
     const { y } = load.position;
     this.root.position.set(x, y - 0.12, z);
     this.root.rotation.y = Math.atan2(-rz * load.side, rx * load.side);
-    const needles: Mesh = mesh(bough, colors.tree);
-    needles.scale.set(1, 0.62, 0.9);
+    // On a building it is a board sticking out from under the roof.
+    const built = !!load.stop.buildings;
+    const needles: Mesh = built ? mesh(box, COLORS.woodDark, 1, 0, 0, 2.2, 0.12, 0.5) : mesh(bough, colors.tree);
+    if (!built) needles.scale.set(1, 0.62, 0.9);
     this.arm.position.x = 0.35;
     this.lump.position.set(Math.hypot(load.position.x - x, load.position.z - z) - 0.35, 0.24, 0);
     this.arm.add(needles, this.lump);

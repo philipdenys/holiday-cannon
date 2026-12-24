@@ -1,24 +1,16 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG, type ElfKind } from '../src/game/config';
 import { CritterBrain } from '../src/game/CritterBrain';
 import { ElfBrain, type ElfState } from '../src/game/ElfBrain';
 import { ahead, ROUTES, type Stop } from '../src/game/route';
 import { SnowLoad } from '../src/game/SnowLoad';
 import { inSight, resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const geometry = createTreeGeometry();
 const route = ROUTES[1];
-const treesOf = (r = route) =>
-  r.stops.flatMap((s) => s.trees).map((c) => {
-    const m = new Mesh(geometry);
-    m.position.set(c.x, 0, c.z);
-    m.updateMatrixWorld();
-    return m;
-  });
-const trees = treesOf();
+const trees = coversOf(route);
 const aim = (s: Stop, x: number, y: number, z: number) => {
   const eye = new Vector3(s.x, CONFIG.eyeHeight, s.z);
   return new Ray(eye, new Vector3(x, y, z).sub(eye).normalize());
@@ -58,7 +50,9 @@ describe('Lantern Row route', () => {
       for (const [right, forward] of route.region.signs[i]) {
         for (const f of s.frames) {
           for (const side of [-1, 1]) {
-            const [x, z] = [f.ax + f.rx * 2.3 * side, f.az + f.rz * 2.3 * side];
+            const [x, z] = [f.ax + f.rx * s.reach! * side, f.az + f.rz * s.reach! * side];
+            // Standing behind him, a signpost can't hide him.
+            if (Math.hypot(right, forward) > Math.hypot(x - s.x, z - s.z) + 0.5) continue;
             const apart = Math.abs(angle(x, z) - Math.atan2(right, forward));
             // Half a signpost and half an elf, as seen from the sledge.
             expect(apart).toBeGreaterThan(0.72 / Math.hypot(right, forward) + 0.4 / Math.hypot(x - s.x, z - s.z));
@@ -71,7 +65,7 @@ describe('Lantern Row route', () => {
   it.each(['pincher', 'skitter'] as const)('hides a %s fully and shows him clearly', (kind) => {
     for (let seed = 1; seed < 40; seed++) {
       const e = elf(seed, kind);
-      for (const y of [0.1, 0.42, 1.05, 1.6]) expect(resolveShot(aim(e.stop, e.x, y * e.tuning.scale, e.z), trees, []).surface).toBe('tree');
+      for (const y of [0.1, 0.42, 1.05, 1.6]) expect(resolveShot(aim(e.stop, e.x, y * e.tuning.scale, e.z), trees, []).surface).toBe('crates');
       until(e, 'exposed');
       expect(shots(e)).toEqual(['elf', 'elf']);
     }
@@ -110,7 +104,7 @@ describe('Skitter', () => {
   });
 
   it('dashes twice in a row, with a breather in plain sight between', () => {
-    for (const [r, where] of [[ROUTES[0], treesOf(ROUTES[0])], [route, trees]] as const) {
+    for (const [r, where] of [[ROUTES[0], coversOf(ROUTES[0])], [route, trees]] as const) {
       for (let seed = 1; seed < 40; seed++) {
         const e = elf(seed, 'skitter', r.stops[seed % 3]);
         until(e, 'resting');
@@ -140,7 +134,7 @@ describe('Skitter', () => {
     e.deliver();
     for (let i = 0; i < 60; i++) e.update(1 / 60);
     expect(e.state).toBe('delivered');
-    expect(resolveShot(aim(e.stop, e.x, 0.5, e.z), trees, []).surface).not.toBe('tree');
+    expect(resolveShot(aim(e.stop, e.x, 0.5, e.z), trees, []).surface).not.toBe('crates');
   });
 
   it('never rests in the Pincher family', () => {

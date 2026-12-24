@@ -1,9 +1,24 @@
-import { CONFIG, type Region } from './config';
+import { CONFIG, type Level, type Region } from './config';
 
 type Point = { x: number; z: number };
 /** Hiding spot (a) behind a tree as seen from the stop, and the player's right (r) there. */
 type Frame = { ax: number; az: number; rx: number; rz: number };
-export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[] };
+export type BuildingKind = 'cottage' | 'stall' | 'cart';
+type Spot = Point & { y: number };
+/** A place in or on a building where an elf shows himself. */
+export type Perch = {
+  name: string;
+  level: Level;
+  hide: Spot;
+  show: Spot;
+  /** He looks over an edge this high; his feet stay below it, however tall he is. */
+  edge?: number;
+  /** He comes up behind and climbs over, rather than straight out. */
+  over?: boolean;
+  /** Where he sits after a hit. */
+  land: Point;
+};
+export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: BuildingKind[]; perches?: Perch[][]; /** How far elves lean out here, if more than usual. */ reach?: number };
 export type Pose = {
   x: number;
   z: number;
@@ -35,6 +50,33 @@ function frame(tree: Point, eye: Point): Frame {
   return { ax: tree.x + ux * CONFIG.hideDepth, az: tree.z + uz * CONFIG.hideDepth, rx: -uz, rz: ux };
 }
 
+/** Turns a building's own places into places in the world. */
+function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
+  // (-rz, rx) points back towards the player.
+  const spot = (x: number, z: number) => ({ x: at.x + rx * x - rz * z, z: at.z + rz * x + rx * z });
+  const { cottage, stall, cart } = CONFIG.buildings;
+  if (kind === 'cottage') {
+    const { deep, door, window, chimney } = cottage;
+    return [
+      { name: 'window', level: 'crates', hide: { ...spot(window.x, 0.2), y: window.edge - 1 }, show: { ...spot(window.x, deep + 0.42), y: 0 }, edge: window.edge, land: spot(window.x, 3) },
+      { name: 'door', level: 'crates', hide: { ...spot(door.x, 0.2), y: 0.1 }, show: { ...spot(door.x, deep + 0.75), y: 0.1 }, land: spot(door.x, 3.1) },
+      { name: 'chimney', level: 'tree', hide: { ...spot(chimney.x, chimney.z), y: chimney.edge - 2.6 }, show: { ...spot(chimney.x, chimney.z), y: 0 }, edge: chimney.edge, land: spot(chimney.x, 3) },
+    ];
+  }
+  if (kind === 'stall') {
+    const { counter, roof } = stall;
+    return [
+      { name: 'counter', level: 'crates', hide: { ...spot(0, 0.2), y: CONFIG.crates.crouch }, show: { ...spot(0, 0.25), y: 0 }, edge: counter.edge, land: spot(0.3, 2.9) },
+      { name: 'awning', level: 'tree', hide: { ...spot(0.5, -1.5), y: 0.9 }, show: { ...spot(0.5, 0.1), y: roof + 0.06 }, over: true, land: spot(0.6, 2.9) },
+    ];
+  }
+  const { side, heap } = cart;
+  return [
+    { name: 'side', level: 'crates', hide: { ...spot(-0.2, 0.3), y: CONFIG.crates.crouch }, show: { ...spot(-0.2, 0.35), y: 0 }, edge: side.edge, land: spot(-0.2, 2.8) },
+    { name: 'heap', level: 'tree', hide: { ...spot(0.3, -1.5), y: 0.4 }, show: { ...spot(0.3, -0.4), y: heap.y }, over: true, land: spot(0.5, 2.8) },
+  ];
+}
+
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export type Run = { from: Point; to: Point; cover: number; time: number };
@@ -50,7 +92,9 @@ export class Route {
       const { front } = CONFIG.crates;
       // (-rz, rx) points back towards the player.
       const crates = trees.map((t, c) => (region.crates?.[i].includes(c) ? { x: t.x - frames[c].rz * front, z: t.z + frames[c].rx * front } : null));
-      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates };
+      const buildings = region.buildings?.[i];
+      const perches = buildings?.map((kind, c) => perchesOf(kind, trees[c], frames[c]));
+      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates, buildings, perches, reach: region.reach };
     });
   }
 

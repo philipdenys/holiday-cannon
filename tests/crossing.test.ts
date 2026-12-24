@@ -1,21 +1,15 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG, type ElfKind } from '../src/game/config';
 import { ElfBrain, type ElfState } from '../src/game/ElfBrain';
 import { Radio } from '../src/game/Radio';
 import { ROUTES } from '../src/game/route';
 import { resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const { stops } = ROUTES[1];
-const geometry = createTreeGeometry();
-const trees = stops.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
+const trees = coversOf(ROUTES[1]);
 const step = (e: ElfBrain) => {
   e.ringLeft = 3;
   e.update(1 / 60);

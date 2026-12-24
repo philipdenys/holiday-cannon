@@ -51,6 +51,10 @@ export type Region = {
   signs: Spot[][];
   /** Trees with a stack of crates in front, per stop. Only there in waves that use them. */
   crates?: number[][];
+  /** Buildings on the spots of the trees, per stop. */
+  buildings?: ('cottage' | 'stall' | 'cart')[][];
+  /** How far elves lean out beside them: a wall hides more than a pine. */
+  reach?: number;
   /** Stolen labels hang on every tree. */
   labels?: boolean;
 };
@@ -287,6 +291,14 @@ export const CONFIG = {
     /** Seconds to slide down after a hit. */
     slide: 0.85,
   },
+  /** Lantern Row. Sizes from the middle of each building; `edge` is what an elf looks over, `load` where loose snow lies. */
+  buildings: {
+    cottage: { half: 1.55, deep: 1, wall: 2.65, ridge: 4.15, door: { x: -0.72 }, window: { x: 0.75, edge: 1.3 }, chimney: { x: 0.72, z: -0.1, edge: 4.1 }, load: 3 },
+    stall: { half: 1.6, deep: 0.85, counter: { edge: 1.2 }, roof: 3.25, load: 3.3 },
+    /** Seconds between the giggle, when the shutters open, and the elf. */
+    warning: 0.55,
+    cart: { half: 1.6, deep: 0.85, side: { edge: 1.45 }, heap: { y: 2.55 }, load: 2.95 },
+  },
   levels: {
     /** Chance that the next elf picks a different level from the last one. */
     change: 0.85,
@@ -350,14 +362,16 @@ export const CONFIG = {
       name: 'Lantern Row',
       bend: -1,
       stops: [
-        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.2, 13.5], [0.2, 17.5], [6.4, 15.5]] },
-        { x: -15, z: 1, yaw: 1.15, time: 16, trees: [[-5.6, 11.5], [-0.4, 16.5], [5.6, 12]] },
+        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-5.9, 13.5], [0.2, 17.5], [6.4, 15.5]] },
+        { x: -15, z: 1, yaw: 1.15, time: 16, trees: [[-5.6, 11.5], [-0.4, 16.5], [5.2, 12]] },
         { x: -25.7, z: 12.65, yaw: 2.3, time: 16, trees: [[-6.4, 16.5], [-0.2, 13.5], [6.2, 15.5]] },
       ],
       // Behind the gaps, so an elf in the open stands against the light.
-      lanterns: [[[-3.4, 21.5], [3.9, 22.5], [-7.6, 9]], [[-3.8, 20], [3.6, 20.5], [7.8, 8.5]], [[-3.9, 21], [3.5, 21.5], [-7.4, 8.5]]],
-      // In front of the middle of a tree, where they hide nobody who leans out.
-      signs: [[[-4.4, 9.6]], [[4.2, 9]], [[-3.65, 9.4]]],
+      lanterns: [[[-3.4, 21.5], [3.9, 22.5], [-7.6, 9]], [[-4.6, 20], [3.6, 20.5], [7.8, 8.5]], [[-5, 21], [4.9, 21.5], [-7.4, 8.5]]],
+      // At the edge of the picture, beside or behind the outermost elf, so they hide nobody.
+      signs: [[[-11.2, 16.5]], [[10.2, 15]], [[-5.75, 8.3]]],
+      buildings: [['cottage', 'stall', 'cottage'], ['cottage', 'cart', 'cottage'], ['stall', 'cottage', 'cart']],
+      reach: 2.8,
     },
     {
       // The elves' home, deep in the forest. Quiet, green and full of paper.
@@ -386,9 +400,9 @@ export const CONFIG = {
     { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, levels: ['ground', 'crates'], stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
     { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, levels: ['ground', 'crates', 'tree'], stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
     { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, lost: 'The inspector sent you home', note: 'The road to Lantern Row is open.' },
-    { name: '2.1', title: 'Skitters', region: 1, pace: [0.75, 0.8, 0.85], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
-    { name: '2.2', title: 'Wicks', region: 1, pace: [0.9, 0.95, 1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
-    { name: '2.3', title: 'The long way round', region: 1, pace: [0.9, 0.95, 1], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
+    { name: '2.1', title: 'Skitters', region: 1, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, levels: ['ground', 'crates', 'tree'], stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
+    { name: '2.2', title: 'Wicks', region: 1, pace: [1, 1.05, 1.1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, levels: ['ground', 'crates', 'tree'], stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
+    { name: '2.3', title: 'The long way round', region: 1, pace: [0.95, 1, 1.05], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, levels: ['ground', 'ground', 'crates', 'tree'], stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
     { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
     { name: '3.1', title: 'Hatstands', region: 2, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, wicks: 0.1, hatstands: 0.5, stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
   ] as Wave[],

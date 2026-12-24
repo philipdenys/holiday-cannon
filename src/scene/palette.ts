@@ -20,6 +20,12 @@ export const COLORS = {
   barnHole: '#37322F',
   barnCard: '#B9AC97',
   hay: '#CDAE62',
+  /** Lantern Row */
+  plaster: '#C9BFAE',
+  stone: '#8B8F98',
+  stoneDark: '#666B75',
+  mail: '#3F5C7A',
+  sack: '#B7A27E',
   brass: '#C8963E',
   iron: '#6E7073',
   parcel: '#CA9962',

@@ -24,13 +24,14 @@ export class SnowLoad {
     const { x, z } = this.stop.trees[this.cover];
     const { rx, rz } = this.stop.frames[this.cover];
     const reach = CONFIG.snowLoad.reach * this.side;
-    return { x: x + rx * reach, y: CONFIG.snowLoad.height, z: z + rz * reach };
+    const kind = this.stop.buildings?.[this.cover];
+    return { x: x + rx * reach, y: kind ? CONFIG.buildings[kind].load : CONFIG.snowLoad.height, z: z + rz * reach };
   }
 
   /** Where it lands: the spot beside the tree where elves lean out. */
   get landing(): Point {
     const f = this.stop.frames[this.cover];
-    const reach = CONFIG.elf.peekReach * this.side;
+    const reach = (this.stop.reach ?? CONFIG.elf.peekReach) * this.side;
     return { x: f.ax + f.rx * reach, z: f.az + f.rz * reach };
   }
 

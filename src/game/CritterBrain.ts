@@ -86,7 +86,7 @@ export class CritterBrain {
         break;
       case 'peeking': {
         const f = this.stop.frames[this.start];
-        const reach = CONFIG.critter.peekReach * smooth(Math.min(1, this.t / 0.4)) * Math.sign(this.cover - this.start);
+        const reach = (this.stop.reach ?? CONFIG.critter.peekReach) * smooth(Math.min(1, this.t / 0.4)) * Math.sign(this.cover - this.start);
         this.x = f.ax + f.rx * reach;
         this.z = f.az + f.rz * reach;
         if (done) this.runTo(this.cover, 'crossing', CONFIG.critter.raccoonSpeed);
