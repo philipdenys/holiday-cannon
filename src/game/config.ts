@@ -10,6 +10,10 @@ export type Wave = {
   /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
   boss?: boolean;
   duration?: number;
+  /** Opened stolen gifts lie along the route. From 1.3 it shows that their labels are gone. */
+  openedMail?: 'intact' | 'labels gone';
+  /** Tove's remark in the ledger after finishing it. */
+  note?: string;
 };
 
 /** Every tuning value lives here. Distances are in world units, times in seconds. */
@@ -109,6 +113,16 @@ export const CONFIG = {
   },
   /** Odile. `gap`: seconds of silence after she speaks. `repeatTip`: rounds in which she explains the same thing. */
   radio: { gap: 4, repeatTip: 2, intro: [2.6, 8], hurry: 15 },
+  /** Where opened gifts lie, as [right, ahead] of each stop: in view, low, and off the sledge's track. */
+  openedMail: {
+    scale: 1.5,
+    height: 0.8,
+    spots: [
+      [[-2.6, 8.4], [2.2, 10.2]],
+      [[-1.8, 9.3], [3.1, 8.6]],
+      [[-3.2, 8.6], [4.2, 9.6]],
+    ],
+  },
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */
   hideDepth: 2.5,
@@ -128,9 +142,9 @@ export const CONFIG = {
    *  `crew` is how many elves are about at once. `stars` are the deliveries needed for two and three stars. */
   waves: [
     { name: '1.1', title: 'One Pincher', pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
-    { name: '1.2', title: 'Two at once', pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17] },
-    { name: '1.3', title: 'Faster dashes', pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20] },
-    { name: 'Boss', title: 'The Tall Order', pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90 },
+    { name: '1.2', title: 'Two at once', pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
+    { name: '1.3', title: 'Faster dashes', pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
+    { name: 'Boss', title: 'The Tall Order', pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, note: 'The road to Lantern Row is open.' },
   ] as Wave[],
 };
 

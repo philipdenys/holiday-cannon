@@ -1,9 +1,10 @@
-import { Object3D, PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
+import { Group, Object3D, PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
 import { Cannon } from '../entities/Cannon';
 import { Effects } from '../entities/Effects';
 import { BossView } from '../entities/BossView';
 import { CritterView } from '../entities/CritterView';
 import { createStolenParcel, ElfView } from '../entities/ElfView';
+import { scatterOpenedMail } from '../entities/OpenedMail';
 import { createLump, SnowLoadView } from '../entities/SnowLoadView';
 import { Environment } from '../scene/Environment';
 import { setOutlineResolution } from '../scene/outline';
@@ -35,6 +36,8 @@ export class Game {
   boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
   /** Branches with snow that a parcel can bring down. */
   loads: { load: SnowLoad; view: SnowLoadView }[] = [];
+  /** Opened gifts in the snow, the story clue of some waves. */
+  private openedMail: Group | null = null;
   readonly camera = new PerspectiveCamera(FOV, ASPECT, 0.1, 90);
   private scene = new Scene();
   private environment = new Environment(this.scene);
@@ -123,6 +126,7 @@ export class Game {
     this.clearField();
     this.waveIndex = wave;
     this.round.start(CONFIG.waves[wave]);
+    this.layClues();
     this.pose = poseAt(0);
     this.lastDashDone = false;
     this.finished = false;
@@ -213,6 +217,8 @@ export class Game {
       this.say('Delivered. I think.', 'Tove');
     }
     if (round.elapsed < CONFIG.radio.intro[1]) this.odile(`wave ${round.wave.name}` as Cue);
+    // By the second stop there is time to look around.
+    if (round.wave.openedMail && this.pose.stop > 0 && !this.pose.gliding) this.odile(round.wave.openedMail === 'intact' ? 'toys left' : 'labels gone');
     if (this.emptied >= 3) this.odile('reloadKey');
     for (const { brain } of this.elves) {
       if (brain.state !== 'exposed') continue;
@@ -416,6 +422,13 @@ export class Game {
       const bossCurious = boss?.cover === load.cover && boss.lookOut(load.side);
       if (!curious && !bossCurious && !animal) this.hud.popup('Nobody there', at.x, at.y + 0.2, 'miss');
     });
+  }
+
+  private layClues() {
+    if (this.openedMail) this.scene.remove(this.openedMail);
+    const { openedMail } = this.round.wave;
+    this.openedMail = openedMail ? scatterOpenedMail(openedMail === 'labels gone') : null;
+    if (this.openedMail) this.scene.add(this.openedMail);
   }
 
   private addBoss() {

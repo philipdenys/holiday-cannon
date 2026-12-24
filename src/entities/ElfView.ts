@@ -22,7 +22,7 @@ const hatParts = [
 ];
 const hatHeights = [0.2, 0.18, 0.18];
 
-function createGift(kind: number) {
+export function createGift(kind: number) {
   const g = new Group();
   if (kind === 0) {
     // rubber duck
@@ -51,6 +51,7 @@ export function createStolenParcel(kind: number) {
   const g = new Group();
   g.add(mesh(box, kind % 2 ? COLORS.magenta : COLORS.teal, 0, 0, 0, 0.42, 0.34, 0.34));
   g.add(mesh(box, COLORS.cream, 0, 0, 0, 0.07, 0.35, 0.35), mesh(box, COLORS.cream, 0, 0, 0, 0.43, 0.35, 0.07));
+  g.add(mesh(box, COLORS.label, 0.12, -0.08, 0.176, 0.14, 0.1, 0.01));
   return g;
 }
 

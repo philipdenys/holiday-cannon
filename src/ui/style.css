@@ -68,6 +68,7 @@ body.playing, body.playing #scene { cursor: none; }
 .card h2 { font-size: 2.4em; }
 .card p { line-height: 1.45; }
 .card .tag { font: 1.4em 'Patrick Hand', cursive; }
+.card .note { font: 1.35em 'Patrick Hand', cursive; }
 .keys { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; font-size: 0.9em; }
 .keys b { border: 2px solid var(--navy); padding: 0 0.4em; margin-right: 0.35em; }
 .card button { justify-self: start; font: 1.6em 'Patrick Hand', cursive; color: var(--paper); background: var(--navy); border: 0; padding: 0.3em 1.2em; cursor: pointer; }

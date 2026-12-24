@@ -29,7 +29,9 @@ export const LINES = {
   hare: { lines: ['The hare didn’t order anything.'] },
   raccoon: { lines: ['Raccoons don’t sign for parcels, Stamps.'] },
   hurry: { lines: ['Fifteen seconds, Stamps. Make them count.'], urgent: true },
-  labels: { lines: ['Labels? Who steals labels?'], urgent: true },
+  'toys left': { lines: ['Opened, toys still inside. What a waste.'], tip: true },
+  'labels gone': { lines: ['Every label’s torn off. Odd, that.'], tip: true },
+  labels: { lines: ['So that’s where the labels went.'], urgent: true },
 } satisfies Record<string, Entry>;
 export type Cue = keyof typeof LINES;
 

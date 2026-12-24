@@ -162,7 +162,7 @@ export class Sheet {
       ? '<button>Try again</button><button class="plain">All waves</button>'
       : `${next ? `<button>${next.boss ? '' : 'Next: '}${label(next)}</button>` : ''}<button class="${next ? 'plain' : ''}">Play again</button><button class="plain">All waves</button>`;
     this.show(
-      `<h2>${title}</h2>${round.won ? '<p>The road to Lantern Row is open.</p>' : ''}
+      `<h2>${title}</h2>${!round.failed && round.wave.note ? `<p class="note">${round.wave.note}</p>` : ''}
       <div class="stamps" role="img" aria-label="${round.stars} of 3 stars">${stamps}</div>
       <table class="ledger">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
       <div class="actions">${buttons}</div>`,

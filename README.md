@@ -29,6 +29,8 @@ Every cover tree has one branch heavy with snow. Shoot it and the snow buries wh
 
 Odile, the depot mechanic, talks to you over the radio. She explains something the first two times it matters, then leaves it, and calls out when the cannon is empty. Her lines are in `src/game/Radio.ts`.
 
+The story so far is told in passing: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
+
 After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
 
-Still to come for V2: carol singers and snowmen, the story clues.
+Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. All sounds are placeholders.
