@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COLORS } from '../scene/palette';
 
 /** [bottom height, cone height, radius] from the snow up. */
-const TIERS = [
+export const TIERS = [
   [0, 3.6, 2.25],
   [2.0, 2.9, 1.75],
   [3.7, 2.4, 1.25],

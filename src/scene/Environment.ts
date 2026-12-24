@@ -1,6 +1,7 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
+import { hang, Labels } from '../entities/Labels';
 import { createTreeGeometry } from '../entities/tree';
 import { CONFIG } from '../game/config';
 import { ahead, type Pose, type Route } from '../game/route';
@@ -8,9 +9,8 @@ import { StreetLight } from '../game/StreetLight';
 import { Lantern, Signpost } from '../entities/Street';
 import { flat } from './materials';
 import { LOOKS } from './palette';
+import { Aurora } from './Aurora';
 import { Weather } from './Weather';
-
-
 
 /** Elves who once lived along Lantern Row. */
 const NAMES = [['Bramble', 'Tansy', 'Pip'], ['Nutmeg', 'Clove', 'Fern'], ['Sorrel', 'Figgy', 'Juniper']];
@@ -52,6 +52,9 @@ export class Environment {
   private signs: Signpost[] = [];
   private shake: number[];
   private weather: Weather;
+  private aurora: Aurora | null = null;
+  /** Stolen labels, one bunch per cover tree. */
+  private labels: Labels[] = [];
   readonly look;
 
   constructor(private world: Scene, private route: Route, region: number) {
@@ -140,6 +143,18 @@ export class Environment {
 
     this.weather = new Weather(look, rnd);
     scene.add(this.weather.root);
+    if (look.aurora) {
+      this.aurora = new Aurora(look.aurora);
+      scene.add(this.aurora.root);
+    }
+    if (route.region.labels) {
+      for (const tree of this.trees) {
+        const labels = new Labels(hang(rnd, 9));
+        this.labels.push(labels);
+        tree.add(labels.mesh);
+      }
+      scene.add(Labels.onForest(spots, rnd, 1.5));
+    }
   }
 
   /** Whether the names on the signposts can still be read. */
@@ -190,6 +205,11 @@ export class Environment {
   update(dt: number, time: number, pose: Pose) {
     this.weather.update(dt, time, pose, ahead(pose, 0, 15));
     for (const l of this.lanterns) l.update(time);
+    this.aurora?.update(time, pose);
+    // Only the trees at this stop are close enough to see the paper move.
+    this.labels.forEach((l, i) => {
+      if (Math.floor(i / 3) === pose.stop) l.flutter(time, this.shake[i]);
+    });
     this.trees.forEach((t, i) => {
       this.shake[i] = Math.max(0, this.shake[i] - dt * 2.5);
       // Too small to uncover anyone hiding behind it.

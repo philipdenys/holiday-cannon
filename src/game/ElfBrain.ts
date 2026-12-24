@@ -59,6 +59,10 @@ export class ElfBrain {
   /** Points still to pass on this run, before the tree he is making for. */
   private legs: { x: number; z: number; rest: boolean }[] = [];
   private restNext = false;
+  /** Side where the hat on a stick goes, and how far it is out, 0 to 1. */
+  private decoySide: 1 | -1 = 1;
+  private decoyOut = 0;
+  private decoyLost = false;
   private settle = 0.25;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
@@ -81,6 +85,8 @@ export class ElfBrain {
     this.ringTotal = this.ringLeft = this.tuning.ringTime / this.pace;
     // His glow needs time to be noticed.
     if (this.tuning.flare) this.duration = this.tuning.flare + 0.7;
+    if (this.tuning.decoy) this.duration = this.tuning.decoy + 0.5;
+    if (this.tuning.decoy) this.decoySide = random() < 0.5 ? 1 : -1;
     const all = stop.frames.map((_, i) => i);
     const free = all.filter((i) => !options.avoid?.includes(i));
     const choices = free.length ? free : all;
@@ -123,6 +129,25 @@ export class ElfBrain {
     return { x: this.x + rx * reach - rz * near, y: 0.42 * this.tuning.scale, z: this.z + rz * reach + rx * near };
   }
 
+  /** The hat on a stick, while it shows. It stands where an elf would lean out. */
+  get decoy() {
+    if (!this.decoyOut) return null;
+    const f = this.stop.frames[this.cover];
+    const reach = this.tuning.peekReach * this.decoySide * smooth(this.decoyOut);
+    return { x: f.ax + f.rx * reach, z: f.az + f.rz * reach, side: this.decoySide };
+  }
+
+  /** The decoy has just come out and he is about to follow on the other side. */
+  get baiting() {
+    return this.tuning.decoy > 0 && !this.decoyLost && this.state === 'hidden' && this.duration - this.t <= this.tuning.decoy;
+  }
+
+  /** A parcel takes the hat. He looks out all the same, but without it. */
+  loseDecoy() {
+    this.decoyLost = true;
+    this.decoyOut = 0;
+  }
+
   /** His lantern has flared up: he is about to look out. */
   get flaring() {
     return this.tuning.flare > 0 && this.state === 'hidden' && this.duration - this.t <= this.tuning.flare;
@@ -137,6 +162,10 @@ export class ElfBrain {
 
   update(dt: number) {
     this.t += dt;
+    if (this.tuning.decoy) {
+      const out = this.baiting || (!this.decoyLost && this.side !== this.decoySide && (this.state === 'peeking' || this.state === 'exposed'));
+      this.decoyOut = Math.min(1, Math.max(0, this.decoyOut + (out ? dt : -dt) / 0.22));
+    }
     if (this.hittable && this.state !== 'snowed' && this.state !== 'dazzled') {
       this.ringLeft = Math.max(0, this.ringLeft - dt);
       if (this.ringLeft === 0) {
@@ -331,11 +360,25 @@ export class ElfBrain {
   }
 
   private hide() {
+    this.decoyLost = false;
+    this.decoyOut = 0;
+    // He needs the other side for himself.
+    if (this.tuning.decoy) {
+      this.decoySide = this.random() < 0.5 ? 1 : -1;
+      if (this.sideTaken(-this.decoySide)) this.decoySide = -this.decoySide as 1 | -1;
+    }
     this.enter('hidden', this.range(this.tuning.hidden));
   }
 
   private beginPeek() {
     this.dashTo = null;
+    if (this.tuning.decoy) {
+      this.side = -this.decoySide as 1 | -1;
+      if (this.sideTaken(this.side)) return this.hide();
+      const onwards = this.nextCovers().filter((i) => Math.sign(i - this.cover) === this.side);
+      if (onwards.length && this.random() < this.tuning.dashChance) this.dashTo = onwards[Math.floor(this.random() * onwards.length)];
+      return this.enter('peeking', this.tuning.peek / this.pace);
+    }
     this.side = this.random() < 0.5 ? 1 : -1;
     if (this.random() < this.tuning.dashChance) {
       const others = this.nextCovers();

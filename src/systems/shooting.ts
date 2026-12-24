@@ -7,7 +7,7 @@ import type { RunBrain, Weak } from '../game/RunBrain';
 import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; surface: 'elf' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -78,6 +78,18 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
         shot = { point: new Vector3(elf.x, 0.6 * scale, elf.z), elf, surface: 'elf' };
       }
     }
+  }
+  for (const elf of elves) {
+    const hat = elf.decoy;
+    if (!hat) continue;
+    const { scale } = elf.tuning;
+    sphere.center.set(hat.x, 1.1 * scale, hat.z);
+    sphere.radius = 0.5 * scale;
+    if (!ray.intersectSphere(sphere, tmp)) continue;
+    const d = tmp.distanceTo(ray.origin);
+    if (d >= distance) continue;
+    distance = d;
+    shot = { point: sphere.center.clone(), elf, surface: 'decoy' };
   }
   for (const critter of critters) {
     if (!critter.hittable) continue;

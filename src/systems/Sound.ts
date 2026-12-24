@@ -4,7 +4,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  snort: 0.79, rustle: 3, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -82,6 +82,24 @@ export class Sound {
       s.noise(out, 0, 0.05, { freq: 2200, vol: 0.5 });
       s.ring(out, 0, 620 * vary(0.03), SLEIGH_BELL, 0.9, 0.6);
       [0.35, 0.8, 1.25].forEach((at, i) => s.tone(out, at, 0.2, i % 2 ? [900, 700] : [700, 900], 0.12 - i * 0.03, 'triangle', 0.05, 0.05));
+    });
+  }
+
+  /** "Pff-hnk": a Hatstand trying not to laugh. It comes from where he really is. */
+  snort(pan: number) {
+    this.play('snort', pan, 0.25, (s, out) => {
+      const p = 300 * vary(0.08);
+      s.noise(out, 0, 0.1, { freq: 1800, q: 1.2, vol: 0.5, attack: 0.02 });
+      s.voice(out, 0.09, 0.09, { pitch: [p, p * 0.7], vowel: oo, size: 1.15, vol: 0.9, breath: 0.6 });
+      s.noise(out, 0.22, 0.08, { freq: 1500, q: 1.2, vol: 0.45, attack: 0.02 });
+      s.voice(out, 0.29, 0.13, { pitch: [p * 1.2, p * 0.75], vowel: oo, to: eh, size: 1.15, vol: 1, breath: 0.6 });
+    });
+  }
+
+  /** Hundreds of paper labels shaken at once. */
+  rustle(pan: number) {
+    this.play('rustle', pan, 0.2, (s, out) => {
+      for (let i = 0; i < 14; i++) s.noise(out, i * 0.05 + Math.random() * 0.03, 0.05, { freq: 3400 + Math.random() * 2600, q: 1.3, vol: (0.7 - i * 0.04) * (0.5 + Math.random() * 0.5), attack: 0.008 });
     });
   }
 

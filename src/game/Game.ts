@@ -5,7 +5,7 @@ import { Button } from '../entities/Button';
 import { BossView } from '../entities/BossView';
 import { RunView } from '../entities/RunView';
 import { CritterView } from '../entities/CritterView';
-import { createStolenParcel, ElfView } from '../entities/ElfView';
+import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
 import { createLump, SnowLoadView } from '../entities/SnowLoadView';
 import { Environment } from '../scene/Environment';
@@ -77,6 +77,7 @@ export class Game {
   private aimPoint = new Vector3();
   private respawn = 0;
   private spawned = 0;
+  private hatMourned = false;
   private critterIn = 0;
   private lastCritter: CritterKind = 'hare';
   private time = 0;
@@ -108,11 +109,13 @@ export class Game {
     const elf = new ElfBrain(Math.random, stops[0], { carrying: true });
     const skitter = new ElfBrain(Math.random, stops[0], { kind: 'skitter' });
     const wick = new ElfBrain(Math.random, stops[0], { kind: 'wick' });
-    elf.state = skitter.state = wick.state = 'exposed';
+    const hatstand = new ElfBrain(Math.random, stops[0], { kind: 'hatstand' });
+    elf.state = skitter.state = wick.state = hatstand.state = 'exposed';
     const views: { root: Object3D; update(dt: number, eye: { x: number; z: number }): void }[] = [
       new ElfView(elf, 0),
       new ElfView(skitter, 1),
       new ElfView(wick, 2),
+      new ElfView(hatstand, 0),
       ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, stops[0], 0, 1))),
       new BossView(new BossBrain(Math.random, stops[0])),
     ];
@@ -180,6 +183,7 @@ export class Game {
     this.endDelay = 0;
     this.respawn = 0.4;
     this.spawned = 0;
+    this.hatMourned = false;
     this.critterIn = CONFIG.critter.first;
     this.sheet.hide();
     this.blocked = this.emptied = 0;
@@ -280,6 +284,7 @@ export class Game {
       if (round.elapsed > 7) this.radioCue('joins');
       if (this.pose.stop > 0 && !this.pose.gliding) this.radioCue('blank label');
     }
+    if (round.wave.name === '3.1' && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('no name');
     if (round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding && !this.radio.busy) {
       if (!this.asked) {
         this.asked = true;
@@ -337,12 +342,14 @@ export class Game {
 
   /** Whoever is new in a wave comes out first. A Wick is too slow to race the sledge. */
   private pickKind(running: boolean): ElfKind {
-    const { skitters = 0, wicks = 0, crossings } = this.round.wave;
+    const { skitters = 0, wicks = 0, hatstands = 0, crossings } = this.round.wave;
     if (this.spawned === 0 && crossings) return 'pincher';
+    if (this.spawned === 0 && hatstands) return 'hatstand';
     if (this.spawned === 0 && (wicks || skitters)) return wicks ? 'wick' : 'skitter';
     const roll = Math.random();
     if (roll < wicks) return running ? 'pincher' : 'wick';
-    return roll < wicks + skitters ? 'skitter' : 'pincher';
+    if (roll < wicks + skitters) return 'skitter';
+    return roll < wicks + skitters + hatstands && !running ? 'hatstand' : 'pincher';
   }
 
   private createBrain(stop: number, carrying: boolean, running = false) {
@@ -352,8 +359,8 @@ export class Game {
       kind,
       occupied: this.occupied,
       avoid: this.elves.filter((e) => e.brain.stop === this.route.stops[stop]).map((e) => e.brain.cover),
-      // A Wick has his hands full with the lantern.
-      carrying: carrying && kind !== 'wick',
+      // A lantern or a hat on a stick leaves no hand free.
+      carrying: carrying && kind !== 'wick' && kind !== 'hatstand',
       pace: pace[stop],
       dashPace: dash,
       crossings,
@@ -436,6 +443,7 @@ export class Game {
       if (shot.surface === 'boss') return this.hitBoss(shot.point);
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
+      if (shot.surface === 'decoy') return this.hitDecoy(shot.elf!, shot.point);
       if (shot.elf) {
         this.blocked = 0;
         const first = this.round.hits === 0;
@@ -456,6 +464,7 @@ export class Game {
       this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12);
       if (shot.surface === 'tree') {
         this.environment.hitTree(shot.point);
+        if (this.route.region.labels) this.sound.rustle(at.x);
         if (++this.blocked >= 2) this.radioCue('pines');
       }
       this.hud.popup(shot.surface === 'tree' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
@@ -479,6 +488,25 @@ export class Game {
     this.sound.recover();
     this.hud.popup(`Recovered +${this.round.recover()}`, at.x, at.y + 0.12);
     this.effects.fly(createStolenParcel(kind), from, this.camera.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
+  }
+
+  /** It was the hat on the stick. The parcel is wasted, and he minds. */
+  private hitDecoy(elf: ElfBrain, point: Vector3) {
+    const at = this.onScreen(point.clone());
+    this.round.miss();
+    this.sound.miss();
+    // He may have pulled it in, or lost it already, while the parcel was in the air.
+    if (!elf.decoy) return this.hud.popup('Missed', at.x, at.y + 0.05, 'miss');
+    elf.loseDecoy();
+    const hat = createDecoy();
+    hat.scale.setScalar(elf.tuning.scale);
+    this.effects.fly(hat, point.clone().setY(0.2), point.clone().add(new Vector3(0, -1.5, 0)), 0.8, 2.4, () => {});
+    this.effects.snow(point, 14);
+    this.hud.popup('Just a hat', at.x, at.y + 0.1, 'miss');
+    // Once a wave is funny; every time is not.
+    if (this.hatMourned || this.radio.busy) return;
+    this.hatMourned = true;
+    this.say('That was my good hat.', 'Hatstand');
   }
 
   /** The parcel is wasted and the combo gone. A raccoon also eats into the elf's ring. */
@@ -804,9 +832,11 @@ export class Game {
         const at = this.onScreen(new Vector3(e.brain.x, CONFIG.elf.scale, e.brain.z));
         if (state === 'peeking' && !e.warned) {
           if (e.brain.kind === 'wick') this.sound.squeak(at.x);
+          else if (e.brain.kind === 'hatstand') this.sound.snort(this.panOf(e.brain.spot));
           else if (e.brain.kind === 'skitter') this.sound.jingle(at.x);
           else this.sound.giggle(at.x);
-          this.button.point(at.x);
+          // Button falls for the hat every time.
+          this.button.point(this.panOf(e.brain.decoy ?? e.brain.spot));
         }
         if (state === 'escaping' && e.brain.gotAway) {
           this.round.escape();

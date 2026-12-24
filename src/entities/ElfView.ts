@@ -66,7 +66,7 @@ export function createStolenParcel(kind: number) {
   return g;
 }
 
-/** An elf's head: a Pincher's long red hat, which the boss wears too, a Skitter's blue bobble hat or a Wick's wide lilac one. */
+/** An elf's head: a Pincher's long red hat, which the boss wears too, a Skitter's blue bobble hat, a Wick's wide lilac one or a Hatstand's puffy orange cap. */
 export function createHead(kind: ElfKind | 'captain' = 'pincher') {
   const head = new Group();
   const hat: Group[] = [];
@@ -95,6 +95,13 @@ export function createHead(kind: ElfKind | 'captain' = 'pincher') {
     cap.add(bobble);
     head.add(cap);
     hat.push(cap, bobble);
+    return { head, hat, eyes, smile: grin, mouth, tongue };
+  }
+  if (kind === 'hatstand') {
+    const { cap, puff } = puffyCap();
+    cap.position.y = 0.1;
+    head.add(cap);
+    hat.push(cap, puff);
     return { head, hat, eyes, smile: grin, mouth, tongue };
   }
   if (kind === 'captain') {
@@ -134,6 +141,25 @@ export function createHead(kind: ElfKind | 'captain' = 'pincher') {
   return { head, hat, eyes, smile: grin, mouth, tongue };
 }
 
+function puffyCap() {
+  const cap = new Group();
+  const puff = new Group();
+  puff.position.y = 0.16;
+  puff.add(mesh(ball, COLORS.orange, 0.08, 0.1, 0, 0.52, 0.27, 0.47), mesh(ball, COLORS.orange, 0.08, 0.38, 0, 0.09));
+  cap.add(mesh(brim, COLORS.orange, 0, 0.08, 0), puff);
+  return { cap, puff };
+}
+
+/** His other hat, on a stick with a snowball for a face. Its eyes are buttons, so it never blinks. */
+export function createDecoy() {
+  const g = new Group();
+  const { cap } = puffyCap();
+  cap.position.y = 0.98;
+  g.add(mesh(rod, COLORS.woodDark, 0, 0, 0, 1, 0.8, 1), mesh(ball, COLORS.snow, 0, 0.88, 0, 0.32, 0.3, 0.3), cap);
+  for (const s of [-1, 1]) g.add(mesh(ball, COLORS.navy, s * 0.12, 0.93, 0.27, 0.05, 0.05, 0.03));
+  return g;
+}
+
 /** Everything visible about one Pincher. Reads his brain, never changes it. */
 export class ElfView {
   readonly root = new Group();
@@ -155,6 +181,7 @@ export class ElfView {
   private clock = Math.random() * 10;
   private last: { x: number; z: number };
   private pile = createPile();
+  private decoy: Group | null = null;
   /** A Wick's lantern on its pole, and the light it throws. */
   private pole: Group | null = null;
   private lamp = new Group();
@@ -194,6 +221,7 @@ export class ElfView {
     head.position.y = 0.86;
     body.add(head);
 
+    if (brain.kind === 'hatstand') this.root.add((this.decoy = createDecoy()));
     if (brain.kind === 'wick') {
       this.pole = new Group();
       const lampLight = new Mesh(glass, glow);
@@ -424,6 +452,16 @@ export class ElfView {
       }
     }
 
+    if (this.decoy) {
+      const hat = brain.decoy;
+      this.decoy.visible = !!hat;
+      if (hat) {
+        const s = brain.tuning.scale;
+        // Held at an angle from behind the tree, and shaken a little too evenly.
+        this.decoy.position.set((hat.x - brain.x) / s, 0.05 * Math.sign(Math.sin(c * 9)), (hat.z - brain.z) / s);
+        this.decoy.rotation.set(0, facePlayer, -hat.side * 0.16);
+      }
+    }
     if (this.pole) {
       // In the hand on the side where he leans out, or planted in the snow while he unwraps.
       const s = brain.state === 'delivered' ? 1 : brain.heading || brain.side;

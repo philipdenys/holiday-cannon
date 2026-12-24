@@ -12,6 +12,8 @@ export type Wave = {
   skitters?: number;
   /** Share of the elves who are Wicks. */
   wicks?: number;
+  /** Share of the elves who are Hatstands. */
+  hatstands?: number;
   stars: number[];
   /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
   boss?: boolean;
@@ -40,6 +42,8 @@ export type Region = {
   /** Street lanterns and signposts, per stop. */
   lanterns: Spot[][];
   signs: Spot[][];
+  /** Stolen labels hang on every tree. */
+  labels?: boolean;
 };
 
 /** The Pincher, and the starting point for every other elf. */
@@ -66,6 +70,8 @@ const ELF = {
   escapeSpeed: 9,
   /** Seconds before he looks out that his lantern flares up. Only Wicks carry one. */
   flare: 0,
+  /** Seconds before he looks out that a decoy hat appears on the other side. Only Hatstands have one. */
+  decoy: 0,
   /** No new elf appears this close to the end of a stop. */
   lastCall: 2.6,
 };
@@ -103,6 +109,14 @@ export const CONFIG = {
       exposed: [1, 1.5],
       dashSpeed: 3.8,
       dashChance: 0.4,
+    },
+    /** Pushes a hat on a stick out on one side, then looks out on the other. */
+    hatstand: {
+      ringTime: 4.2,
+      hidden: [1.5, 2.2],
+      decoy: 0.8,
+      exposed: [0.8, 1.2],
+      dashChance: 0.35,
     },
   } as Record<ElfKind, Partial<ElfTuning>>,
   /** The long way round, from 2.3: `pause` is the stop halfway across one of the gaps, `chance` how often an elf runs at all.
@@ -272,6 +286,19 @@ export const CONFIG = {
       // In front of the middle of a tree, where they hide nobody who leans out.
       signs: [[[-4.4, 9.6]], [[4.2, 9]], [[-3.65, 9.4]]],
     },
+    {
+      // The elves' home, deep in the forest. Quiet, green and full of paper.
+      name: 'The Sorting Pines',
+      bend: 1,
+      stops: [
+        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.4, 15.5], [0.4, 14], [6.5, 16.5]] },
+        { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-5.6, 12], [0.4, 15], [5.8, 11.5]] },
+        { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-6.2, 14.5], [0.3, 16.5], [6.4, 13.5]] },
+      ],
+      lanterns: [[], [], []],
+      signs: [[], [], []],
+      labels: true,
+    },
   ] as Region[],
   glide: { time: 4 },
   /** The sledge pulls away at the end of a wave. */
@@ -290,8 +317,9 @@ export const CONFIG = {
     { name: '2.2', title: 'Wicks', region: 1, pace: [0.9, 0.95, 1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
     { name: '2.3', title: 'The long way round', region: 1, pace: [0.9, 0.95, 1], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
     { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
+    { name: '3.1', title: 'Hatstands', region: 2, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, wicks: 0.1, hatstands: 0.5, stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
   ] as Wave[],
 };
 
-export type ElfKind = 'pincher' | 'skitter' | 'wick';
+export type ElfKind = 'pincher' | 'skitter' | 'wick' | 'hatstand';
 export type Random = () => number;

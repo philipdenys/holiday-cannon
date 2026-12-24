@@ -31,6 +31,8 @@ export const LINES = {
   crew: { lines: ['Watch the order they pop up.'], tip: true },
   captain: { lines: ['Catch her between the trees.'], tip: true },
   'one foot': { lines: ['Stamps, that drift is one foot deep.'], urgent: true },
+  'wave 3.1': { lines: ['Two hats, one elf. One never blinks.'], tip: true },
+  'no name': { lines: ['None of these says Button. I checked.'], who: 'Button' },
   joins: { lines: ['I’m your spotter now. I brought a scarf.'], who: 'Button' },
   'blank label': { lines: ['This one’s blank too. I checked twice.'], who: 'Button' },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },
