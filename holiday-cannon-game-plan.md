@@ -200,13 +200,17 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 
 ### V2 — Arcade feel
 - Better cannon recoil and projectile effects.
-- Region 1 complete: three-stop waves, bystanders, reactive scenery, Odile's lines and the first boss, the Tall Order.
+- Region 1 complete: three-stop waves, bystanders (raccoon and hare), reactive scenery, Odile's lines and the first boss, the Tall Order.
 - Combo and multiplier system.
 - Wave progression and end-of-wave results.
 - Audio, UI polish and stronger hit reactions.
 
 ### V3 — Content and replayability
+- **Next build step: three levels.** Elves also pop up over stacks of crates and burst out of the upper branches of pines. Start with waves 1.2 and 1.3; wave 1.1 stays on the ground. See "Three levels" in the bible. Elf position, hit detection, the postmark ring and the fall after a hit all need a height.
+- **After that: the sorting barn**, a 12-second drive-through between the Clearing and Lantern Row. Its hay bales and hayloft use the same levels.
+- New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. Lantern Row was first built with pines: give it cottages and market stalls after the barn.
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
+- Ideas for later: owl and badger as extra animals.
 - Challenge waves.
 - Unlockable cannon skins and cosmetic rewards.
 - Difficulty and accessibility settings.

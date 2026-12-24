@@ -54,6 +54,8 @@ The stolen parcels turn up opened, but their contents are untouched. Only the la
 
 ### Act 2: Lantern Row
 
+The road out of the Clearing runs straight through an old sorting barn. The walls are lined with hundreds of empty pigeonholes, too dusty to read. Tove wonders who needed so many.
+
 Button, the first elf she hit, has followed the sledge and appoints himself her spotter. On the radio, Odile the mechanic goes quiet whenever Tove mentions the stamp on the blank parcels.
 
 Tove stops a runaway elf sledge and expects a hoard of presents. It carries only labels, thousands of them, sorted by name.
@@ -111,13 +113,31 @@ The sledge drives the camera. Each wave is three staged stops joined by short gl
 - **Region four:** the ring shows how long until a Frank reaches the elf. A stamped parcel counts as an escape.
 - **Bosses:** they use a timer only, with no escapes.
 - **Stolen-parcel shot:** hitting the parcel in an elf’s arms recovers the mail for a bonus. The elf ducks back and can still be hit. In region four the precision target is a Frank’s raised stamp arm.
-- **Bystanders:** carol singers and snowmen cross some stops. Hitting one breaks the combo.
+- **Bystanders:** animals cross the stops to distract the player. Hitting one wastes the parcel and breaks the combo, but never counts as an escape. See [Bystanders](#bystanders-animals).
 - **Reactive scenery:** a hit branch drops snow on whoever is below; a hit lantern swings and lights a dark hiding place.
 - **Close-up surprise:** at most once per wave, an elf pops up beside the sledge and grabs at the parcel rack.
 
 * **One ring at a time:** only the exposed target closest to escaping gets the ring. Other exposed targets can still be hit.
 * **Parcel colours:** the cannon’s parcels are plain brown paper with a blank white label. They carry no ribbon and no pattern. Stolen mail has bright gift wrap, in teal or magenta only.
 * **Hit timing:** the confetti burst starts when the parcel lands, never while it is in the air.
+
+### Three levels
+
+Elves appear at three heights, so the player's aim moves up and down as well as sideways.
+
+| Level | Where | How they appear |
+| --- | --- | --- |
+| **Ground** | Beside a pine | Lean out or dash |
+| **Middle** | Stack of crates | Pop up over the top, or climb up and stand on it |
+| **High** | Pine tree | Burst out of the upper branches, hat first |
+
+- **Mixed levels:** the next elf usually appears on a different level from the last one.
+- **Moving between levels:** an elf can duck behind the crates and pop up in the tree above.
+- **Warning:** snow sprinkles from the branches before a treetop elf shows.
+- **Falling:** an elf hit up high slides down the branches, lands softly in the snow and opens his parcel there.
+- **In view:** he bursts out about two-thirds of the way up, or from a shorter pine. The tips of the nearest pines are off the screen.
+- **Learning curve:** wave 1.1 stays on the ground. Crates and treetops start in waves 1.2 and 1.3.
+- **Later regions:** the barn's hayloft, the rooftops of Lantern Row and the hatches of the Sorting Pines use the same three levels.
 
 ### Action scene
 
@@ -227,6 +247,22 @@ They are former sorters struck from the register. Shared look: oversized hat, ro
 | --- | --- | --- | --- | --- | --- | --- |
 | **Frank** | Brass box on two short legs, one huge stamp arm | Hobb’s franking machines; dutiful, joyless | Marches fixed routes between trees; elves hide while it is near | Two-beat stamp: clunk-clunk | 3 | Arm raised, slot open; a parcel jams it with ribbon |
 
+### Bystanders (animals)
+
+Animals are distractions, not targets. They break the peek-and-shoot rhythm and punish firing at anything that moves.
+
+| Animal | Status | Behaviour | Sound cue | When hit |
+| --- | --- | --- | --- | --- |
+| **Raccoon** | Built | Sits up beside a tree, then waddles to the elf's tree. An elf hiding there yelps and bolts | Low chitter | Hugs the parcel and runs off with it; the ring closest to closing loses 1 second |
+| **Hare** | Built | Darts out, doubles back, then runs for the next tree | Soft thumps | Jumps over the parcel |
+| **Owl** | Idea | Lands high up and drops snow, pulling the eye upwards | To decide | To decide |
+| **Badger** | Idea | Crosses slowly and blocks the lane | To decide | To decide |
+
+- **Telling them apart from elves:** no hat, no giggle, no rim outline and no postmark ring.
+- **Fairness:** one animal at a time, none in the first 10 seconds of a wave, and a tighter hit area than an elf. The raccoon's penalty never closes a ring by itself.
+- **Quiet clue:** a parcel bursts open only for its owner, so it stays shut when it hits an animal.
+- **Colours:** greys and browns only. No foxes, robins or red squirrels, because red is reserved and orange belongs to the Hatstand.
+
 ## Bosses
 
 Every boss is beaten with the normal cannon and the normal rule: hit what is exposed. What changes is the pattern of hiding.
@@ -281,7 +317,7 @@ Every boss is beaten with the normal cannon and the normal rule: hit what is exp
 
 ## Regions
 
-The night runs from dusk to dawn across four regions. Trees, terrain and rig are reused; light, colour and one signature prop set each place apart.
+The night runs from dusk to dawn across four regions. Terrain and rig are reused. Light, colour, a signature prop and **its own kind of cover** set each place apart.
 
 | Region | Story purpose | Atmosphere | Signature prop | Targets | Boss | Leads to |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -289,6 +325,34 @@ The night runs from dusk to dawn across four regions. Trees, terrain and rig are
 | **2. Lantern Row** | Doubt the motive | Deep night, amber pools of light, narrow road | Street lanterns and worn signposts | Pinchers, Skitters, Wicks | The Label Run | A trail of dropped labels |
 | **3. The Sorting Pines** | Learn the truth | Green aurora, quiet, paper rustling | Thousands of labels hung on trees | Hatstands, Stackers, mixed crews | Thimble | The sledge turns for home |
 | **4. Dead Letters** | Put it right | Smoky red turning to gold dawn | Walls of stamped parcels | Elves asking for mail, Franks | Hobb | Ending |
+
+### Cover by region
+
+Pines alone get dull: they all have the same shape and the same left-or-right peek. Each region therefore brings new cover, and with it a new way for elves to appear.
+
+| Region | Cover | New way to appear |
+| --- | --- | --- |
+| **1. The Clearing** | Pines, stacks of crates, a snowbank, a woodpile | Up over the top, and out of the upper branches |
+| **2. Lantern Row** | Cottages, market stalls, a parked mail cart; pines only in the background | Windows, doors and rooftops |
+| **3. The Sorting Pines** | Giant hollow pines hung with labels, rope bridges, mailboxes | High up, from hatches and bridges |
+| **4. Dead Letters** | Depot yard: walls of stamped parcels, conveyor belts, machine shutters | Through gaps, or riding past on a belt |
+
+- All cover blocks shots, exactly as trees do.
+- Lantern Row's cottages stand empty. Faded elf names appear there from wave 2.2, together with the signposts.
+- The Sorting Pines stays a forest on purpose. After a village it feels special again.
+
+### The sorting barn
+
+A drive-through between the Clearing and Lantern Row, about 12 seconds long. The sledge glides in at one end and out at the other.
+
+1. **Approach:** the doors are shut and something giggles inside. They swing open just before the sledge hits them.
+2. **Inside:** dark, with moonlight through the planks. The sledge slows to about half speed, and elves pop up over hay bales, out of stalls and from the hayloft.
+3. **Surprise:** an animal drops from a beam.
+4. **Exit:** the far doors burst open onto the lights of Lantern Row.
+
+- **Story:** this is where the elves once sorted the mail. The pigeonholes are empty and unreadable, so the faded names in wave 2.2 stay the first real clue.
+- **Fairness:** at most two elves at once, and a sound before every pop-up.
+- **Look:** weathered grey-brown wood, never barn red. No snowfall indoors, and the moonbeams are fake light shapes, not real lights.
 
 Each region opens with a five-second sledge ride and closes on its boss’s consequence. There are no mini-bosses in this scope; wave three of each region does that job.
 
@@ -342,7 +406,7 @@ These stay the same in every region. They are starting values, to be tuned once 
 - **Red is reserved** for the hats of Pinchers, Button and Thimble, for stamps, and for the cannon’s bow. The one exception is the red string on Tove’s mitten. Coats, parcels, props and trees never use it. In Dead Letters the red stays high in the sky, behind no target.
 - **Elf body:** two heads tall without the hat, which adds another third of that height. Round nose, pointed ears, sorter’s armband and a muted coat, so the hat is the only bright part. A Skitter is half a Pincher’s height; Thimble is one head taller than a Pincher.
 - **Hat first:** the hat always leaves cover first, which is the player’s warning.
-- **Cover trees:** snow-covered foliage reaches the ground. No trunk is ever visible, in any region.
+- **Cover trees:** snow-covered foliage reaches the ground. No trunk is ever visible, in any region. The hatches of the hollow pines open in the foliage.
 - **Materials:** flat colours with no textures except labels and stamps, kept in one shared texture atlas.
 - **Lighting:** one directional light, one ambient light and fog per region. Lanterns use glowing material with fake light discs, not real lights.
 - **Animation:** snappy poses with squash on landing; about eight poses per elf.
@@ -436,8 +500,8 @@ The V1 prototype needs almost none of this: one Pincher, two stops in the Cleari
 | Version | Story content |
 | --- | --- |
 | V1 | Pincher, two stops and one glide, postmark ring, escape rule, stolen-parcel shot, sit-and-open reaction |
-| V2 | Region 1 complete with three-stop waves, bystanders, reactive scenery, Odile’s lines, the Tall Order |
-| V3 | Regions 2–4, remaining crews, Franks, bosses 2–4, all scenes |
+| V2 | Region 1 complete with three-stop waves, raccoon and hare, reactive scenery, Odile’s lines, the Tall Order |
+| V3 | Three levels, the sorting barn, new cover per region, regions 2–4, remaining crews, Franks, bosses 2–4, all scenes |
 | V4 | No new story; phone controller only |
 
 ### Biggest risks
@@ -448,6 +512,7 @@ The V1 prototype needs almost none of this: one Pincher, two stops in the Cleari
 
 ### Decisions
 
+- [ ] Sorting barn: a short scene of its own after the Tall Order, or the opening of wave 2.1? This also decides whether escapes count inside.
 - [ ] Escape limit: is three per wave the right number? It is the starting value; tune it in playtests.
 - [ ] Holiday name: keep the invented Long Night, or call it Christmas? Long Night sells beyond December; Christmas is easier to market.
 - [ ] Subtitle: “Return to Sender” is a common phrase and a famous song title, so check search visibility and trademarks before using it publicly.
