@@ -4,7 +4,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -54,6 +54,24 @@ export class Sound {
         const p = pitch * (1.12 - i * 0.07) * vary(0.02);
         s.noise(out, i * 0.105, 0.035, { freq: 3600, vol: 0.12 });
         s.voice(out, i * 0.105 + 0.02, 0.085, { pitch: [p, p * 1.18, p * 0.92], vowel: ee, size: 1.2, vol: 0.9, breath: 0.2, attack: 0.012 });
+      }
+    });
+  }
+
+  /** Three quick rising bells: a Skitter is about to show himself. */
+  jingle(pan: number) {
+    this.play('jingle', pan, 0.3, (s, out) => {
+      [0, 0.07, 0.14, 0.24].forEach((at, i) => s.ring(out, at, [2093, 2349, 2794, 3136][i] * vary(0.01), SLEIGH_BELL, 0.2, 0.5));
+    });
+  }
+
+  /** Button talks: small, quick and never quite a whisper. */
+  chatter(words: number) {
+    this.play('chatter', -0.4, 0.05, (s, out) => {
+      const mouth = [ee, ah, oh, eh, oo];
+      for (let i = 0; i < words; i++) {
+        const p = 390 * vary(0.14);
+        s.voice(out, i * 0.15 * vary(0.05), 0.12, { pitch: [p, p * vary(0.2)], vowel: mouth[Math.floor(Math.random() * 5)], to: mouth[Math.floor(Math.random() * 5)], size: 1.25, vol: 0.8, breath: 0.25 });
       }
     });
   }

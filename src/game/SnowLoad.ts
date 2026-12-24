@@ -1,5 +1,5 @@
 import { CONFIG, type Random } from './config';
-import { STOPS, type Stop } from './route';
+import type { Stop } from './route';
 
 type Point = { x: number; z: number };
 
@@ -11,8 +11,8 @@ export class SnowLoad {
   constructor(readonly stop: Stop, readonly cover: number, readonly side: 1 | -1) {}
 
   /** One loaded branch per cover tree, on a side that differs from round to round. */
-  static scatter(random: Random) {
-    return STOPS.flatMap((stop) => stop.frames.map((_, i) => new SnowLoad(stop, i, random() < 0.5 ? 1 : -1)));
+  static scatter(stops: Stop[], random: Random) {
+    return stops.flatMap((stop) => stop.frames.map((_, i) => new SnowLoad(stop, i, random() < 0.5 ? 1 : -1)));
   }
 
   get ready() {

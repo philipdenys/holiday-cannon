@@ -17,7 +17,7 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
 - `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `Radio.ts` and `route.ts`
-- `src/entities/`: elf, boss, animals, cannon, tree and effects
+- `src/entities/`: elves, boss, animals, Button, cannon, trees, lanterns and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
 - `src/systems/`: input, shooting and sound
 
@@ -32,5 +32,7 @@ Odile, the depot mechanic, talks to you over the radio. She explains something t
 The story so far is told in passing: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
 
 After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
+
+Region 2, Lantern Row, has begun. Beating the boss opens 2.1 Skitters: small elves in blue bobble hats who dash twice in a row, and are easiest to hit when they stop between dashes to breathe. Button now rides along as spotter and points to the side where an elf is about to appear. Add `?wave=2.1` to the address to go straight there; like `?boss`, it saves nothing. Still to come: Wicks and their lanterns, the longer routes and the Label Run.
 
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

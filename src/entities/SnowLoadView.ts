@@ -7,9 +7,9 @@ import { ball, mesh } from './parts';
 const bough = new ConeGeometry(0.62, 2.5, 7).rotateZ(-Math.PI / 2).translate(1.25, 0, 0);
 
 /** A lump of snow, on its branch or on its way down. */
-export function createLump() {
+export function createLump(color: string = COLORS.snow) {
   const g = new Group();
-  g.add(mesh(ball, COLORS.snow, 0, 0, 0, 0.5, 0.27, 0.46), mesh(ball, COLORS.snow, -0.42, 0.04, 0.05, 0.4, 0.24, 0.4), mesh(ball, COLORS.snow, -0.1, 0.17, 0, 0.32, 0.2, 0.28));
+  g.add(mesh(ball, color, 0, 0, 0, 0.5, 0.27, 0.46), mesh(ball, color, -0.42, 0.04, 0.05, 0.4, 0.24, 0.4), mesh(ball, color, -0.1, 0.17, 0, 0.32, 0.2, 0.28));
   return g;
 }
 
@@ -24,18 +24,19 @@ export function createPile() {
 export class SnowLoadView {
   readonly root = new Group();
   private arm = new Group();
-  private lump = createLump();
+  private lump: Group;
   private angle = 0;
   private speed = 0;
   private clock = Math.random() * 9;
 
-  constructor(private load: SnowLoad) {
+  constructor(private load: SnowLoad, colors: { tree: string; snow: string } = COLORS) {
+    this.lump = createLump(colors.snow);
     const { x, z } = load.stop.trees[load.cover];
     const { rx, rz } = load.stop.frames[load.cover];
     const { y } = load.position;
     this.root.position.set(x, y - 0.12, z);
     this.root.rotation.y = Math.atan2(-rz * load.side, rx * load.side);
-    const needles: Mesh = mesh(bough, COLORS.tree);
+    const needles: Mesh = mesh(bough, colors.tree);
     needles.scale.set(1, 0.62, 0.9);
     this.arm.position.x = 0.35;
     this.lump.position.set(Math.hypot(load.position.x - x, load.position.z - z) - 0.35, 0.24, 0);

@@ -1,4 +1,4 @@
-/** Region 1 and the fixed colours from the story bible. */
+/** Fixed colours from the story bible, and those of Region 1. */
 export const COLORS = {
   sky: '#34497A',
   snow: '#EAF1F7',
@@ -26,4 +26,12 @@ export const COLORS = {
   raccoon: '#7E8189',
   raccoonDark: '#33363F',
   hare: '#9A8470',
+  lantern: '#F2A93B',
 };
+
+/** What changes from region to region. */
+export type RegionLook = { sky: string; snow: string; tree: string; moon: string; moonlight: number; above: string; below: string; ambient: number; fog: [near: number, far: number] };
+export const LOOKS: RegionLook[] = [
+  { sky: COLORS.sky, snow: COLORS.snow, tree: COLORS.tree, moon: '#FFF1DC', moonlight: 2.1, above: '#C9D8F5', below: '#8E9CC0', ambient: 1.9, fog: [18, 62] },
+  { sky: '#1D2747', snow: '#A9B8D6', tree: '#1F3D3A', moon: '#FFF4E4', moonlight: 1.7, above: '#D6DAE6', below: '#A39C9C', ambient: 1.9, fog: [20, 58] },
+];

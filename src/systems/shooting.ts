@@ -51,9 +51,9 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     shot = { point: sphere.center.clone(), elf: null, load, surface: 'branch' };
   }
 
-  const { scale, forgiveness } = CONFIG.elf;
   for (const elf of elves) {
     if (!elf.hittable) continue;
+    const { scale, forgiveness } = elf.tuning;
     for (const [height, radius] of VOLUMES) {
       sphere.center.set(elf.x, height * scale, elf.z);
       sphere.radius = radius * scale + forgiveness;
@@ -80,6 +80,7 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
   // The stolen parcel is a small target in front of him and wins over the elf himself.
   for (const elf of elves) {
     if (!elf.hittable || !elf.carrying || (shot.elf && shot.elf !== elf)) continue;
+    const { scale } = elf.tuning;
     const { x, y, z } = elf.parcelPosition;
     sphere.center.set(x, y, z);
     sphere.radius = 0.3 * scale;
@@ -89,6 +90,16 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     if (!blocked) shot = { point: new Vector3(x, y, z), elf, surface: 'stolen' };
   }
   return shot;
+}
+
+/** Whether any of him, hat included, shows past the trees. */
+export function inSight(eye: Vector3, trees: Mesh[], { x, z, tuning }: ElfBrain) {
+  return [0.42, 1.05, 1.6].some((height) => {
+    tmp.set(x, height * tuning.scale, z).sub(eye);
+    caster.far = tmp.length();
+    caster.set(eye, tmp.normalize());
+    return !caster.intersectObjects(trees, false).length;
+  });
 }
 
 /** The boss: a tree stops the parcel first, then his face counts, then the coat. */

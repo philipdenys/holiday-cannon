@@ -20,12 +20,12 @@ function paint(geometry: BufferGeometry, color: string) {
 }
 
 /** A pine whose lowest branches rest on the snow, so no trunk ever shows. */
-export function createTreeGeometry(sides = 10): BufferGeometry {
+export function createTreeGeometry(sides = 10, colors: { tree: string; snow: string } = COLORS): BufferGeometry {
   const parts: BufferGeometry[] = [];
   TIERS.forEach(([y, h, r], i) => {
     const green = new ConeGeometry(r, h, sides).toNonIndexed();
     green.rotateY(i * 0.5).translate(0, y + h / 2, 0);
-    parts.push(paint(green, COLORS.tree));
+    parts.push(paint(green, colors.tree));
     // Snow covers the upper part of each tier and leaves a green rim.
     const cap = 0.8;
     const cone = new ConeGeometry(r * cap * 1.07, h * cap, sides, 1, true);
@@ -36,7 +36,7 @@ export function createTreeGeometry(sides = 10): BufferGeometry {
     }
     const snow = cone.toNonIndexed();
     snow.rotateY(i * 0.5).translate(0, y + h - (h * cap) / 2 + 0.05, 0);
-    parts.push(paint(snow, COLORS.snow));
+    parts.push(paint(snow, colors.snow));
   });
   const merged = mergeGeometries(parts);
   merged.computeVertexNormals();

@@ -4,8 +4,10 @@ import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG } from '../src/game/config';
 import { CritterBrain, type CritterKind, type CritterState } from '../src/game/CritterBrain';
 import { ElfBrain } from '../src/game/ElfBrain';
-import { STOPS } from '../src/game/route';
+import { ROUTES } from '../src/game/route';
 import { resolveShot } from '../src/systems/shooting';
+
+const STOPS = ROUTES[0].stops;
 
 const geometry = createTreeGeometry();
 const trees = STOPS.flatMap((s) => s.trees).map((c) => {
@@ -15,7 +17,7 @@ const trees = STOPS.flatMap((s) => s.trees).map((c) => {
   return m;
 });
 const KINDS: CritterKind[] = ['raccoon', 'hare'];
-const ROUTES = STOPS.flatMap((stop) => [[0, 1], [1, 0], [1, 2], [2, 1]].map(([from, to]) => ({ stop, from, to })));
+const PATHS = STOPS.flatMap((stop) => [[0, 1], [1, 0], [1, 2], [2, 1]].map(([from, to]) => ({ stop, from, to })));
 
 function runUntil(c: CritterBrain, state: CritterState) {
   for (let i = 0; i < 1200 && c.state !== state; i++) c.update(1 / 60);
@@ -29,7 +31,7 @@ const shoot = (c: CritterBrain, elves: ElfBrain[] = []) => {
 describe('CritterBrain', () => {
   it('starts and ends out of sight, and shows himself in between', () => {
     for (const kind of KINDS) {
-      for (const { stop, from, to } of ROUTES) {
+      for (const { stop, from, to } of PATHS) {
         const c = new CritterBrain(kind, stop, from, to);
         expect(shoot(c).surface).toBe('tree');
         let seen = 0;

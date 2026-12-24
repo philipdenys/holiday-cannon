@@ -6,8 +6,10 @@ import { CONFIG } from '../src/game/config';
 import { ElfBrain } from '../src/game/ElfBrain';
 import { Progress } from '../src/game/Progress';
 import { Round } from '../src/game/Round';
-import { STOPS } from '../src/game/route';
+import { ROUTES } from '../src/game/route';
 import { resolveBossShot } from '../src/systems/shooting';
+
+const STOPS = ROUTES[0].stops;
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const stop = STOPS[0];

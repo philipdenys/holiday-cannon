@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG } from '../src/game/config';
 import { ElfBrain, type ElfOptions, type ElfState } from '../src/game/ElfBrain';
-import { STOPS, type Stop } from '../src/game/route';
+import { ROUTES, type Stop } from '../src/game/route';
 import { resolveShot } from '../src/systems/shooting';
+
+const STOPS = ROUTES[0].stops;
 
 function seeded(seed: number) {
   return () => {

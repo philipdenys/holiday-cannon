@@ -5,9 +5,11 @@ import { BossBrain } from '../src/game/BossBrain';
 import { CONFIG } from '../src/game/config';
 import { ElfBrain } from '../src/game/ElfBrain';
 import { Round } from '../src/game/Round';
-import { STOPS } from '../src/game/route';
+import { ROUTES } from '../src/game/route';
 import { SnowLoad } from '../src/game/SnowLoad';
 import { resolveShot } from '../src/systems/shooting';
+
+const STOPS = ROUTES[0].stops;
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const geometry = createTreeGeometry();
@@ -62,7 +64,7 @@ describe('SnowLoad', () => {
   });
 
   it('puts one loaded branch on every cover tree', () => {
-    const loads = SnowLoad.scatter(seeded(3));
+    const loads = SnowLoad.scatter(STOPS, seeded(3));
     expect(new Set(loads.map((l) => `${STOPS.indexOf(l.stop)}${l.cover}`)).size).toBe(9);
     expect(new Set(loads.map((l) => l.side)).size).toBe(2);
   });
@@ -73,7 +75,7 @@ describe('getting snowed in', () => {
     const load = every[2];
     const elf = below(load);
     elf.startle();
-    elf.snow(load.cover, load.side, load.landing);
+    elf.snow(load.cover, load.side);
     const ring = elf.ringLeft;
     run(elf, CONFIG.snowLoad.stuck - 0.1);
     expect([elf.state, elf.hittable, elf.ringLeft]).toEqual(['snowed', true, ring]);

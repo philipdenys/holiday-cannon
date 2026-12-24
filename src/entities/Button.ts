@@ -1,0 +1,90 @@
+import { CylinderGeometry, Group } from 'three';
+import { COLORS } from '../scene/palette';
+import { createParcel } from './Cannon';
+import { createHead } from './ElfView';
+import { ball, box, clamp, mesh } from './parts';
+
+const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
+const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
+const scarf = new CylinderGeometry(0.24, 0.26, 0.13, 8);
+
+/** Height of his seat on the sledge, below the camera. */
+const SEAT = -1.17;
+
+/** Button, the first elf she hit. He rides on the sledge, studies blank labels and points at anything that giggles. */
+export class Button {
+  readonly root = new Group();
+  private face = createHead();
+  private arms: Group[] = [];
+  private parcel = createParcel(1.1);
+  private clock = 0;
+  private pointing = 0;
+  private side = 0;
+  private cheering = 0;
+  private turn = 0;
+
+  constructor() {
+    const { root, face } = this;
+    // Left of the cannon, low enough to stay out of the trees.
+    root.position.set(-1.2, SEAT, -2.35);
+    root.scale.setScalar(0.43);
+    root.add(mesh(torso, COLORS.elfCoat, 0, 0.38, 0), mesh(scarf, COLORS.mitten, 0, 0.61, 0));
+    const end = mesh(box, COLORS.mitten, 0.14, 0.45, 0.25, 0.13, 0.32, 0.04);
+    end.rotation.x = -0.25;
+    root.add(end);
+    for (const s of [-1, 1]) {
+      const arm = new Group();
+      arm.position.set(s * 0.22, 0.54, 0);
+      arm.add(mesh(limb, COLORS.elfCoat), mesh(ball, COLORS.leather, 0, -0.3, 0, 0.09));
+      this.arms.push(arm);
+      root.add(arm);
+    }
+    face.head.position.y = 0.92;
+    face.mouth.visible = face.tongue.visible = false;
+    // Two sizes too big, and over one eye.
+    face.hat[0].position.set(0.05, 0.08, 0.02);
+    face.hat[0].rotation.set(0.12, 0, -0.3);
+    face.hat[0].scale.setScalar(1.2);
+    this.parcel.position.set(0, 0.5, 0.42);
+    root.add(face.head, this.parcel);
+    // He is part of the view, like the cannon, and casts no shadow on the snow.
+    root.traverse((o) => (o.castShadow = false));
+  }
+
+  /** Something giggled over there: -1 far left, 1 far right. */
+  point(side: number) {
+    this.pointing = 1.1;
+    this.side = Math.max(-1, Math.min(1, side));
+  }
+
+  cheer() {
+    this.cheering = 0.9;
+  }
+
+  update(dt: number) {
+    this.clock += dt;
+    const c = this.clock;
+    this.pointing = Math.max(0, this.pointing - dt);
+    this.cheering = Math.max(0, this.cheering - dt);
+    const busy = this.pointing > 0 || this.cheering > 0;
+    // Facing the trees is a turn of pi; his face shows a little more while he reads.
+    const goal = this.pointing > 0 ? Math.PI - this.side * 0.75 : this.cheering > 0 ? 0.4 : 0.75 + Math.sin(c * 0.5) * 0.12;
+    this.turn += (goal - this.turn) * Math.min(1, dt * 14);
+    this.root.rotation.y = this.turn;
+    this.root.position.y = SEAT + (this.cheering > 0 ? Math.abs(Math.sin(c * 13)) * 0.09 : 0);
+    this.parcel.visible = !busy;
+    // Turns the parcel round and round, in case the name is on the other side.
+    const flip = clamp((Math.sin(c * 0.9) - 0.55) * 4);
+    this.parcel.rotation.set(0.9 + Math.sin(c * 1.7) * 0.12, flip * Math.PI, 0);
+    this.arms.forEach((a, i) => {
+      const s = i ? 1 : -1;
+      if (this.cheering > 0) a.rotation.set(0, 0, s * (2.5 + Math.sin(c * 20) * 0.2));
+      else if (this.pointing > 0) a.rotation.set(i ? -1.55 : 0, 0, s * 0.25);
+      else a.rotation.set(-1.15, 0, -s * 0.35);
+    });
+    this.face.head.rotation.set(busy ? -0.05 : 0.3, 0, busy ? 0 : Math.sin(c * 1.1) * 0.12);
+    this.face.mouth.visible = this.cheering > 0;
+    this.face.smile.visible = !this.face.mouth.visible;
+    this.face.hat.forEach((h, i) => i && (h.rotation.z = -0.45 + Math.sin(c * 3 + i) * 0.05));
+  }
+}

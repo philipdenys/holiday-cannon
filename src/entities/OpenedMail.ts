@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Group } from 'three';
 import { CONFIG } from '../game/config';
-import { ahead, STOPS } from '../game/route';
+import { ahead, type Stop } from '../game/route';
 import { COLORS } from '../scene/palette';
 import { createGift } from './ElfView';
 import { box, mesh } from './parts';
@@ -60,9 +60,9 @@ function createOpenedMail(kind: number, labelGone: boolean) {
 }
 
 /** All opened mail of a wave, turned towards the stop it is seen from. */
-export function scatterOpenedMail(labelsGone: boolean) {
+export function scatterOpenedMail(stops: Stop[], labelsGone: boolean) {
   const g = new Group();
-  STOPS.forEach((stop, i) =>
+  stops.forEach((stop, i) =>
     CONFIG.openedMail.spots[i].forEach(([right, forward], k) => {
       const mail = createOpenedMail(i + k, labelsGone);
       const { x, z } = ahead(stop, right, forward);

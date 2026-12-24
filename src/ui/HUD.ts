@@ -106,8 +106,8 @@ export class Sheet {
   private el = $('sheet');
 
   /** Buttons run the actions in the order they appear. */
-  private show(html: string, actions: (() => void)[]) {
-    this.el.innerHTML = `<div class="card">${html}</div>`;
+  private show(html: string, actions: (() => void)[], focus = -1, wide = false) {
+    this.el.innerHTML = `<div class="card ${wide ? 'wide' : ''}">${html}</div>`;
     const shown = performance.now();
     const buttons = [...this.el.querySelectorAll('button')];
     buttons.forEach((b, i) =>
@@ -117,28 +117,32 @@ export class Sheet {
       }),
     );
     const main = buttons.filter((b) => !b.disabled && !b.classList.contains('plain'));
-    (main.at(-1) ?? buttons[0]).focus();
+    (buttons[focus] ?? main.at(-1) ?? buttons[0]).focus();
   }
 
   hide() {
     this.el.innerHTML = '';
   }
 
-  start(progress: Progress, play: (wave: number) => void) {
+  /** `pick` is the name of a wave to start on. */
+  start(progress: Progress, play: (wave: number) => void, pick: string | null = null) {
     const waves = CONFIG.waves.map((w, i) => {
       const open = progress.isOpen(i);
       const { stars } = progress.best[i];
       const right = open ? `<span class="got" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => (n <= stars ? STAR : STAR.replace('<svg', '<svg class="off"'))).join('')}</span>` : '<span>Locked</span>';
       return `<button ${open ? '' : 'disabled'}><span>${label(w)}</span>${right}</button>`;
     });
+    const regions = CONFIG.regions.map((r, i) => `<section><h2>${r.name}</h2>${waves.filter((_, w) => CONFIG.waves[w].region === i).join('')}</section>`);
     this.show(
       `<h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
       <p>Elves are raiding the mail route. Wait until one leans out from behind a tree, then send him a parcel.</p>
       <p>Get him before the postmark ring closes. Three escapes end the wave. Shoot stolen gifts out of their arms for a bonus, or shoot a snowy branch to bury whoever is below.</p>
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
-      <div class="waves">${waves.join('')}</div>`,
+      <div class="waves">${regions.join('')}</div>`,
       CONFIG.waves.map((_, i) => () => play(i)),
+      CONFIG.waves.findIndex((w) => w.name === pick),
+      true,
     );
   }
 

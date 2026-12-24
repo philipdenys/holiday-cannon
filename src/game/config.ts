@@ -2,10 +2,14 @@
 export type Wave = {
   name: string;
   title: string;
+  /** Index in `regions`. */
+  region: number;
   pace: number[];
   dash: number;
   crew: number[];
   stolen: number;
+  /** Share of the elves who are Skitters. */
+  skitters?: number;
   stars: number[];
   /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
   boss?: boolean;
@@ -16,32 +20,67 @@ export type Wave = {
   note?: string;
 };
 
+type Spot = [right: number, ahead: number];
+export type Region = {
+  name: string;
+  bend: 1 | -1;
+  stops: { x: number; z: number; yaw: number; time: number; trees: Spot[] }[];
+  /** Street lanterns and signposts, per stop. */
+  lanterns: Spot[][];
+  signs: Spot[][];
+};
+
+/** The Pincher, and the starting point for every other elf. */
+const ELF = {
+  scale: 1.25,
+  /** Extra reach around the elf that still counts as a hit. */
+  forgiveness: 0.12,
+  hidden: [0.6, 1.3],
+  peek: 0.35,
+  exposed: [0.7, 1.2],
+  retreat: 0.28,
+  dashSpeed: 7,
+  dashChance: 0.55,
+  /** Seconds he stops halfway across a gap. */
+  breather: 0,
+  /** How far he leans out from the middle of the tree. */
+  peekReach: 2.3,
+  /** Where he sits after a hit, clear of the tree. */
+  seatReach: 2.9,
+  delightTime: 5.5,
+  respawnDelay: 1.1,
+  /** Seconds an elf can be in view before his postmark ring stamps shut. Pauses while he hides. */
+  ringTime: 3.6,
+  escapeSpeed: 9,
+  /** No new elf appears this close to the end of a stop. */
+  lastCall: 2.6,
+};
+export type ElfTuning = typeof ELF;
+
 /** Every tuning value lives here. Distances are in world units, times in seconds. */
 export const CONFIG = {
   round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5, maxEscapes: 3 },
   cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, parcelSpeed: 52 },
-  elf: {
-    scale: 1.25,
-    /** Extra reach around the elf that still counts as a hit. */
-    forgiveness: 0.12,
-    hidden: [0.6, 1.3],
-    peek: 0.35,
-    exposed: [0.7, 1.2],
-    retreat: 0.28,
-    dashSpeed: 7,
-    dashChance: 0.55,
-    /** How far he leans out from the middle of the tree. */
-    peekReach: 2.3,
-    /** Where he sits after a hit, clear of the tree. */
-    seatReach: 2.9,
-    delightTime: 5.5,
-    respawnDelay: 1.1,
-    /** Seconds an elf can be in view before his postmark ring stamps shut. Pauses while he hides. */
-    ringTime: 3.6,
-    escapeSpeed: 9,
-    /** No new elf appears this close to the end of a stop. */
-    lastCall: 2.6,
-  },
+  elf: ELF,
+  /** What sets the other elf types apart from the Pincher above. */
+  kinds: {
+    pincher: {},
+    /** Half as tall. Short peeks, then two quick dashes with a breather between them: the moment to shoot. */
+    skitter: {
+      ringTime: 4.4,
+      scale: 0.7,
+      forgiveness: 0.3,
+      hidden: [0.5, 1],
+      peek: 0.25,
+      exposed: [0.35, 0.6],
+      dashSpeed: 9.5,
+      dashChance: 0.8,
+      breather: 1.2,
+      // Low to the ground, he has to come out further to be seen past the branches.
+      peekReach: 2.8,
+      seatReach: 3.2,
+    },
+  } as Record<ElfKind, Partial<ElfTuning>>,
   /** Animals that cross the stops. Hitting one wastes the parcel and breaks the combo. */
   critter: {
     /** Seconds into the round before the first one. */
@@ -126,12 +165,34 @@ export const CONFIG = {
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */
   hideDepth: 2.5,
-  /** The sledge waits at each stop for `time`, then glides on. Trees are [right, ahead] of the sledge. */
-  stops: [
-    { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.6, 15], [-0.4, 17], [6.2, 14.5]] },
-    { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-5.4, 11.5], [0.7, 16], [5.8, 11]] },
-    { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-6.4, 14], [0, 15.5], [6.2, 14]] },
-  ],
+  /** The sledge waits at each stop for `time`, then glides on, bending right (1) or left (-1).
+   *  Trees are [right, ahead] of the sledge and listed from left to right. */
+  regions: [
+    {
+      name: 'The Clearing',
+      bend: 1,
+      stops: [
+        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.6, 15], [-0.4, 17], [6.2, 14.5]] },
+        { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-5.4, 11.5], [0.7, 16], [5.8, 11]] },
+        { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-6.4, 14], [0, 15.5], [6.2, 14]] },
+      ],
+      lanterns: [[], [], []],
+      signs: [[], [], []],
+    },
+    {
+      // Bends the other way, with trees at more different distances than in the Clearing.
+      name: 'Lantern Row',
+      bend: -1,
+      stops: [
+        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.2, 13.5], [0.2, 17.5], [6.4, 15.5]] },
+        { x: -15, z: 1, yaw: 1.15, time: 16, trees: [[-5.6, 11.5], [-0.4, 16.5], [5.6, 12]] },
+        { x: -25.7, z: 12.65, yaw: 2.3, time: 16, trees: [[-6.4, 16.5], [-0.2, 13.5], [6.2, 15.5]] },
+      ],
+      // Behind the gaps, so an elf in the open stands against the light.
+      lanterns: [[[-3.4, 21.5], [3.9, 22.5], [-7.6, 9]], [[-3.8, 20], [3.6, 20.5], [7.8, 8.5]], [[-3.9, 21], [3.5, 21.5], [-7.4, 8.5]]],
+      signs: [[[-4.6, 9.5]], [[4.9, 7.6]], [[-4.5, 9.2]]],
+    },
+  ] as Region[],
   glide: { time: 4 },
   /** The sledge pulls away at the end of a wave. */
   exit: { time: 4, right: 2.6, forward: 7, turn: -0.12 },
@@ -141,11 +202,13 @@ export const CONFIG = {
    *  `pace` speeds up peeks, openings and rings: 1.1 means 10% quicker. `dash` does the same for running.
    *  `crew` is how many elves are about at once. `stars` are the deliveries needed for two and three stars. */
   waves: [
-    { name: '1.1', title: 'One Pincher', pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
-    { name: '1.2', title: 'Two at once', pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
-    { name: '1.3', title: 'Faster dashes', pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
-    { name: 'Boss', title: 'The Tall Order', pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, note: 'The road to Lantern Row is open.' },
+    { name: '1.1', title: 'One Pincher', region: 0, pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
+    { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
+    { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
+    { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, note: 'The road to Lantern Row is open.' },
+    { name: '2.1', title: 'Skitters', region: 1, pace: [0.75, 0.8, 0.85], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
   ] as Wave[],
 };
 
+export type ElfKind = 'pincher' | 'skitter';
 export type Random = () => number;

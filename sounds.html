@@ -26,6 +26,8 @@
       let left = 5, streak = 0;
       const all = [
         ['giggle', 'An elf is about to lean out', () => sound.giggle(pan())],
+        ['jingle', 'A Skitter is about to show himself', () => sound.jingle(pan())],
+        ['chatter', 'Button, seven words', () => sound.chatter(7)],
         ['fire', 'Click five times: her hiccup rises', () => sound.fire((left = left ? left - 1 : 4))],
         ['reload', 'Breath in, five parcels, clunk', () => sound.reload()],
         ['dry', 'Clicking while empty', () => sound.dry()],

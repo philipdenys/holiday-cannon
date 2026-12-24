@@ -4,6 +4,8 @@ import { browserStore } from './Progress';
 type Entry = {
   /** Said in turn, one per cue. */
   lines: string[];
+  /** Odile, unless it says otherwise. */
+  who?: 'Button';
   /** Explains something: said once per round, and not again once the player knows it. */
   tip?: boolean;
   /** Worth interrupting someone for. */
@@ -12,11 +14,15 @@ type Entry = {
   every?: number;
 };
 
-/** Everything Odile says in Region 1. No line is longer than eight words. */
+/** Everything said on the way by Odile, and by Button once he rides along. No line is longer than eight words. */
 export const LINES = {
   'wave 1.1': { lines: ['She holds five. Be polite to her.'], tip: true },
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
   'wave 1.3': { lines: ['They’ve found their running legs.'], tip: true },
+  'wave 2.1': { lines: ['Small ones. Shoot when they stop to breathe.'], tip: true },
+  joins: { lines: ['I’m your spotter now. I brought a scarf.'], who: 'Button' },
+  'blank label': { lines: ['This one’s blank too. I checked twice.'], who: 'Button' },
+  five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },
   pines: { lines: ['Nothing gets delivered through a pine, Stamps.'], tip: true },
   reloadKey: { lines: ['Press R while they’re hiding, Stamps.'], tip: true },
   stolen: { lines: ['That’s our mail! Shoot the gift he’s holding.'], tip: true },
@@ -34,6 +40,8 @@ export const LINES = {
   labels: { lines: ['So that’s where the labels went.'], urgent: true },
 } satisfies Record<string, Entry>;
 export type Cue = keyof typeof LINES;
+
+export const speaker = (id: Cue) => (LINES[id] as Entry).who ?? 'Odile';
 
 const KEY = 'holiday-cannon-radio';
 

@@ -1,7 +1,7 @@
 import {
   ConeGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
-import { CONFIG } from '../game/config';
+import type { ElfKind } from '../game/config';
 import type { ElfBrain } from '../game/ElfBrain';
 import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
@@ -21,6 +21,8 @@ const hatParts = [
   new ConeGeometry(0.11, 0.32, 9).translate(0, 0.1, 0),
 ];
 const hatHeights = [0.2, 0.18, 0.18];
+const beanie = new SphereGeometry(0.37, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+const brim = new CylinderGeometry(0.385, 0.37, 0.12, 9);
 
 export function createGift(kind: number) {
   const g = new Group();
@@ -55,8 +57,8 @@ export function createStolenParcel(kind: number) {
   return g;
 }
 
-/** An elf's head with its red hat. The boss wears the same one. */
-export function createHead() {
+/** An elf's head: a Pincher's long red hat, which the boss wears too, or a Skitter's blue bobble hat. */
+export function createHead(kind: ElfKind = 'pincher') {
   const head = new Group();
   const hat: Group[] = [];
   const eyes: Mesh[] = [];
@@ -74,6 +76,18 @@ export function createHead() {
   }
   head.add(grin, mouth, tongue);
 
+  if (kind === 'skitter') {
+    const cap = new Group();
+    cap.position.y = 0.1;
+    cap.add(mesh(beanie, COLORS.blue), mesh(brim, COLORS.blue, 0, 0.03, 0));
+    const bobble = new Group();
+    bobble.position.y = 0.36;
+    bobble.add(mesh(ball, COLORS.blue, 0, 0.13, 0, 0.17));
+    cap.add(bobble);
+    head.add(cap);
+    hat.push(cap, bobble);
+    return { head, hat, eyes, smile: grin, mouth, tongue };
+  }
   let parent: Group = head;
   hatParts.forEach((g, i) => {
     const segment = new Group();
@@ -94,15 +108,12 @@ export class ElfView {
   private stolen: Group | null = null;
   private outlineStolen: (on: boolean) => void = () => {};
   private body = new Group();
-  private face = createHead();
-  private head = this.face.head;
-  private hat = this.face.hat;
+  private face: ReturnType<typeof createHead>;
+  private head: Group;
+  private hat: Group[];
   private arms: Group[] = [];
   private legs: Group[] = [];
-  private eyes = this.face.eyes;
-  private smile = this.face.smile;
-  private mouth = this.face.mouth;
-  private tongue = this.face.tongue;
+  private eyes: Mesh[];
   private parcel = new Group();
   private flaps: Group[] = [];
   private gift: Group;
@@ -117,6 +128,10 @@ export class ElfView {
 
   constructor(private brain: ElfBrain, giftKind: number) {
     this.last = { x: brain.x, z: brain.z };
+    this.face = createHead(brain.kind);
+    this.head = this.face.head;
+    this.hat = this.face.hat;
+    this.eyes = this.face.eyes;
     const { body, head } = this;
 
     // Two heads tall: 0.6 of body, 0.6 of head. The hat goes on top.
@@ -166,7 +181,7 @@ export class ElfView {
       this.outlineStolen = addOutline(this.stolen);
       this.root.add(this.stolen);
     }
-    this.root.scale.setScalar(CONFIG.elf.scale);
+    this.root.scale.setScalar(brain.tuning.scale);
   }
 
   update(dt: number, eye: { x: number; z: number }) {
@@ -213,6 +228,13 @@ export class ElfView {
         }
         break;
       }
+      case 'resting':
+        // Hands on his knees, puffing.
+        armForward = [0.7, 0.7];
+        headNod = 0.12;
+        open = 0.7 + Math.sin(c * 16) * 0.3;
+        squash = 1 + Math.sin(c * 16) * 0.05;
+        break;
       case 'snowed':
         // Shivers, and wriggles harder just before he gets loose.
         wide = 1.3;
@@ -308,7 +330,7 @@ export class ElfView {
       this.stolen.visible = brain.carrying && !['escaping', 'delivered', 'leaving'].includes(brain.state);
       this.outlineStolen(brain.hittable);
       const p = brain.parcelPosition;
-      const s = CONFIG.elf.scale;
+      const s = brain.tuning.scale;
       this.stolen.position.set((p.x - brain.x) / s, p.y / s + lift, (p.z - brain.z) / s);
       this.stolen.rotation.y = facePlayer + 0.35;
       if (brain.carrying && brain.hittable) {
@@ -342,9 +364,9 @@ export class ElfView {
     legs.forEach((l, i) => l.rotation.set(-legForward[i], (i ? 1 : -1) * legSpread, 0, 'YXZ'));
     const blink = c % 3.1 < 0.1 && wide === 1 ? 0.15 : 1;
     eyes.forEach((e) => e.scale.set(0.045 * wide, 0.06 * wide * blink, 0.03));
-    this.smile.visible = open === 0;
-    this.mouth.visible = open > 0;
-    this.mouth.scale.set(0.1 * Math.max(open, 0.6), 0.115 * open, 0.07);
-    this.tongue.visible = tongue;
+    this.face.smile.visible = open === 0;
+    this.face.mouth.visible = open > 0;
+    this.face.mouth.scale.set(0.1 * Math.max(open, 0.6), 0.115 * open, 0.07);
+    this.face.tongue.visible = tongue;
   }
 }
