@@ -4,7 +4,7 @@ import { COLORS } from '../scene/palette';
 import { createParcel } from './Cannon';
 
 type Bit = { p: Vector3; v: Vector3; r: Euler; spin: Vector3; life: number; max: number; size: number; drag: number; fall: number };
-type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; arc: number; land: () => void };
+type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; arc: number; land: () => void; drift: boolean };
 
 /** A fixed-size pool of small tumbling pieces. */
 class Pool {
@@ -40,13 +40,14 @@ class Pool {
     this.mesh.instanceColor!.needsUpdate = true;
   }
 
-  update(dt: number) {
+  update(dt: number, wind: number) {
     this.bits.forEach((b, i) => {
       if (b.life <= 0) return;
       b.life -= dt;
       b.v.multiplyScalar(Math.exp(-b.drag * dt));
       b.v.y -= b.fall * dt;
       b.p.addScaledVector(b.v, dt);
+      b.p.x += wind * dt;
       if (b.p.y < 0.03) {
         b.p.y = 0.03;
         b.v.set(0, 0, 0);
@@ -67,24 +68,26 @@ export class Effects {
   private puffs = new Pool(new IcosahedronGeometry(1, 0), 120);
   private flights: Flight[] = [];
   private spare: Group[] = [];
+  /** Units per second at which the scenery goes by, when the road moves and the sledge does not. */
+  wind = 0;
 
   constructor(private scene: Scene) {
     scene.add(this.paper.mesh, this.puffs.mesh);
   }
 
-  /** Sends a parcel through the air. `land` runs when it arrives, never before. */
-  launch(from: Vector3, to: Vector3, land: () => void) {
+  /** Sends a parcel through the air. `land` runs when it arrives, never before. With `drift` it is aimed at passing scenery. */
+  launch(from: Vector3, to: Vector3, land: () => void, drift = false) {
     const group = this.spare.pop() ?? createParcel(1.7);
     this.fly(group, from, to, from.distanceTo(to) / CONFIG.cannon.parcelSpeed, 0.35, () => {
       this.spare.push(group);
       land();
-    });
+    }, drift);
     for (let i = 0; i < 6; i++) this.puffs.emit(from, 1.4, 0.4, COLORS.snow, 0.05, 0.5, 4, -0.5);
   }
 
-  fly(group: Group, from: Vector3, to: Vector3, time: number, arc: number, land: () => void) {
+  fly(group: Group, from: Vector3, to: Vector3, time: number, arc: number, land: () => void, drift = false) {
     this.scene.add(group);
-    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time, arc, land });
+    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time, arc, land, drift });
   }
 
   confetti(at: Vector3) {
@@ -113,6 +116,7 @@ export class Effects {
     const landed: Flight[] = [];
     this.flights = this.flights.filter((f) => {
       f.t += dt;
+      if (f.drift) f.to.x += this.wind * dt;
       const k = Math.min(1, f.t / f.time);
       f.group.position.lerpVectors(f.from, f.to, k);
       f.group.position.y += Math.sin(k * Math.PI) * f.arc;
@@ -125,7 +129,7 @@ export class Effects {
       this.scene.remove(f.group);
       f.land();
     }
-    this.paper.update(dt);
-    this.puffs.update(dt);
+    this.paper.update(dt, this.wind);
+    this.puffs.update(dt, this.wind);
   }
 }

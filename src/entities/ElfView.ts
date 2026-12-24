@@ -27,6 +27,8 @@ const brim = new CylinderGeometry(0.385, 0.37, 0.12, 9);
 /** A Wick's hat: a broad flat brim under a short, blunt crown. */
 const wideBrim = new CylinderGeometry(0.6, 0.66, 0.06, 10);
 const crown = [new CylinderGeometry(0.24, 0.34, 0.24, 9).translate(0, 0.12, 0), new CylinderGeometry(0.1, 0.24, 0.2, 9).translate(0, 0.1, 0)];
+/** Half a disc, flat side down. */
+const bicorne = new CylinderGeometry(0.62, 0.62, 0.2, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(-Math.PI / 2);
 const rod = new CylinderGeometry(0.028, 0.034, 1, 6).translate(0, 0.5, 0);
 const halo = new CircleGeometry(1, 14);
 const haze = new MeshBasicMaterial({ color: COLORS.lantern, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false, fog: false });
@@ -65,7 +67,7 @@ export function createStolenParcel(kind: number) {
 }
 
 /** An elf's head: a Pincher's long red hat, which the boss wears too, a Skitter's blue bobble hat or a Wick's wide lilac one. */
-export function createHead(kind: ElfKind = 'pincher') {
+export function createHead(kind: ElfKind | 'captain' = 'pincher') {
   const head = new Group();
   const hat: Group[] = [];
   const eyes: Mesh[] = [];
@@ -93,6 +95,19 @@ export function createHead(kind: ElfKind = 'pincher') {
     cap.add(bobble);
     head.add(cap);
     hat.push(cap, bobble);
+    return { head, hat, eyes, smile: grin, mouth, tongue };
+  }
+  if (kind === 'captain') {
+    // A ship captain's hat, worn sideways like an admiral, and a permanent frown.
+    const base = new Group();
+    base.position.y = 0.2;
+    base.add(mesh(bicorne, COLORS.cream, 0, 0, 0, 1.06, 1.08, 0.7), mesh(bicorne, COLORS.navy, 0, 0, 0.03), mesh(ball, COLORS.brass, 0, 0.24, 0.15, 0.09, 0.09, 0.04));
+    head.add(base);
+    for (const s of [-1, 1]) {
+      const brow = mesh(box, COLORS.cream, s * 0.13, 0.14, 0.29, 0.16, 0.045, 0.05);
+      brow.rotation.z = s * 0.35;
+      head.add(brow);
+    }
     return { head, hat, eyes, smile: grin, mouth, tongue };
   }
   if (kind === 'wick') {

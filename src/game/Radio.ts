@@ -28,6 +28,9 @@ export const LINES = {
   'wave 2.3': { lines: ['Long runs now. They stop halfway.'], tip: true },
   /** Tove has just asked about the stamp. She changes the subject, then says nothing for a good while. */
   stamp: { lines: ['Old ink. Watch the road.'], urgent: true, silence: 20 },
+  crew: { lines: ['Watch the order they pop up.'], tip: true },
+  captain: { lines: ['Catch her between the trees.'], tip: true },
+  'one foot': { lines: ['Stamps, that drift is one foot deep.'], urgent: true },
   joins: { lines: ['I’m your spotter now. I brought a scarf.'], who: 'Button' },
   'blank label': { lines: ['This one’s blank too. I checked twice.'], who: 'Button' },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },

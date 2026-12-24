@@ -15,6 +15,10 @@ export type Wave = {
   stars: number[];
   /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
   boss?: boolean;
+  /** This boss is fought on the move. */
+  chase?: boolean;
+  /** Title of the ledger page when the boss wins. */
+  lost?: string;
   duration?: number;
   /** Opened stolen gifts lie along the route. From 1.3 it shows that their labels are gone. */
   openedMail?: 'intact' | 'labels gone';
@@ -157,6 +161,45 @@ export const CONFIG = {
       { height: 0.9, speed: 6.5, exposed: [0.6, 0.9], pause: 1 },
     ],
   },
+  /** The Label Run. Both sledges race to the right; `x` runs along the road and `z` away from the player. */
+  run: {
+    speed: 7.5,
+    /** Where the captain's sledge runs, and the trees in between. */
+    z: -15.5,
+    treeLine: -11.2,
+    length: 9.4,
+    /** Crew places along the cargo, and the captain's at the back. */
+    slots: [-2.1, -0.4, 1.3, 3],
+    stern: -3.95,
+    headHeight: 2.35,
+    headRadius: 0.52,
+    /** How far a head sinks when its owner ducks. */
+    crouch: 1.9,
+    enterFrom: -24,
+    enter: 3,
+    hail: 3.1,
+    brace: 1,
+    breaking: 2,
+    popTime: 0.24,
+    /** A hit crew member shows off his parcel this long before he ducks. */
+    delight: 0.9,
+    /** Seconds the captain stays down after a hit. */
+    guard: 2.2,
+    stopTime: 1.6,
+    farewell: 6.4,
+    /** The two who come up in phase 1, always in this order. */
+    firstOrder: [0, 3, 0, 3],
+    /** Trees join and leave this far to the side; beyond `outOfSight` nobody sees them. */
+    edge: 26,
+    outOfSight: 11.5,
+    spacing: 2.6,
+    /** `up`: seconds in view. `every`: from one crew member to the next. `row`: trees in a row, `gap`: from one row to the next. */
+    phases: [
+      { hits: 4, up: 1.35, every: 1.3, row: 1, gap: 15 },
+      { hits: 4, up: 1.15, every: 1, row: 2, gap: 14 },
+      { hits: 3, up: 0, every: 0, row: 3, gap: 11 },
+    ],
+  },
   /** Snow on a branch that a parcel can bring down. */
   snowLoad: {
     /** Where it hangs: this far beside the trunk, this high. */
@@ -242,10 +285,11 @@ export const CONFIG = {
     { name: '1.1', title: 'One Pincher', region: 0, pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
     { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
     { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
-    { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, note: 'The road to Lantern Row is open.' },
+    { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, lost: 'The inspector sent you home', note: 'The road to Lantern Row is open.' },
     { name: '2.1', title: 'Skitters', region: 1, pace: [0.75, 0.8, 0.85], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
     { name: '2.2', title: 'Wicks', region: 1, pace: [0.9, 0.95, 1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
     { name: '2.3', title: 'The long way round', region: 1, pace: [0.9, 0.95, 1], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
+    { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
   ] as Wave[],
 };
 

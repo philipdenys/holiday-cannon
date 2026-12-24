@@ -3,14 +3,16 @@ import { Cannon } from '../entities/Cannon';
 import { Effects } from '../entities/Effects';
 import { Button } from '../entities/Button';
 import { BossView } from '../entities/BossView';
+import { RunView } from '../entities/RunView';
 import { CritterView } from '../entities/CritterView';
 import { createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
 import { createLump, SnowLoadView } from '../entities/SnowLoadView';
 import { Environment } from '../scene/Environment';
+import { Road } from '../scene/Road';
 import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
-import { inSight, resolveBossShot, resolveShot } from '../systems/shooting';
+import { inSight, resolveBossShot, resolveRunShot, resolveShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
@@ -18,12 +20,13 @@ import { BossBrain, type BossState } from './BossBrain';
 import { CONFIG, type ElfKind } from './config';
 import { Progress } from './Progress';
 import { CritterBrain, type CritterKind } from './CritterBrain';
+import { RunBrain, type RunState, type Weak } from './RunBrain';
 import { SnowLoad } from './SnowLoad';
 import type { StreetLight } from './StreetLight';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { Round } from './Round';
-import { ROUTES, type Pose, type Run } from './route';
+import { ROUTES, type Pose, type Run, type Stop } from './route';
 
 type Elf = { brain: ElfBrain; view: ElfView; kind: number; last: ElfState; warned?: boolean };
 const ASPECT = 16 / 9;
@@ -36,6 +39,8 @@ export class Game {
   /** The animal crossing right now, if any. */
   critter: { brain: CritterBrain; view: CritterView } | null = null;
   boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
+  /** The Label Run, fought on a moving road. */
+  chase: { brain: RunBrain; view: RunView; last: RunState } | null = null;
   /** Branches with snow that a parcel can bring down. */
   loads: { load: SnowLoad; view: SnowLoadView }[] = [];
   /** Opened gifts in the snow, the story clue of some waves. */
@@ -43,15 +48,16 @@ export class Game {
   readonly camera = new PerspectiveCamera(FOV, ASPECT, 0.1, 90);
   private scene = new Scene();
   private environments = ROUTES.map((route, i) => new Environment(this.scene, route, i));
-  private environment = this.environments[0];
+  private road = new Road(this.scene);
+  private environment: Environment | Road = this.environments[0];
   private route = ROUTES[0];
   private button = new Button();
   private effects = new Effects(this.scene);
   private cannon = new Cannon();
   private hud = new HUD();
   private sheet = new Sheet();
-  /** `?wave=2.1` or `?boss` in the address picks that wave and opens everything for the visit, without saving. */
-  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null);
+  /** `?wave=2.1`, `?boss` or `?boss=2` in the address picks that wave and opens everything for the visit, without saving. */
+  private jump = new URLSearchParams(location.search).get('wave') ?? ({ '2': 'Boss 2' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   private preview = this.jump !== null;
   private progress = new Progress(undefined, this.preview);
   private radio = this.preview ? new Radio(null) : new Radio();
@@ -120,13 +126,19 @@ export class Game {
       this.renderer.render(this.scene, this.camera);
     }
     for (const view of views) this.scene.remove(view.root);
+    this.addChase();
+    this.updateChase(0);
+    this.environment.update(0, 0, this.pose);
+    this.aim();
+    this.renderer.render(this.scene, this.camera);
+    this.clearField();
   }
 
   /** Moves the game to a region. */
-  private enter(region: number) {
+  private enter(region: number, chase = false) {
     this.route = ROUTES[region];
-    this.environment = this.environments[region];
-    this.environment.show(this.environments);
+    this.environment = chase ? this.road : this.environments[region];
+    this.environment.show([...this.environments, this.road]);
     this.button.root.visible = region > 0;
     this.pose = this.route.poseAt(0);
     this.environment.update(0, this.time, this.pose);
@@ -144,6 +156,9 @@ export class Game {
     this.elves.length = 0;
     if (this.boss) this.scene.remove(this.boss.view.root);
     this.boss = null;
+    if (this.chase) this.scene.remove(this.chase.view.root);
+    this.chase = this.road.run = null;
+    this.effects.wind = 0;
     this.removeCritter();
     this.effects.clear();
     this.loadBranches();
@@ -155,7 +170,7 @@ export class Game {
 
   start(wave = this.waveIndex) {
     this.sound.unlock();
-    this.enter(CONFIG.waves[wave].region);
+    this.enter(CONFIG.waves[wave].region, CONFIG.waves[wave].chase);
     this.clearField();
     this.waveIndex = wave;
     this.round.start(CONFIG.waves[wave]);
@@ -173,16 +188,18 @@ export class Game {
     this.button.reset();
     this.radio.startRound();
     this.say(this.round.wave.title);
-    if (this.round.wave.boss) this.addBoss();
+    if (this.round.wave.chase) this.addChase();
+    else if (this.round.wave.boss) this.addBoss();
   }
 
   update(dt: number) {
     this.time += dt;
     if (this.round.state !== 'paused') {
       this.round.update(dt);
-      if (!this.boss) this.travel();
+      if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
       if (this.boss) this.updateBoss(dt);
+      else if (this.chase) this.updateChase(dt);
       else {
         if (this.round.state === 'playing') this.updateSpawning(dt);
         this.updateCritter(dt);
@@ -203,7 +220,7 @@ export class Game {
     this.environment.update(dt, this.time, this.pose);
     this.aim();
     this.updateRing();
-    this.hud.update(dt, this.round, this.input.aim, this.boss?.brain.hitsLeft);
+    this.hud.update(dt, this.round, this.input.aim, this.bossHits());
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -211,7 +228,7 @@ export class Game {
   private finished = false;
   private finish(dt: number) {
     this.endDelay += dt;
-    if (this.endDelay < (this.round.won ? CONFIG.boss.farewell : 0.7)) return;
+    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.round.won ? CONFIG.boss.farewell : 0.7)) return;
     this.finished = true;
     this.hud.hush();
     const { round, waveIndex: wave } = this;
@@ -233,7 +250,7 @@ export class Game {
   /** Someone on Tove's side speaks, if this is a good moment. */
   private radioCue(cue: Cue) {
     // Whatever happens, the wave's introduction goes first.
-    if (!this.boss && this.round.elapsed < CONFIG.radio.intro[0]) return;
+    if (!this.round.wave.boss && this.round.elapsed < CONFIG.radio.intro[0]) return;
     const line = this.radio.cue(cue);
     if (!line) return;
     const words = line.split(' ').length;
@@ -248,7 +265,9 @@ export class Game {
     const { round, boss } = this;
     if (boss?.brain.state === 'defeated' && boss.brain.t > 2.9) this.radioCue('labels');
     if (round.state !== 'playing') return;
-    if (boss) {
+    if (this.chase?.brain.state === 'salvo') this.radioCue('crew');
+    if (this.chase?.brain.state === 'steering') this.radioCue('captain');
+    if (round.wave.boss) {
       if (round.timeLeft < CONFIG.radio.hurry) this.radioCue('hurry');
       return;
     }
@@ -363,7 +382,7 @@ export class Game {
     const { x, y } = this.input.aim;
     // The view follows the aim a little; it never turns freely.
     const { pose } = this;
-    const bump = pose.gliding ? Math.sin(pose.progress * Math.PI) : 0;
+    const bump = pose.gliding ? Math.sin(pose.progress * Math.PI) : this.chase ? (0.5 * this.chase.brain.speed) / CONFIG.run.speed : 0;
     this.camera.position.set(pose.x, CONFIG.eyeHeight + Math.sin(this.time * 17) * 0.02 * bump, pose.z);
     this.camera.rotation.set(-0.075 + y * 0.012, pose.yaw - x * 0.02, -0.05 * bump, 'YXZ');
     this.camera.updateMatrixWorld();
@@ -384,7 +403,9 @@ export class Game {
     this.aim();
     const { trees } = this.environment;
     const loads = this.loads.map((l) => l.load);
-    const shot = this.boss
+    const shot = this.chase
+      ? resolveRunShot(this.caster.ray, trees, this.chase.brain)
+      : this.boss
       ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
       : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights);
     this.cannon.fire();
@@ -395,13 +416,23 @@ export class Game {
       this.radioCue('empty');
     }
     if (shot.surface === 'elf') shot.elf!.startle();
-    if (shot.surface === 'boss') this.boss!.brain.startle();
+    if (shot.surface === 'dodged') this.chase!.brain.duck();
+    if (shot.sailor !== undefined) this.chase!.brain.startle(shot.sailor);
+    else if (shot.surface === 'boss') this.boss!.brain.startle();
     shot.critter?.startle();
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
       if (shot.load) return this.hitBranch(shot.load, shot.point);
       if (shot.light) return this.hitLantern(shot.light, shot.point);
+      if (shot.sailor !== undefined) return this.hitSailor(shot.sailor, shot.point);
+      if (shot.surface === 'dodged') {
+        this.round.miss();
+        this.sound.miss();
+        this.hud.popup('Ducked', at.x, at.y + 0.08, 'miss');
+        return;
+      }
+      if (shot.surface === 'hull') return this.hitHull(shot.point);
       if (shot.surface === 'boss') return this.hitBoss(shot.point);
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
@@ -428,7 +459,7 @@ export class Game {
         if (++this.blocked >= 2) this.radioCue('pines');
       }
       this.hud.popup(shot.surface === 'tree' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
-    });
+    }, shot.surface === 'tree' || shot.surface === 'snow');
   }
 
   /** The gift sails back to the sledge while the elf dives for cover. */
@@ -471,6 +502,7 @@ export class Game {
 
   private loadBranches() {
     for (const { view } of this.loads) this.scene.remove(view.root);
+    if (this.environment === this.road) return void (this.loads = []);
     this.loads = SnowLoad.scatter(this.route.stops, Math.random).map((load) => ({ load, view: new SnowLoadView(load, this.environment.look) }));
     for (const { view } of this.loads) this.scene.add(view.root);
   }
@@ -527,7 +559,7 @@ export class Game {
   }
 
   private layClues() {
-    this.environment.oldNames = !!this.round.wave.oldNames;
+    if (this.environment instanceof Environment) this.environment.oldNames = !!this.round.wave.oldNames;
     if (this.openedMail) this.scene.remove(this.openedMail);
     const { openedMail } = this.round.wave;
     this.openedMail = openedMail ? scatterOpenedMail(this.route.stops, openedMail === 'labels gone') : null;
@@ -561,6 +593,94 @@ export class Game {
       boss.last = state;
     }
     boss.view.update(dt, this.pose);
+  }
+
+  private bossHits() {
+    if (this.boss) return { left: this.boss.brain.hitsLeft, groups: CONFIG.boss.phases.map(() => CONFIG.boss.hits) };
+    if (this.chase) return { left: this.chase.brain.hitsLeft, groups: CONFIG.run.phases.map((p) => p.hits) };
+    return undefined;
+  }
+
+  private addChase() {
+    this.enter(1, true);
+    // Tove keeps pace: she stands still here, and the road goes by.
+    this.pose = { ...this.pose, x: 0, z: 0, yaw: 0 };
+    const brain = new RunBrain(Math.random);
+    const view = new RunView(brain);
+    view.onBurst = (at) => {
+      this.effects.snow(at, 70);
+      this.sound.flump(-0.4);
+    };
+    view.onSpray = (at) => this.effects.snow(at, 2);
+    view.onSpill = (at) => {
+      this.effects.labels(at);
+      this.effects.labels(at);
+      this.sound.deflate();
+      this.radioCue('one foot');
+    };
+    this.scene.add(view.root);
+    this.road.run = brain;
+    this.chase = { brain, view, last: brain.state };
+  }
+
+  private updateChase(dt: number) {
+    const { brain, view } = this.chase!;
+    const before = brain.crew.map((s) => s.state);
+    brain.update(dt);
+    this.effects.wind = -brain.speed;
+    // Whoever went overboard stays behind.
+    for (const e of this.elves) {
+      e.brain.drift(-brain.speed * dt);
+      if (e.brain.x < -CONFIG.run.edge) e.brain.state = 'gone';
+    }
+    brain.crew.forEach((s, i) => {
+      if (s.state !== 'up' || before[i] === 'up') return;
+      const pan = this.panOf({ x: brain.x + s.x, z: CONFIG.run.z });
+      this.sound.giggle(pan);
+      this.button.point(pan);
+    });
+    const { state } = brain;
+    if (state !== this.chase!.last) {
+      if (state === 'hailing') this.say('Courier to starboard! Man the cargo!', 'Brindle');
+      if (state === 'bracing') {
+        this.sound.brace(this.panOf({ x: brain.x + CONFIG.run.stern, z: CONFIG.run.z }));
+        if (!this.radio.busy) this.say('Brace!', 'Brindle');
+      }
+      if (state === 'breaking') this.say(brain.phase === 1 ? 'All hands! Mix it up!' : 'Fine. I’ll sail her myself.', 'Brindle');
+      this.chase!.last = state;
+    }
+    view.update(dt);
+  }
+
+  private hitSailor(who: Weak['who'], point: Vector3) {
+    const { brain } = this.chase!;
+    const at = this.onScreen(point.clone());
+    const result = brain.hit(who);
+    this.effects.confetti(point);
+    this.sound.hit(this.round.streak + 1);
+    this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
+    if (result === 'overboard') {
+      // He lands in the snow on this side of the sledge and is left behind with his parcel.
+      const z = CONFIG.run.z;
+      const beside: Stop = { x: 0, z: 0, yaw: 0, trees: [{ x: point.x, z }], frames: [{ ax: point.x, az: z - 3.2, rx: 1, rz: 0 }] };
+      const elf = new ElfBrain(Math.random, beside, { kind: (['pincher', 'skitter', 'wick', 'pincher'] as const)[who as number] });
+      elf.tumble(point.x, z, point.y - 1);
+      this.addElf(elf);
+      this.sound.yelp(at.x);
+    }
+    if (result !== 'beaten') return;
+    this.round.win();
+    this.say('I go down with my ship.', 'Brindle');
+  }
+
+  /** Cargo and planks keep the parcel. */
+  private hitHull(point: Vector3) {
+    const at = this.onScreen(point.clone());
+    this.round.miss();
+    this.chase?.view.bump();
+    this.effects.snow(point, 6);
+    this.sound.miss(true);
+    this.hud.popup('Cargo', at.x, at.y + 0.08, 'miss');
   }
 
   private panOf({ x, z }: { x: number; z: number }) {

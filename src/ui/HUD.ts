@@ -13,7 +13,7 @@ export class HUD {
   private lineTimer = 0;
   private combo = 1;
   private escapes = -1;
-  private buttons = -1;
+  private buttons = '';
 
   constructor() {
     for (let i = 0; i < CONFIG.cannon.magazine; i++) {
@@ -23,7 +23,7 @@ export class HUD {
     }
   }
 
-  update(dt: number, round: Round, aim: { x: number; y: number }, bossLeft?: number) {
+  update(dt: number, round: Round, aim: { x: number; y: number }, boss?: { left: number; groups: number[] }) {
     const playing = round.state === 'playing';
     if (round.state !== 'paused') {
       this.lineTimer -= dt;
@@ -34,7 +34,7 @@ export class HUD {
     if (!playing) return;
     $('score').textContent = String(round.score);
     $('wave').textContent = round.wave.boss ? round.wave.title : `Wave ${round.wave.name}`;
-    this.showButtons(bossLeft);
+    this.showButtons(boss);
     $('escapes').hidden = !!round.wave.boss;
     $('time').textContent = clock(round.timeLeft);
     const combo = round.multiplier;
@@ -54,15 +54,16 @@ export class HUD {
     $('crosshair').style.transform = `translate(${((aim.x + 1) / 2) * innerWidth}px, ${((1 - aim.y) / 2) * innerHeight}px)`;
   }
 
-  /** The boss's coat buttons, three per elf. Each hit takes one off. */
-  private showButtons(left?: number) {
-    $('buttons').hidden = left === undefined;
-    if (left === undefined || left === this.buttons) return;
-    this.buttons = left;
-    const { hits, phases } = CONFIG.boss;
-    const total = hits * phases.length;
+  /** Brass buttons, one per hit the boss can still take, grouped by phase. */
+  private showButtons(boss?: { left: number; groups: number[] }) {
+    $('buttons').hidden = !boss;
+    if (!boss || `${boss.left}/${boss.groups}` === this.buttons) return;
+    const { left, groups } = boss;
+    this.buttons = `${left}/${groups}`;
+    const total = groups.reduce((sum, n) => sum + n, 0);
+    let next = 0;
     const button = (i: number) => `<i class="${i < total - left ? 'off' : ''}"></i>`;
-    $('buttons').innerHTML = phases.map((_, p) => `<span>${Array.from({ length: hits }, (_, i) => button(p * hits + i)).join('')}</span>`).join('');
+    $('buttons').innerHTML = groups.map((hits) => `<span>${Array.from({ length: hits }, () => button(next++)).join('')}</span>`).join('');
     $('buttons').ariaLabel = `${left} of ${total} hits left`;
   }
 
@@ -160,7 +161,7 @@ export class Sheet {
       [newBest ? 'Score, your best yet' : 'Score', round.score],
     ];
     const title = round.wave.boss
-      ? round.failed ? 'The inspector sent you home' : 'The Tall Order delivered'
+      ? round.failed ? round.wave.lost : `${round.wave.title} delivered`
       : round.failed ? 'Three got away' : `Wave ${round.wave.name} delivered`;
     const buttons = round.failed
       ? '<button>Try again</button><button class="plain">All waves</button>'

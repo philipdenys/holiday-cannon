@@ -1,6 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh,
-  Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Scene, Vector3,
+  BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
 import { createTreeGeometry } from '../entities/tree';
 import { CONFIG } from '../game/config';
@@ -9,9 +8,9 @@ import { StreetLight } from '../game/StreetLight';
 import { Lantern, Signpost } from '../entities/Street';
 import { flat } from './materials';
 import { LOOKS } from './palette';
+import { Weather } from './Weather';
 
-const FLAKES = 380;
-const LIGHT = new Vector3(-9, 13, 8);
+
 
 /** Elves who once lived along Lantern Row. */
 const NAMES = [['Bramble', 'Tansy', 'Pip'], ['Nutmeg', 'Clove', 'Fern'], ['Sorrel', 'Figgy', 'Juniper']];
@@ -45,15 +44,14 @@ function distanceToLine(x: number, z: number, ax: number, az: number, bx: number
 /** One region: snow, cover pines, a backdrop forest, street furniture and snowfall. */
 export class Environment {
   readonly trees: Mesh[] = [];
-  private flakes: Points;
-  private root = new Group();
+  readonly root = new Group();
   private covers: { x: number; z: number }[];
   private glimpses: Glimpse[];
   readonly lights: StreetLight[] = [];
   private lanterns: Lantern[] = [];
   private signs: Signpost[] = [];
   private shake: number[];
-  private moon: DirectionalLight;
+  private weather: Weather;
   readonly look;
 
   constructor(private world: Scene, private route: Route, region: number) {
@@ -62,17 +60,7 @@ export class Environment {
     this.covers = route.stops.flatMap((s) => s.trees);
     this.shake = this.covers.map(() => 0);
     this.glimpses = glimpses(route);
-    this.moon = new DirectionalLight(look.moon, look.moonlight);
     world.add(this.root);
-
-    scene.add(new HemisphereLight(look.above, look.below, look.ambient));
-    const { moon } = this;
-    moon.castShadow = true;
-    moon.shadow.mapSize.set(2048, 2048);
-    moon.shadow.bias = -0.0006;
-    moon.shadow.normalBias = 0.03;
-    Object.assign(moon.shadow.camera, { left: -17, right: 17, top: 14, bottom: -14, near: 1, far: 45 });
-    scene.add(moon, moon.target);
 
     // Flat near the action, gently rolling behind it.
     const ground = new PlaneGeometry(200, 175, 67, 58).rotateX(-Math.PI / 2).translate(20 * route.region.bend, 0, 8);
@@ -150,12 +138,8 @@ export class Environment {
       }
     });
 
-    const flakes = new Float32Array(FLAKES * 3);
-    for (let i = 0; i < FLAKES; i++) flakes.set([(rnd() - 0.5) * 34, rnd() * 13, -3 - rnd() * 26], i * 3);
-    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(flakes, 3));
-    this.flakes = new Points(g, new PointsMaterial({ color: look.snow, size: 0.07 }));
-    this.flakes.frustumCulled = false;
-    scene.add(this.flakes);
+    this.weather = new Weather(look, rnd);
+    scene.add(this.weather.root);
   }
 
   /** Whether the names on the signposts can still be read. */
@@ -164,7 +148,7 @@ export class Environment {
   }
 
   /** Shows this region and hides the others, which stay ready. */
-  show(others: Environment[]) {
+  show(others: { root: Group }[]) {
     for (const o of others) o.root.visible = o === this;
     this.world.background = new Color(this.look.sky);
     this.world.fog = new Fog(this.look.sky, ...this.look.fog);
@@ -204,19 +188,7 @@ export class Environment {
   }
 
   update(dt: number, time: number, pose: Pose) {
-    // Moonlight and snowfall travel with the sledge.
-    const c = ahead(pose, 0, 15);
-    this.moon.target.position.set(c.x, 0, c.z);
-    this.moon.position.set(c.x, 0, c.z).add(LIGHT);
-    this.flakes.position.set(pose.x, 0, pose.z);
-    this.flakes.rotation.y = pose.yaw;
-    const p = this.flakes.geometry.attributes.position as BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i) - dt * (0.7 + (i % 5) * 0.13);
-      p.setY(i, y < 0 ? 13 : y);
-      p.setX(i, p.getX(i) + Math.sin(time * 0.8 + i) * dt * 0.25);
-    }
-    p.needsUpdate = true;
+    this.weather.update(dt, time, pose, ahead(pose, 0, 15));
     for (const l of this.lanterns) l.update(time);
     this.trees.forEach((t, i) => {
       this.shake[i] = Math.max(0, this.shake[i] - dt * 2.5);

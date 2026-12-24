@@ -4,7 +4,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -289,6 +289,14 @@ export class Sound {
     this.play('harrumph', pan, 0.25, (s, out) => {
       s.voice(out, 0, 0.1, { pitch: [125, 110], vowel: ah, size: 0.85, vol: 0.8, breath: 0.45 });
       s.voice(out, 0.14, 0.36, { pitch: [105, 145, 88], vowel: ah, to: oo, size: 0.85, vol: 1, breath: 0.3, attack: 0.04, vibrato: 0.09 });
+    });
+  }
+
+  /** Captain Brindle: "Brrr-ACE!" */
+  brace(pan: number) {
+    this.play('brace', pan, 0.35, (s, out) => {
+      s.voice(out, 0, 0.12, { pitch: [210, 250], vowel: oo, to: eh, size: 1.05, vol: 0.7, breath: 0.35, vibrato: 0.12 });
+      s.voice(out, 0.12, 0.5, { pitch: [330, 400, 290], vowel: eh, to: ee, size: 1.05, vol: 1, breath: 0.25, attack: 0.02 });
     });
   }
 

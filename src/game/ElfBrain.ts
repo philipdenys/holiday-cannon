@@ -289,6 +289,13 @@ export class ElfBrain {
     this.settle = 0.7;
   }
 
+  /** Off a moving sledge: he stays behind while the road goes by. */
+  drift(dx: number) {
+    this.x += dx;
+    this.from.x += dx;
+    this.to.x += dx;
+  }
+
   /** Height above the snow while he tumbles. */
   get y() {
     return this.rolling ? this.drop * (1 - this.rolling ** 2) + Math.sin(this.rolling * Math.PI) * 0.5 : 0;
