@@ -2,7 +2,9 @@ import { CylinderGeometry, Group, SphereGeometry, TorusGeometry, Vector3 } from 
 import type { BossBrain } from '../game/BossBrain';
 import { CONFIG } from '../game/config';
 import { addOutline } from '../scene/outline';
-import { ball, box, clamp, createHead, mesh, pop } from './ElfView';
+import { createHead } from './ElfView';
+import { ball, box, clamp, mesh, pop } from './parts';
+import { createPile } from './SnowLoadView';
 
 const GREY = '#8A8F98';
 const GREY_DARK = '#666B75';
@@ -47,6 +49,7 @@ export class BossView {
   private elbows: Group[] = [];
   private boots: Group[] = [];
   private train = new Group();
+  private pile = createPile();
   private face = createHead();
   private headRoot = new Group();
   private whiskers = moustache();
@@ -98,7 +101,7 @@ export class BossView {
     this.notice.add(stamp);
 
     lean.add(coat, this.headRoot, this.cap, this.fakeWhiskers, this.notice, ...this.boots);
-    this.root.add(lean, this.train);
+    this.root.add(lean, this.train, this.pile);
   }
 
   /** The coat took a parcel. */
@@ -203,13 +206,16 @@ export class BossView {
     this.train.scale.set(drag, 1 + Math.abs(step) * 0.25, 1);
     if (state === 'splitting') this.train.scale.multiplyScalar(clamp(t / 0.4) || 0.01);
 
+    this.pile.visible = state === 'snowed';
+    this.pile.scale.set(2.1, 1.1, 2).multiplyScalar(pop(t / 0.18));
+
     const out = brain.faceOut;
     this.headRoot.visible = !ended && !(phase === 1 && out === 0);
     this.headRoot.scale.setScalar(CONFIG.elf.scale * (phase === 1 ? 0.55 + 0.45 * out : state === 'splitting' ? clamp(t / 0.5) || 0.01 : 1));
     if (phase === 1) this.headRoot.position.set(0, CONFIG.boss.buttonhole, 0.25 + (CONFIG.boss.faceReach - 0.25) * out);
     else this.headRoot.position.set(0, h + 0.36, 0);
     this.whiskers.visible = phase === 0;
-    const hit = state === 'startled' || state === 'wobbling';
+    const hit = ['startled', 'wobbling', 'snowed'].includes(state);
     face.mouth.visible = hit || (state === 'pausing' && phase === 2);
     face.smile.visible = !face.mouth.visible && phase > 0;
     face.tongue.visible = false;

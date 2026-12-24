@@ -7,6 +7,7 @@ export type ElfState =
   | 'exposed'
   | 'retreating'
   | 'dashing'
+  | 'snowed' // up to his neck in snow from a branch
   | 'startled' // a parcel is on its way to him
   | 'delivered'
   | 'leaving'
@@ -14,7 +15,7 @@ export type ElfState =
   | 'gone';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing'];
+const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 'snowed'];
 
 export type ElfOptions = {
   /** Says whether an earlier elf is still sitting at a spot. */
@@ -93,7 +94,7 @@ export class ElfBrain {
   /** Middle of the stolen parcel. It stays behind him until he has leaned out, so the hat shows first. */
   get parcelPosition() {
     const { rx, rz } = this.stop.frames[this.cover];
-    const out = this.state === 'peeking' ? this.progress : this.state === 'exposed' || this.state === 'dashing' ? 1 : 0;
+    const out = this.state === 'peeking' ? this.progress : this.state === 'exposed' || this.state === 'dashing' || this.state === 'snowed' ? 1 : 0;
     const reach = (this.heading || this.side) * (0.1 + 0.42 * out) * CONFIG.elf.scale;
     // (-rz, rx) points back towards the player.
     const near = 0.2 * CONFIG.elf.scale;
@@ -102,7 +103,7 @@ export class ElfBrain {
 
   update(dt: number) {
     this.t += dt;
-    if (this.hittable) {
+    if (this.hittable && this.state !== 'snowed') {
       this.ringLeft = Math.max(0, this.ringLeft - dt);
       if (this.ringLeft === 0) {
         this.gotAway = true;
@@ -132,6 +133,10 @@ export class ElfBrain {
       case 'dashing':
         this.slide(this.progress);
         if (done) this.hide();
+        break;
+      case 'snowed':
+        this.slide(smooth(Math.min(1, this.t / 0.15)));
+        if (done) this.duck();
         break;
       case 'delivered':
         this.slide(smooth(Math.min(1, this.t / this.settle)));
@@ -171,6 +176,24 @@ export class ElfBrain {
     const next = others[Math.floor(this.random() * others.length)];
     this.side = next > this.cover ? 1 : -1;
     this.beginDash(next);
+    return true;
+  }
+
+  /** Snow lands on him beside a tree: he is stuck there for a while. */
+  snow(cover: number, side: 1 | -1, at: { x: number; z: number }) {
+    this.cover = cover;
+    this.side = side;
+    this.from = { x: this.x, z: this.z };
+    this.to = { ...at };
+    this.enter('snowed', CONFIG.snowLoad.stuck);
+  }
+
+  /** Snow thumps down beside his hiding place: he looks out at once. Returns false if he cannot. */
+  lookOut(side: 1 | -1) {
+    if (this.state !== 'hidden' || this.sideTaken(side)) return false;
+    this.dashTo = null;
+    this.side = side;
+    this.enter('peeking', CONFIG.elf.peek / this.pace);
     return true;
   }
 

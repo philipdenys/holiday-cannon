@@ -91,6 +91,22 @@ export const CONFIG = {
       { height: 0.9, speed: 6.5, exposed: [0.6, 0.9], pause: 1 },
     ],
   },
+  /** Snow on a branch that a parcel can bring down. */
+  snowLoad: {
+    /** Where it hangs: this far beside the trunk, this high. */
+    reach: 1.95,
+    height: 3.95,
+    radius: 0.55,
+    /** Seconds it takes to fall. */
+    fall: 0.28,
+    /** Whoever is this close to where it lands gets it on his head. */
+    width: 1.4,
+    /** How long an elf is stuck. His ring waits. */
+    stuck: 2,
+    bonus: 50,
+    /** Seconds until the branch is full again. */
+    refill: 14,
+  },
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */
   hideDepth: 2.5,

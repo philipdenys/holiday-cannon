@@ -10,6 +10,7 @@ export type BossState =
   | 'retreating'
   | 'walking' // crosses to a neighbouring tree
   | 'pausing' // stops halfway: a face at the buttonhole, or a fall
+  | 'snowed' // stuck in snow from a branch
   | 'startled' // a parcel is on its way
   | 'wobbling'
   | 'splitting' // an elf has fallen out and the coat gets shorter
@@ -85,13 +86,13 @@ export class BossBrain {
   get faceOut() {
     if (this.phase !== 1) return 0;
     if (this.state === 'startled') return 1;
-    if (this.state !== 'exposed' && this.state !== 'pausing') return 0;
+    if (!['exposed', 'pausing', 'snowed'].includes(this.state)) return 0;
     return clamp(Math.min(this.t, this.duration - this.t) / 0.15);
   }
 
   /** The part a parcel must hit, or null when nothing is showing. */
   get weakPoint(): Ball | null {
-    if (this.guarded || !['peeking', 'exposed', 'retreating', 'walking', 'pausing'].includes(this.state)) return null;
+    if (this.guarded || !['peeking', 'exposed', 'retreating', 'walking', 'pausing', 'snowed'].includes(this.state)) return null;
     if (this.phase === 1 && this.faceOut < 0.5) return null;
     return this.head;
   }
@@ -154,6 +155,10 @@ export class BossBrain {
           this.go('walking', this.paused ? this.anchor(this.cover) : middle, this.tuning.speed);
         }
         break;
+      case 'snowed':
+        this.slide(smooth(clamp(this.t / 0.15)));
+        if (done) this.go('retreating', this.anchor(this.cover), CONFIG.boss.retreatSpeed);
+        break;
       case 'walking':
         this.slide(this.progress);
         if (!done) break;
@@ -183,6 +188,26 @@ export class BossBrain {
         this.slide(smooth(clamp(this.t / 0.3)));
         break;
     }
+  }
+
+  /** Snow from a branch lands on him, or makes him look out from behind his tree. */
+  snow(cover: number, side: 1 | -1) {
+    this.cover = cover;
+    this.side = side;
+    this.walkTo = null;
+    this.tilt = 0;
+    this.from = { x: this.x, z: this.z };
+    this.to = this.beside(side);
+    this.enter('snowed', CONFIG.snowLoad.stuck);
+  }
+
+  lookOut(side: 1 | -1) {
+    if (this.state !== 'hidden') return false;
+    this.walkTo = null;
+    this.side = side;
+    this.go('peeking', this.beside(side), 1);
+    this.duration = CONFIG.boss.peek;
+    return true;
   }
 
   /** A parcel is certain to reach him: he freezes until it lands. */

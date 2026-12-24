@@ -59,6 +59,16 @@ export class Sound {
   snatch() {
     [420, 340, 260].forEach((f, i) => this.tone(f, f * 0.8, 0.12, i * 0.09, 'sawtooth', 0.22));
   }
+  /** A branch lets go of its snow. */
+  creak(pan: number) {
+    this.tone(320, 480, 0.12, 0, 'sawtooth', 0.12, pan);
+    this.tone(900, 180, 0.26, 0.05, 'triangle', 0.18, pan);
+  }
+  /** The snow lands. */
+  flump(pan: number) {
+    this.tone(150, 42, 0.24, 0, 'sine', 1, pan);
+    this.tone(95, 50, 0.18, 0.05, 'triangle', 0.6, pan);
+  }
   /** The inspector clears his throat: the coat took the parcel. */
   harrumph(pan: number) {
     this.tone(170, 120, 0.12, 0, 'sawtooth', 0.3, pan);

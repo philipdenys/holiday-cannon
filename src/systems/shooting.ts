@@ -3,8 +3,9 @@ import { CONFIG } from '../game/config';
 import type { CritterBrain, CritterKind } from '../game/CritterBrain';
 import type { BossBrain } from '../game/BossBrain';
 import type { ElfBrain } from '../game/ElfBrain';
+import type { SnowLoad } from '../game/SnowLoad';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; surface: 'elf' | 'critter' | 'stolen' | 'boss' | 'coat' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; surface: 'elf' | 'critter' | 'stolen' | 'boss' | 'coat' | 'branch' | 'tree' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -21,7 +22,7 @@ const VOLUMES = [
 const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38] };
 
 /** What the shot meets first. A tree in front of the elf always wins. */
-export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = []): Shot {
+export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = []): Shot {
   caster.set(ray.origin, ray.direction);
   caster.far = FAR;
   const tree = caster.intersectObjects(trees, false)[0];
@@ -36,6 +37,18 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
       distance = d;
       shot = { point: ray.at(d, new Vector3()), elf: null, surface: 'snow' };
     }
+  }
+
+  for (const load of loads) {
+    if (!load.ready) continue;
+    const { x, y, z } = load.position;
+    sphere.center.set(x, y, z);
+    sphere.radius = CONFIG.snowLoad.radius;
+    if (!ray.intersectSphere(sphere, tmp)) continue;
+    const d = tmp.distanceTo(ray.origin);
+    if (d >= distance) continue;
+    distance = d;
+    shot = { point: sphere.center.clone(), elf: null, load, surface: 'branch' };
   }
 
   const { scale, forgiveness } = CONFIG.elf;
@@ -79,8 +92,8 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
 }
 
 /** The boss: a tree stops the parcel first, then his face counts, then the coat. */
-export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain): Shot {
-  const shot = resolveShot(ray, trees, []);
+export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain, loads: SnowLoad[] = []): Shot {
+  const shot = resolveShot(ray, trees, [], [], loads);
   const reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
   const meets = ({ x, y, z, r }: BossBrain['head'], extra = 0) => {
     sphere.center.set(x, y, z);

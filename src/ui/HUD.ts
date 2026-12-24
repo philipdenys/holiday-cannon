@@ -131,7 +131,7 @@ export class Sheet {
     this.show(
       `<h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
       <p>Elves are raiding the mail route. Wait until one leans out from behind a tree, then send him a parcel.</p>
-      <p>Get him before the postmark ring closes. Three escapes end the wave. Shoot stolen gifts out of their arms for a bonus.</p>
+      <p>Get him before the postmark ring closes. Three escapes end the wave. Shoot stolen gifts out of their arms for a bonus, or shoot a snowy branch to bury whoever is below.</p>
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
       <div class="waves">${waves.join('')}</div>`,

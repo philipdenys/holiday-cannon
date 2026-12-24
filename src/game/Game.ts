@@ -4,6 +4,7 @@ import { Effects } from '../entities/Effects';
 import { BossView } from '../entities/BossView';
 import { CritterView } from '../entities/CritterView';
 import { createStolenParcel, ElfView } from '../entities/ElfView';
+import { createLump, SnowLoadView } from '../entities/SnowLoadView';
 import { Environment } from '../scene/Environment';
 import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
@@ -15,6 +16,7 @@ import { BossBrain, type BossState } from './BossBrain';
 import { CONFIG } from './config';
 import { Progress } from './Progress';
 import { CritterBrain, type CritterKind } from './CritterBrain';
+import { SnowLoad } from './SnowLoad';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { Round } from './Round';
 import { lastDashPath, poseAt, runnerPath, STOPS, type Pose, type Run } from './route';
@@ -30,6 +32,8 @@ export class Game {
   /** The animal crossing right now, if any. */
   critter: { brain: CritterBrain; view: CritterView } | null = null;
   boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
+  /** Branches with snow that a parcel can bring down. */
+  loads: { load: SnowLoad; view: SnowLoadView }[] = [];
   readonly camera = new PerspectiveCamera(FOV, ASPECT, 0.1, 90);
   private scene = new Scene();
   private environment = new Environment(this.scene);
@@ -96,6 +100,7 @@ export class Game {
     this.boss = null;
     this.removeCritter();
     this.effects.clear();
+    this.loadBranches();
     this.hud.hush();
     this.ring.hide();
     this.queued = false;
@@ -130,6 +135,10 @@ export class Game {
         this.updateCritter(dt);
       }
       this.updateElves(dt);
+      for (const { load, view } of this.loads) {
+        load.update(dt);
+        view.update(dt);
+      }
       this.effects.update(dt);
       this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
@@ -232,9 +241,10 @@ export class Game {
     }
     this.aim();
     const { trees } = this.environment;
+    const loads = this.loads.map((l) => l.load);
     const shot = this.boss
-      ? resolveBossShot(this.caster.ray, trees, this.boss.brain)
-      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : []);
+      ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
+      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads);
     this.cannon.fire();
     this.sound.fire();
     if (this.round.reloadLeft > 0) this.sound.reload();
@@ -244,6 +254,7 @@ export class Game {
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
+      if (shot.load) return this.hitBranch(shot.load, shot.point);
       if (shot.surface === 'boss') return this.hitBoss(shot.point);
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
@@ -299,6 +310,43 @@ export class Game {
     const cost = [...this.elves].sort((a, b) => a.brain.ringLeft - b.brain.ringLeft).some((e) => e.brain.loseTime(ringPenalty));
     this.sound.snatch();
     this.hud.popup(cost ? `Raccoon! -${ringPenalty} s` : 'Raccoon!', at.x, at.y + 0.24, 'away');
+  }
+
+  private loadBranches() {
+    for (const { view } of this.loads) this.scene.remove(view.root);
+    this.loads = SnowLoad.scatter(Math.random).map((load) => ({ load, view: new SnowLoadView(load) }));
+    for (const { view } of this.loads) this.scene.add(view.root);
+  }
+
+  /** The snow slides off and lands beside the tree. Whoever stands there sees it coming, too late. */
+  private hitBranch(load: SnowLoad, from: Vector3) {
+    // An earlier parcel may have emptied it.
+    if (!load.drop()) return this.round.miss();
+    const { x, z } = load.landing;
+    const ground = new Vector3(x, 0.4, z);
+    const pan = this.panOf(ground);
+    const caught = this.elves.filter((e) => e.brain.stop === load.stop && e.brain.hittable && load.covers(e.brain)).map((e) => e.brain);
+    for (const elf of caught) elf.startle();
+    const boss = this.boss?.brain;
+    const bossCaught = !!boss?.weakPoint && load.covers(boss);
+    if (bossCaught) boss.startle();
+    this.sound.creak(pan);
+    this.effects.snow(from, 8);
+    this.effects.fly(createLump(), from, ground, CONFIG.snowLoad.fall, 0, () => {
+      for (const elf of caught) elf.snow(load.cover, load.side, load.landing);
+      if (bossCaught) boss.snow(load.cover, load.side);
+      const critter = this.critter?.brain;
+      const animal = !!critter?.hittable && critter.stop === load.stop && load.covers(critter);
+      if (animal) critter.flee();
+      this.sound.flump(pan);
+      this.effects.snow(ground, 26);
+      const at = this.onScreen(ground.clone());
+      if (caught.length || bossCaught) return this.hud.popup(`Snowed in +${this.round.snow()}`, at.x, at.y + 0.3);
+      // Nobody there, but an elf hiding behind this tree comes to look.
+      const curious = this.elves.some((e) => e.brain.stop === load.stop && e.brain.cover === load.cover && e.brain.lookOut(load.side));
+      const bossCurious = boss?.cover === load.cover && boss.lookOut(load.side);
+      if (!curious && !bossCurious && !animal) this.hud.popup('Nobody there', at.x, at.y + 0.2, 'miss');
+    });
   }
 
   private addBoss() {
@@ -420,7 +468,7 @@ export class Game {
   }
 
   private occupied = (x: number, z: number) =>
-    this.elves.some((e) => ['delivered', 'leaving', 'startled', 'peeking', 'exposed'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
+    this.elves.some((e) => ['delivered', 'leaving', 'startled', 'snowed', 'peeking', 'exposed'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
 
   private addElf(brain: ElfBrain) {
     const kind = this.spawned++ % 3;

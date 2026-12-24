@@ -1,14 +1,13 @@
 import {
-  BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, SphereGeometry, TorusGeometry, Vector3,
+  ConeGeometry, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { CONFIG } from '../game/config';
 import type { ElfBrain } from '../game/ElfBrain';
-import { flat } from '../scene/materials';
 import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
+import { ball, box, clamp, mesh, pop } from './parts';
+import { createPile } from './SnowLoadView';
 
-export const ball = new IcosahedronGeometry(1, 1);
-export const box = new BoxGeometry(1, 1, 1);
 const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
 const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
 const ear = new ConeGeometry(0.09, 0.32, 5);
@@ -22,21 +21,6 @@ const hatParts = [
   new ConeGeometry(0.11, 0.32, 9).translate(0, 0.1, 0),
 ];
 const hatHeights = [0.2, 0.18, 0.18];
-
-export function mesh(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) {
-  const m = new Mesh(geometry, flat(color));
-  m.position.set(x, y, z);
-  m.scale.set(sx, sy, sz);
-  m.castShadow = true;
-  return m;
-}
-
-export const clamp = (v: number) => Math.min(1, Math.max(0, v));
-/** Overshoots before settling, for snappy cartoon poses. */
-export const pop = (k: number) => {
-  const p = clamp(k) - 1;
-  return 1 + 2.7 * p * p * p + 1.7 * p * p;
-};
 
 function createGift(kind: number) {
   const g = new Group();
@@ -124,6 +108,8 @@ export class ElfView {
   private setOutline: (on: boolean) => void;
   private clock = Math.random() * 10;
   private last: { x: number; z: number };
+  private pile = createPile();
+  private clump = mesh(ball, COLORS.snow, 0.04, 0.3, 0.12, 0.3, 0.12, 0.28);
   /** Set when he tears the wrapping, once per delivery. */
   private torn = false;
   onTear: (at: Vector3) => void = () => {};
@@ -170,7 +156,9 @@ export class ElfView {
     this.parcel.position.set(0, 0.16, 0.4);
     this.parcel.visible = this.gift.visible = false;
 
-    this.figure.add(body, this.parcel, this.gift);
+    // Added after the outline, which follows the elf and not the snow on him.
+    head.add(this.clump);
+    this.figure.add(body, this.parcel, this.gift, this.pile);
     this.root.add(this.figure);
     if (brain.carrying) {
       this.stolen = createStolenParcel(giftKind);
@@ -224,6 +212,13 @@ export class ElfView {
         }
         break;
       }
+      case 'snowed':
+        // Shivers, and wriggles harder just before he gets loose.
+        wide = 1.3;
+        open = brain.t < 0.5 ? 1 : 0;
+        droop = 0.9;
+        headTilt = Math.sin(c * 38) * (brain.progress > 0.75 ? 0.16 : 0.05);
+        break;
       case 'escaping':
         tongue = true;
         open = 0.8;
@@ -304,6 +299,9 @@ export class ElfView {
         break;
       }
     }
+
+    this.pile.visible = this.clump.visible = brain.state === 'snowed';
+    this.pile.scale.set(1.15, 1.25, 1.05).multiplyScalar(pop(brain.t / 0.18));
 
     if (this.stolen) {
       this.stolen.visible = brain.carrying && !['escaping', 'delivered', 'leaving'].includes(brain.state);
