@@ -15,6 +15,9 @@ export class Round {
   bestStreak = 0;
   shots = 0;
   hits = 0;
+  /** Stolen parcels shot out of an elf's arms. */
+  recovered = 0;
+  escapes = 0;
 
   start() {
     Object.assign(this, new Round());
@@ -26,10 +29,19 @@ export class Round {
   }
 
   get accuracy() {
-    return this.shots ? this.hits / this.shots : 0;
+    return this.shots ? (this.hits + this.recovered) / this.shots : 0;
+  }
+
+  get elapsed() {
+    return CONFIG.round.duration - this.timeLeft;
+  }
+
+  get failed() {
+    return this.escapes >= CONFIG.round.maxEscapes;
   }
 
   get stars() {
+    if (this.failed) return 0;
     if (this.hits >= 14 && this.accuracy >= 0.7) return 3;
     if (this.hits >= 8) return 2;
     return this.hits >= 3 ? 1 : 0;
@@ -75,6 +87,20 @@ export class Round {
     const points = CONFIG.round.pointsPerHit * this.multiplier;
     this.score += points;
     return points;
+  }
+
+  /** A stolen parcel is recovered: a flat bonus that leaves the streak alone. */
+  recover(): number {
+    this.recovered++;
+    this.score += CONFIG.round.recoveryBonus;
+    return CONFIG.round.recoveryBonus;
+  }
+
+  /** An elf got away. The third one ends the round. */
+  escape() {
+    if (this.state !== 'playing') return;
+    this.escapes++;
+    if (this.failed) this.state = 'over';
   }
 
   miss() {

@@ -422,7 +422,8 @@ Do not start by modelling polished elves, trees or a detailed cannon. Build a sm
 | Escapes that end the round | 3 |
 | Simultaneous targets | 1 |
 | Cover positions per stop | 3 |
-| Target exposure window | 1.0–1.8 seconds |
+| Target exposure window | 0.7–1.2 seconds, 25% shorter at stop 2 |
+| Postmark ring | 3.6 seconds in view, 2.9 at stop 2 |
 | Initial target movement | Predictable, readable |
 | Fire input | Left mouse button |
 | Reload input | R |

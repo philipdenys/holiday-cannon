@@ -4,7 +4,7 @@ import { COLORS } from '../scene/palette';
 import { createParcel } from './Cannon';
 
 type Bit = { p: Vector3; v: Vector3; r: Euler; spin: Vector3; life: number; max: number; size: number; drag: number; fall: number };
-type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; land: () => void };
+type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; arc: number; land: () => void };
 
 /** A fixed-size pool of small tumbling pieces. */
 class Pool {
@@ -75,9 +75,16 @@ export class Effects {
   /** Sends a parcel through the air. `land` runs when it arrives, never before. */
   launch(from: Vector3, to: Vector3, land: () => void) {
     const group = this.spare.pop() ?? createParcel(1.7);
-    this.scene.add(group);
-    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time: from.distanceTo(to) / CONFIG.cannon.parcelSpeed, land });
+    this.fly(group, from, to, from.distanceTo(to) / CONFIG.cannon.parcelSpeed, 0.35, () => {
+      this.spare.push(group);
+      land();
+    });
     for (let i = 0; i < 6; i++) this.puffs.emit(from, 1.4, 0.4, COLORS.snow, 0.05, 0.5, 4, -0.5);
+  }
+
+  fly(group: Group, from: Vector3, to: Vector3, time: number, arc: number, land: () => void) {
+    this.scene.add(group);
+    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time, arc, land });
   }
 
   confetti(at: Vector3) {
@@ -94,7 +101,6 @@ export class Effects {
 
   clear() {
     for (const f of this.flights) this.scene.remove(f.group);
-    this.spare.push(...this.flights.map((f) => f.group));
     this.flights = [];
   }
 
@@ -104,7 +110,7 @@ export class Effects {
       f.t += dt;
       const k = Math.min(1, f.t / f.time);
       f.group.position.lerpVectors(f.from, f.to, k);
-      f.group.position.y += Math.sin(k * Math.PI) * 0.35;
+      f.group.position.y += Math.sin(k * Math.PI) * f.arc;
       f.group.rotation.set(k * 7, k * 4, 0);
       if (k < 1) return true;
       landed.push(f);
@@ -112,7 +118,6 @@ export class Effects {
     });
     for (const f of landed) {
       this.scene.remove(f.group);
-      this.spare.push(f.group);
       f.land();
     }
     this.paper.update(dt);

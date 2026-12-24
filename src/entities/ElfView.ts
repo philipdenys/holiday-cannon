@@ -62,9 +62,21 @@ function createGift(kind: number) {
   return g;
 }
 
+/** Stolen mail: bright gift wrap, unlike the cannon's plain brown parcels. */
+export function createStolenParcel(kind: number) {
+  const g = new Group();
+  g.add(mesh(box, kind % 2 ? COLORS.magenta : COLORS.teal, 0, 0, 0, 0.42, 0.34, 0.34));
+  g.add(mesh(box, COLORS.cream, 0, 0, 0, 0.07, 0.35, 0.35), mesh(box, COLORS.cream, 0, 0, 0, 0.43, 0.35, 0.07));
+  return g;
+}
+
 /** Everything visible about one Pincher. Reads his brain, never changes it. */
 export class ElfView {
   readonly root = new Group();
+  /** Turns with him; the stolen parcel does not. */
+  private figure = new Group();
+  private stolen: Group | null = null;
+  private outlineStolen: (on: boolean) => void = () => {};
   private body = new Group();
   private head = new Group();
   private hat: Group[] = [];
@@ -79,13 +91,13 @@ export class ElfView {
   private gift: Group;
   private setOutline: (on: boolean) => void;
   private clock = Math.random() * 10;
-  private lastX: number;
+  private last: { x: number; z: number };
   /** Set when he tears the wrapping, once per delivery. */
   private torn = false;
   onTear: (at: Vector3) => void = () => {};
 
   constructor(private brain: ElfBrain, giftKind: number) {
-    this.lastX = brain.x;
+    this.last = { x: brain.x, z: brain.z };
     const { body, head } = this;
 
     // Two heads tall: 0.6 of body, 0.6 of head. The hat goes on top.
@@ -146,11 +158,17 @@ export class ElfView {
     this.parcel.position.set(0, 0.16, 0.4);
     this.parcel.visible = this.gift.visible = false;
 
-    this.root.add(body, this.parcel, this.gift);
+    this.figure.add(body, this.parcel, this.gift);
+    this.root.add(this.figure);
+    if (brain.carrying) {
+      this.stolen = createStolenParcel(giftKind);
+      this.outlineStolen = addOutline(this.stolen);
+      this.root.add(this.stolen);
+    }
     this.root.scale.setScalar(CONFIG.elf.scale);
   }
 
-  update(dt: number) {
+  update(dt: number, eye: { x: number; z: number }) {
     const { brain, body, head, hat, arms, legs, eyes } = this;
     this.clock += dt;
     const c = this.clock;
@@ -158,11 +176,12 @@ export class ElfView {
     this.setOutline(brain.hittable);
 
     // Pose for this frame; each state overrides what it needs.
-    const facePlayer = Math.atan2(CONFIG.eye.x - brain.x, CONFIG.eye.z - brain.z);
+    const facePlayer = Math.atan2(eye.x - brain.x, eye.z - brain.z);
     let turn = facePlayer;
     let lean = 0;
     let lift = 0;
     let squash = 1;
+    const running = brain.state === 'dashing' || brain.state === 'escaping';
     let droop = 0.55;
     let headTilt = 0;
     let headNod = 0;
@@ -193,8 +212,12 @@ export class ElfView {
         }
         break;
       }
+      case 'escaping':
+        tongue = true;
+        open = 0.8;
+      // falls through
       case 'dashing': {
-        turn = brain.heading * 1.25;
+        turn = facePlayer + brain.heading * 1.25;
         const stride = Math.sin(c * 20);
         legForward = [stride, -stride];
         armForward = [-stride * 0.9, stride * 0.9];
@@ -256,7 +279,7 @@ export class ElfView {
         break;
       }
       case 'leaving': {
-        turn = brain.heading * 0.9;
+        turn = facePlayer + brain.heading * 0.9;
         const step = Math.sin(c * 12);
         legForward = [step * 0.6, -step * 0.6];
         armForward = [2.9, 2.9];
@@ -269,20 +292,36 @@ export class ElfView {
       }
     }
 
-    const speed = (brain.x - this.lastX) / Math.max(dt, 1e-3);
-    this.lastX = brain.x;
+    if (this.stolen) {
+      this.stolen.visible = brain.carrying && !['escaping', 'delivered', 'leaving'].includes(brain.state);
+      this.outlineStolen(brain.hittable);
+      const p = brain.parcelPosition;
+      const s = CONFIG.elf.scale;
+      this.stolen.position.set((p.x - brain.x) / s, p.y / s + lift, (p.z - brain.z) / s);
+      this.stolen.rotation.y = facePlayer + 0.35;
+      if (brain.carrying && brain.hittable) {
+        // One arm hugs the parcel
+        const i = (brain.heading || brain.side) > 0 ? 1 : 0;
+        armOut[i] = 0.75;
+        armForward[i] = 0.5;
+      }
+    }
 
-    this.root.rotation.y += (turn - this.root.rotation.y) * Math.min(1, dt * 18);
+    // Speed to the player's right, which makes the hat trail.
+    const speed = ((brain.x - this.last.x) * Math.cos(facePlayer) - (brain.z - this.last.z) * Math.sin(facePlayer)) / Math.max(dt, 1e-3);
+    this.last = { x: brain.x, z: brain.z };
+
+    this.figure.rotation.y += (turn - this.figure.rotation.y) * Math.min(1, dt * 18);
     body.rotation.z = lean;
     body.position.y = lift;
     body.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
     head.rotation.set(headNod, 0, headTilt);
     // The hat trails behind sideways movement and hangs to one side when still.
     const trail = Math.max(-0.5, Math.min(0.5, speed * 0.07));
-    const flop = brain.state === 'dashing' ? 0 : -droop * (brain.side || 1);
+    const flop = running ? 0 : -droop * (brain.side || 1);
     hat.forEach((h, i) => {
       if (i) h.rotation.z += (flop + trail + Math.sin(c * 5 + i) * 0.03 - h.rotation.z) * Math.min(1, dt * 12);
-      if (i) h.rotation.x = brain.state === 'dashing' ? -0.3 : 0;
+      if (i) h.rotation.x = running ? -0.3 : 0;
     });
     arms.forEach((a, i) => {
       const s = i ? 1 : -1;

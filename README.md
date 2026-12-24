@@ -16,11 +16,11 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions)
-- `src/game/`: rules, without any rendering in `Round.ts` and `ElfBrain.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts` and `route.ts`
 - `src/entities/`: elf, cannon, tree and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
 - `src/systems/`: input, shooting and placeholder sounds
 
 ## Status
 
-One stop with one Pincher at a time. Still to come for V1: postmark ring, escape limit, stolen parcels, second stop and glide.
+V1 is feature complete: two stops joined by a glide, one Pincher at a time, postmark ring, three-escape limit, stolen parcels and the sit-and-open reaction. Next is playtesting and tuning.

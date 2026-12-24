@@ -48,6 +48,22 @@ describe('Round', () => {
     expect(r.bestStreak).toBe(3);
   });
 
+  it('ends at the third escape', () => {
+    const r = playing();
+    r.escape();
+    r.escape();
+    expect(r.state).toBe('playing');
+    r.escape();
+    expect([r.state, r.failed, r.stars]).toEqual(['over', true, 0]);
+  });
+
+  it('pays a flat bonus for recovered mail and keeps the streak', () => {
+    const r = playing();
+    r.hit();
+    expect(r.recover()).toBe(CONFIG.round.recoveryBonus);
+    expect(r.hit()).toBe(200);
+  });
+
   it('ends on time, ignores input afterwards and restarts clean', () => {
     const r = playing();
     fireOnce(r);

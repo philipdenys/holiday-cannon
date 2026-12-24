@@ -2,7 +2,7 @@ import { Raycaster, Sphere, Vector3, type Mesh, type Ray } from 'three';
 import { CONFIG } from '../game/config';
 import type { ElfBrain } from '../game/ElfBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; surface: 'elf' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; surface: 'elf' | 'stolen' | 'tree' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -47,6 +47,16 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[]): Shot {
         shot = { point: new Vector3(elf.x, 0.6 * scale, elf.z), elf, surface: 'elf' };
       }
     }
+  }
+  // The stolen parcel is a small target in front of him and wins over the elf himself.
+  for (const elf of elves) {
+    if (!elf.hittable || !elf.carrying || (shot.elf && shot.elf !== elf)) continue;
+    const { x, y, z } = elf.parcelPosition;
+    sphere.center.set(x, y, z);
+    sphere.radius = 0.3 * scale;
+    if (!ray.intersectSphere(sphere, tmp)) continue;
+    const blocked = tree && tree.distance < tmp.distanceTo(ray.origin);
+    if (!blocked) shot = { point: new Vector3(x, y, z), elf, surface: 'stolen' };
   }
   return shot;
 }

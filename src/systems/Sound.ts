@@ -56,6 +56,21 @@ export class Sound {
   miss() {
     this.tone(210, 120, 0.14, 0, 'sine', 0.5);
   }
+  /** The ring stamps shut. */
+  stamp() {
+    this.tone(150, 45, 0.2, 0, 'square', 0.5);
+    this.tone(90, 40, 0.25, 0.02, 'sine', 1);
+  }
+  recover() {
+    [784, 988, 1319].forEach((f, i) => this.tone(f, f, 0.16, i * 0.06, 'triangle', 0.4));
+  }
+  /** Sledge bells while it glides. */
+  bells(seconds: number) {
+    for (let t = 0; t < seconds - 0.3; t += 0.24) {
+      this.tone(2100, 2050, 0.09, t, 'triangle', 0.13);
+      this.tone(2650, 2600, 0.07, t + 0.05, 'triangle', 0.09);
+    }
+  }
   dry() {
     this.tone(140, 110, 0.06, 0, 'square', 0.15);
   }
