@@ -95,7 +95,8 @@ export class Game {
     this.camera.add(this.cannon.root);
     this.camera.add(this.button.root);
     this.scene.add(this.camera);
-    input.onFire = () => this.fire();
+    // On an open page a phone presses the main button; the mouse never gets here then.
+    input.onFire = () => this.sheet.press() || this.fire();
     input.onReload = () => {
       if (!this.round.reload()) return;
       this.sound.reload();
@@ -103,7 +104,8 @@ export class Game {
     };
     input.onPause = () => this.togglePause();
     input.onMute = () => this.sound.toggleMute();
-    window.addEventListener('blur', () => this.round.state === 'playing' && this.togglePause());
+    input.onLost = () => this.round.state === 'playing' && this.togglePause();
+    window.addEventListener('blur', () => input.onLost());
     window.addEventListener('resize', () => this.resize());
     this.resize();
     this.warmUp();

@@ -1,4 +1,4 @@
-/** What the game needs from any controller. A phone can implement this later. */
+/** What the game needs from any controller. A phone joins in through `PhoneInput`. */
 export interface AimInput {
   /** Aim position, -1 to 1 on both axes, y up. */
   readonly aim: { x: number; y: number };
@@ -6,6 +6,8 @@ export interface AimInput {
   onReload: () => void;
   onPause: () => void;
   onMute: () => void;
+  /** The controller dropped out, so the player cannot aim any more. */
+  onLost: () => void;
 }
 
 export class MouseInput implements AimInput {
@@ -14,6 +16,7 @@ export class MouseInput implements AimInput {
   onReload = () => {};
   onPause = () => {};
   onMute = () => {};
+  onLost = () => {};
 
   constructor(surface: HTMLElement) {
     const move = (e: PointerEvent) => {

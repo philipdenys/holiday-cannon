@@ -88,6 +88,8 @@ export type ElfTuning = typeof ELF;
 
 /** Every tuning value lives here. Distances are in world units, times in seconds. */
 export const CONFIG = {
+  /** Phone as controller: degrees from the middle to the edge of the screen, and smoothing in seconds. */
+  phone: { x: 20, y: 12, smoothing: 0.03 },
   round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5, maxEscapes: 3 },
   cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, parcelSpeed: 52 },
   elf: ELF,

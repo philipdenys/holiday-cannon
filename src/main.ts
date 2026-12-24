@@ -12,7 +12,9 @@ const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFShadowMap;
 
-const game = new Game(renderer, new MouseInput(canvas), new Sound());
+const input = new MouseInput(canvas);
+const sound = new Sound();
+const game = new Game(renderer, input, sound);
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   // A long pause between frames must not let an elf skip past the player.
@@ -20,5 +22,11 @@ renderer.setAnimationLoop((now) => {
   last = now;
   game.update(dt);
 });
+
+if (import.meta.env.MODE === 'phone') {
+  const [{ PhoneInput }, { showPhonePanel }] = await Promise.all([import('./systems/PhoneInput'), import('./ui/PhonePanel')]);
+  // The click also gives the browser its reason to allow sound.
+  showPhonePanel(new PhoneInput(input), () => sound.unlock());
+}
 
 if (import.meta.env.DEV) Object.assign(window, { game });

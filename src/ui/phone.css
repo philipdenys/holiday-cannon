@@ -1,0 +1,6 @@
+#phone { position: fixed; top: 1.4em; right: 1.6em; display: grid; justify-items: end; gap: 0.6em; font-size: var(--u); }
+body.playing #phone { display: none; }
+#phone button { font: 1.3em 'Patrick Hand', cursive; color: var(--navy); background: var(--paper); border: 0; box-shadow: inset 0 0 0 2px var(--navy); padding: 0.3em 1em; cursor: pointer; }
+#phone button:focus-visible { outline: 3px solid var(--parcel); outline-offset: 3px; }
+#phone .code { width: 264px; padding: 20px; background: var(--paper); border: 2px solid var(--navy); box-shadow: 0.5em 0.5em 0 #1d274755; display: grid; gap: 12px; font-size: 14px; line-height: 1.45; }
+#phone img { display: block; }

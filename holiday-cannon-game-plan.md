@@ -216,6 +216,8 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 - Difficulty and accessibility settings.
 
 ### V4 — Phone peripheral
+**Started early, on 24 December 2026.** Our own controller for iPhone Safari; see "Aim with an iPhone" in the README. Still to do: tune it on a real iPhone. MIRA (mirastation.com) was considered and dropped: its host runs on Windows and Batocera only, and its terms exclude commercial and public use.
+
 - Phone acts as a companion aiming controller.
 - Desktop remains the game renderer.
 - Phone sends aim/orientation input to the game over a local connection.

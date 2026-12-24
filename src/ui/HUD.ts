@@ -106,11 +106,13 @@ const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 
 /** Start, pause and results pages. */
 export class Sheet {
   private el = $('sheet');
+  private main: HTMLButtonElement | undefined;
+  private shown = 0;
 
   /** Buttons run the actions in the order they appear. */
   private show(html: string, actions: (() => void)[], focus = -1, wide = false) {
     this.el.innerHTML = `<div class="card ${wide ? 'wide' : ''}">${html}</div>`;
-    const shown = performance.now();
+    const shown = (this.shown = performance.now());
     const buttons = [...this.el.querySelectorAll('button')];
     buttons.forEach((b, i) =>
       b.addEventListener('click', () => {
@@ -119,7 +121,18 @@ export class Sheet {
       }),
     );
     const main = buttons.filter((b) => !b.disabled && !b.classList.contains('plain'));
-    (buttons[focus] ?? main.at(-1) ?? buttons[0]).focus();
+    this.main = buttons[focus] ?? main.at(-1) ?? buttons[0];
+    this.main.focus();
+  }
+
+  /** Presses the chosen button for a player who is not at the keyboard. False when no page is open. */
+  press() {
+    if (!this.el.firstChild) return false;
+    // Longer than for a click: someone still firing must not skip the results.
+    if (performance.now() - this.shown < 1000) return true;
+    const chosen = document.activeElement;
+    (chosen instanceof HTMLButtonElement && this.el.contains(chosen) ? chosen : this.main)?.click();
+    return true;
   }
 
   hide() {

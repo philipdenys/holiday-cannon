@@ -13,6 +13,20 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 
 **Controls:** mouse to aim, click to fire, `R` reload, `P` or `Esc` pause, `M` mute.
 
+### Aim with an iPhone
+
+```sh
+npm run dev:phone
+```
+
+1. Put the iPhone on the same Wi-Fi as the computer and open the `localhost` address.
+2. Click **Use your iPhone** and scan the code. Safari warns that the connection is not private, because the computer made its own certificate: choose Show Details, then visit this website.
+3. Press Start, allow motion, point the top of the phone at the middle of the screen and tap.
+
+Tap to fire. Reload, Centre and Pause are at the bottom; Centre puts the aim back in the middle when it has drifted. On a page such as the results, tapping presses the highlighted button. The mouse keeps working. How far you have to turn is set by `phone` in `src/game/config.ts`.
+
+While this runs, other devices on your Wi-Fi can load the game's files from port 5174. Plain `npm run dev` opens nothing to the network.
+
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
@@ -20,6 +34,7 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 - `src/entities/`: elves, boss, animals, Button, cannon, trees, lanterns and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
 - `src/systems/`: input, shooting and sound
+- `src/phone/`, `phone.html` and `vite/phoneRelay.ts`: the phone controller and its connection to the game
 
 ## Status
 
