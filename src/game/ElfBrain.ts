@@ -45,6 +45,9 @@ export class ElfBrain {
   private pace: number;
   private dashPace: number;
   private occupied: (x: number, z: number) => boolean;
+  /** Set when he fell out of the boss's coat. */
+  private drop = 0;
+  private settle = 0.25;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
   private to = { x: 0, z: 0 };
@@ -131,7 +134,7 @@ export class ElfBrain {
         if (done) this.hide();
         break;
       case 'delivered':
-        this.slide(smooth(Math.min(1, this.t / 0.25)));
+        this.slide(smooth(Math.min(1, this.t / this.settle)));
         if (done) this.beginLeaving();
         break;
       case 'leaving':
@@ -188,6 +191,30 @@ export class ElfBrain {
   /** A parcel is certain to reach him: he freezes until it lands. */
   startle() {
     this.enter('startled', 1);
+  }
+
+  /** Drops out of the boss's coat and rolls to the front of the nearest tree, where he blocks no gap. */
+  tumble(x: number, z: number, height: number) {
+    this.x = x;
+    this.z = z;
+    this.deliver();
+    const f = this.stop.frames[this.cover];
+    const side = Math.sign((x - f.ax) * f.rx + (z - f.az) * f.rz) || 1;
+    // (-rz, rx) points towards the player.
+    const near = CONFIG.hideDepth + 2.9;
+    this.to = { x: f.ax + f.rx * side * 0.6 - f.rz * near, z: f.az + f.rz * side * 0.6 + f.rx * near };
+    this.drop = height;
+    this.settle = 0.7;
+  }
+
+  /** Height above the snow while he tumbles. */
+  get y() {
+    return this.rolling ? this.drop * (1 - this.rolling ** 2) + Math.sin(this.rolling * Math.PI) * 0.5 : 0;
+  }
+
+  /** Progress of the tumble, 0 when he is not in one. */
+  get rolling() {
+    return this.drop && this.state === 'delivered' && this.t < this.settle ? Math.max(0.001, this.t / this.settle) : 0;
   }
 
   /** The parcel lands. He settles where the player can see him. */
@@ -250,6 +277,15 @@ export class ElfBrain {
   }
 
   private beginLeaving() {
+    if (this.drop) {
+      // The tree is behind him, so he runs off past the nearest edge.
+      const { x, z, frames } = this.stop;
+      const { rx, rz } = frames[1];
+      const side = Math.sign((this.x - x) * rx + (this.z - z) * rz) || 1;
+      this.from = { x: this.x, z: this.z };
+      this.to = { x: this.x + rx * side * 14, z: this.z + rz * side * 14 };
+      return this.enter('leaving', 14 / CONFIG.elf.dashSpeed);
+    }
     this.runTo(this.nearestCover(), 'leaving', CONFIG.elf.dashSpeed * 0.45);
   }
 

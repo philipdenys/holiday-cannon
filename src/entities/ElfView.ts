@@ -7,8 +7,8 @@ import { flat } from '../scene/materials';
 import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
 
-const ball = new IcosahedronGeometry(1, 1);
-const box = new BoxGeometry(1, 1, 1);
+export const ball = new IcosahedronGeometry(1, 1);
+export const box = new BoxGeometry(1, 1, 1);
 const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
 const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
 const ear = new ConeGeometry(0.09, 0.32, 5);
@@ -23,7 +23,7 @@ const hatParts = [
 ];
 const hatHeights = [0.2, 0.18, 0.18];
 
-function mesh(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) {
+export function mesh(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) {
   const m = new Mesh(geometry, flat(color));
   m.position.set(x, y, z);
   m.scale.set(sx, sy, sz);
@@ -31,9 +31,9 @@ function mesh(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx =
   return m;
 }
 
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
+export const clamp = (v: number) => Math.min(1, Math.max(0, v));
 /** Overshoots before settling, for snappy cartoon poses. */
-const pop = (k: number) => {
+export const pop = (k: number) => {
   const p = clamp(k) - 1;
   return 1 + 2.7 * p * p * p + 1.7 * p * p;
 };
@@ -70,6 +70,37 @@ export function createStolenParcel(kind: number) {
   return g;
 }
 
+/** An elf's head with its red hat. The boss wears the same one. */
+export function createHead() {
+  const head = new Group();
+  const hat: Group[] = [];
+  const eyes: Mesh[] = [];
+  const grin = mesh(smile, COLORS.woodDark, 0, -0.13, 0.285);
+  const mouth = mesh(laugh, '#6B3A34', 0, -0.13, 0.25, 0.09, 0.07, 0.05);
+  const tongue = mesh(box, '#D98A86', 0, -0.23, 0.29, 0.07, 0.1, 0.03);
+  head.add(mesh(ball, COLORS.skin, 0, 0, 0, 0.34, 0.31, 0.31));
+  head.add(mesh(ball, '#E0A585', 0, -0.04, 0.33, 0.085));
+  for (const s of [-1, 1]) {
+    const e = mesh(ear, COLORS.skin, s * 0.42, 0.02, -0.02, 1, 1, 0.6);
+    e.rotation.z = -s * 1.2;
+    const eye = mesh(ball, COLORS.navy, s * 0.125, 0.05, 0.275, 0.045, 0.06, 0.03);
+    eyes.push(eye);
+    head.add(e, eye);
+  }
+  head.add(grin, mouth, tongue);
+
+  let parent: Group = head;
+  hatParts.forEach((g, i) => {
+    const segment = new Group();
+    segment.position.y = i === 0 ? 0.12 : hatHeights[i - 1];
+    segment.add(mesh(g, COLORS.red));
+    parent.add(segment);
+    hat.push(segment);
+    parent = segment;
+  });
+  return { head, hat, eyes, smile: grin, mouth, tongue };
+}
+
 /** Everything visible about one Pincher. Reads his brain, never changes it. */
 export class ElfView {
   readonly root = new Group();
@@ -78,14 +109,15 @@ export class ElfView {
   private stolen: Group | null = null;
   private outlineStolen: (on: boolean) => void = () => {};
   private body = new Group();
-  private head = new Group();
-  private hat: Group[] = [];
+  private face = createHead();
+  private head = this.face.head;
+  private hat = this.face.hat;
   private arms: Group[] = [];
   private legs: Group[] = [];
-  private eyes: Mesh[] = [];
-  private smile = mesh(smile, COLORS.woodDark, 0, -0.13, 0.285);
-  private mouth = mesh(laugh, '#6B3A34', 0, -0.13, 0.25, 0.09, 0.07, 0.05);
-  private tongue = mesh(box, '#D98A86', 0, -0.23, 0.29, 0.07, 0.1, 0.03);
+  private eyes = this.face.eyes;
+  private smile = this.face.smile;
+  private mouth = this.face.mouth;
+  private tongue = this.face.tongue;
   private parcel = new Group();
   private flaps: Group[] = [];
   private gift: Group;
@@ -120,26 +152,6 @@ export class ElfView {
     }
 
     head.position.y = 0.86;
-    head.add(mesh(ball, COLORS.skin, 0, 0, 0, 0.34, 0.31, 0.31));
-    head.add(mesh(ball, '#E0A585', 0, -0.04, 0.33, 0.085));
-    for (const s of [-1, 1]) {
-      const e = mesh(ear, COLORS.skin, s * 0.42, 0.02, -0.02, 1, 1, 0.6);
-      e.rotation.z = -s * 1.2;
-      const eye = mesh(ball, COLORS.navy, s * 0.125, 0.05, 0.275, 0.045, 0.06, 0.03);
-      this.eyes.push(eye);
-      head.add(e, eye);
-    }
-    head.add(this.smile, this.mouth, this.tongue);
-
-    let parent: Group = head;
-    hatParts.forEach((g, i) => {
-      const segment = new Group();
-      segment.position.y = i === 0 ? 0.12 : hatHeights[i - 1];
-      segment.add(mesh(g, COLORS.red));
-      parent.add(segment);
-      this.hat.push(segment);
-      parent = segment;
-    });
     body.add(head);
 
     // Outline covers the elf only, not the parcel he opens later.
@@ -172,7 +184,7 @@ export class ElfView {
     const { brain, body, head, hat, arms, legs, eyes } = this;
     this.clock += dt;
     const c = this.clock;
-    this.root.position.set(brain.x, 0, brain.z);
+    this.root.position.set(brain.x, brain.y, brain.z);
     this.setOutline(brain.hittable);
 
     // Pose for this frame; each state overrides what it needs.
@@ -235,6 +247,7 @@ export class ElfView {
       case 'delivered': {
         const t = brain.t;
         const sit = pop(t / 0.3);
+        if (brain.rolling) lean = (1 - brain.rolling) * Math.PI * 2;
         lift = -0.19 * sit + (t < 0.3 ? Math.sin((t / 0.3) * Math.PI) * 0.3 : 0);
         squash = 1 - 0.22 * Math.max(0, 1 - Math.abs(t - 0.34) / 0.12);
         legForward = [1.45 * sit, 1.45 * sit];

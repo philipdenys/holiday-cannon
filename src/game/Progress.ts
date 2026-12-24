@@ -7,7 +7,8 @@ const KEY = 'holiday-cannon-progress';
 export class Progress {
   readonly best: Best[];
 
-  constructor(private store: Pick<Storage, 'getItem' | 'setItem'> | null = browserStore()) {
+  /** With `preview` every wave is open and nothing is saved. */
+  constructor(private store: Pick<Storage, 'getItem' | 'setItem'> | null = browserStore(), private preview = false) {
     let saved: unknown = null;
     try {
       saved = JSON.parse(this.store?.getItem(KEY) ?? 'null');
@@ -22,7 +23,7 @@ export class Progress {
 
   /** A wave opens once the one before it has been finished. */
   isOpen(wave: number) {
-    return wave === 0 || this.best[wave - 1].stars > 0;
+    return this.preview || wave === 0 || this.best[wave - 1].stars > 0;
   }
 
   /** Returns true when this is a new best score. */
@@ -32,6 +33,7 @@ export class Progress {
     const better = score > b.score;
     b.stars = Math.max(b.stars, stars);
     b.score = Math.max(b.score, score);
+    if (this.preview) return better;
     try {
       this.store?.setItem(KEY, JSON.stringify(this.best));
     } catch {

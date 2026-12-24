@@ -41,7 +41,12 @@ body.playing, body.playing #scene { cursor: none; }
 #reload { position: absolute; right: 1.45em; bottom: 4em; }
 #reload > i { display: block; height: 0.3em; margin-top: 0.15em; background: #0002; }
 #reload-bar { display: block; height: 100%; background: var(--navy); }
-#line { position: absolute; left: 50%; bottom: 40%; transform: translateX(-50%); }
+/* Below the wave label, clear of the elves. */
+#line { position: fixed; left: 50%; top: calc(var(--u) * 6.2); transform: translateX(-50%); font-size: calc(var(--u) * 1.35); pointer-events: none; }
+#buttons { position: absolute; top: 3.3em; left: 50%; transform: translateX(-50%); display: flex; gap: 0.8em; padding: 0.4em 0.8em; }
+#buttons span { display: flex; gap: 0.25em; }
+#buttons i { width: 0.8em; height: 0.8em; border-radius: 50%; background: #c8963e; border: 2px solid var(--navy); }
+#buttons i.off { background: none; border-style: dashed; opacity: 0.45; }
 
 #crosshair { position: absolute; left: 0; top: 0; }
 #crosshair svg { position: absolute; left: -22px; top: -22px; overflow: visible; }

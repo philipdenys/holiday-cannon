@@ -1,3 +1,17 @@
+/** `pace`, `crew` and the rest are explained at `waves` below. */
+export type Wave = {
+  name: string;
+  title: string;
+  pace: number[];
+  dash: number;
+  crew: number[];
+  stolen: number;
+  stars: number[];
+  /** A boss is beaten against the clock: no escapes, no travel. `stars` are then the seconds left on the clock. */
+  boss?: boolean;
+  duration?: number;
+};
+
 /** Every tuning value lives here. Distances are in world units, times in seconds. */
 export const CONFIG = {
   round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5, maxEscapes: 3 },
@@ -46,6 +60,37 @@ export const CONFIG = {
     /** The penalty alone never closes the ring: it leaves at least this much. */
     ringFloor: 0.4,
   },
+  /** The Tall Order. It takes `hits` parcels to shake an elf out of the coat, three times over. */
+  boss: {
+    hits: 3,
+    enter: 2.2,
+    /** How long he holds up his notice. */
+    present: 2.8,
+    hidden: [0.5, 1],
+    peek: 0.4,
+    peekReach: 2.4,
+    retreatSpeed: 6,
+    /** Chance that he crosses to the next tree instead of ducking back. */
+    walkChance: 0.6,
+    wobble: 0.6,
+    split: 1.4,
+    /** Where he stands after a hit, clear of the tree. */
+    clear: 2.8,
+    /** Seconds from the last hit to the results: the coat salutes and collapses. */
+    farewell: 4.8,
+    headRadius: 0.5,
+    /** Height of the middle buttonhole, and how far the face sticks out of it. */
+    buttonhole: 1,
+    faceReach: 0.7,
+    /** Points for every second left on the clock. */
+    timeBonus: 20,
+    /** `pause` is the stop halfway across a gap. */
+    phases: [
+      { height: 2.45, speed: 2.8, exposed: [0.9, 1.3], pause: 0 },
+      { height: 1.8, speed: 3.8, exposed: [0.8, 1.1], pause: 1.1 },
+      { height: 0.9, speed: 6.5, exposed: [0.6, 0.9], pause: 1 },
+    ],
+  },
   eyeHeight: 2.5,
   /** Distance behind the tree at which an elf hides. */
   hideDepth: 2.5,
@@ -67,8 +112,8 @@ export const CONFIG = {
     { name: '1.1', title: 'One Pincher', pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
     { name: '1.2', title: 'Two at once', pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, stars: [12, 17] },
     { name: '1.3', title: 'Faster dashes', pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, stars: [14, 20] },
-  ],
+    { name: 'Boss', title: 'The Tall Order', pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90 },
+  ] as Wave[],
 };
 
-export type Wave = (typeof CONFIG.waves)[number];
 export type Random = () => number;

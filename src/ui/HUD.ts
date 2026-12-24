@@ -13,6 +13,7 @@ export class HUD {
   private lineTimer = 0;
   private combo = 1;
   private escapes = -1;
+  private buttons = -1;
 
   constructor() {
     for (let i = 0; i < CONFIG.cannon.magazine; i++) {
@@ -22,13 +23,19 @@ export class HUD {
     }
   }
 
-  update(dt: number, round: Round, aim: { x: number; y: number }) {
+  update(dt: number, round: Round, aim: { x: number; y: number }, bossLeft?: number) {
     const playing = round.state === 'playing';
+    if (round.state !== 'paused') {
+      this.lineTimer -= dt;
+      if (this.lineTimer <= 0) $('line').hidden = true;
+    }
     document.body.classList.toggle('playing', playing);
     $('hud').hidden = !playing;
     if (!playing) return;
     $('score').textContent = String(round.score);
-    $('wave').textContent = `Wave ${round.wave.name}`;
+    $('wave').textContent = round.wave.boss ? round.wave.title : `Wave ${round.wave.name}`;
+    this.showButtons(bossLeft);
+    $('escapes').hidden = !!round.wave.boss;
     $('time').textContent = clock(round.timeLeft);
     const combo = round.multiplier;
     $('combo').textContent = `x${combo}`;
@@ -45,8 +52,18 @@ export class HUD {
     $('reload-bar').style.width = `${(1 - round.reloadLeft / CONFIG.cannon.reload) * 100}%`;
     $('crosshair').classList.toggle('busy', reloading);
     $('crosshair').style.transform = `translate(${((aim.x + 1) / 2) * innerWidth}px, ${((1 - aim.y) / 2) * innerHeight}px)`;
-    this.lineTimer -= dt;
-    if (this.lineTimer <= 0) $('line').hidden = true;
+  }
+
+  /** The boss's coat buttons, three per elf. Each hit takes one off. */
+  private showButtons(left?: number) {
+    $('buttons').hidden = left === undefined;
+    if (left === undefined || left === this.buttons) return;
+    this.buttons = left;
+    const { hits, phases } = CONFIG.boss;
+    const total = hits * phases.length;
+    const button = (i: number) => `<i class="${i < total - left ? 'off' : ''}"></i>`;
+    $('buttons').innerHTML = phases.map((_, p) => `<span>${Array.from({ length: hits }, (_, i) => button(p * hits + i)).join('')}</span>`).join('');
+    $('buttons').ariaLabel = `${left} of ${total} hits left`;
   }
 
   private bump(el: HTMLElement) {
@@ -66,6 +83,11 @@ export class HUD {
     $('popups').append(el);
   }
 
+  hush() {
+    this.lineTimer = 0;
+    $('line').hidden = true;
+  }
+
   say(text: string) {
     $('line').textContent = text;
     $('line').hidden = false;
@@ -73,6 +95,7 @@ export class HUD {
   }
 }
 
+const label = (w: Wave) => (w.boss ? `Boss: ${w.title}` : `${w.name} ${w.title}`);
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.8L18.2 22 12 18l-6.2 4 1.6-7.6L2 9.6 9 9z"/></svg>';
 
 /** Start, pause and results pages. */
@@ -103,7 +126,7 @@ export class Sheet {
       const open = progress.isOpen(i);
       const { stars } = progress.best[i];
       const right = open ? `<span class="got" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => (n <= stars ? STAR : STAR.replace('<svg', '<svg class="off"'))).join('')}</span>` : '<span>Locked</span>';
-      return `<button ${open ? '' : 'disabled'}><span>${w.name} ${w.title}</span>${right}</button>`;
+      return `<button ${open ? '' : 'disabled'}><span>${label(w)}</span>${right}</button>`;
     });
     this.show(
       `<h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
@@ -124,17 +147,19 @@ export class Sheet {
     const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? STAR : ''}</span>`).join('');
     const rows = [
       ['Delivered', round.hits],
-      ['Mail recovered', round.recovered],
-      ['Got away', round.escapes],
+      ...(round.wave.boss ? [['Time left', clock(round.timeLeft)]] : [['Mail recovered', round.recovered], ['Got away', round.escapes]]),
       ['Accuracy', `${Math.round(round.accuracy * 100)}%`],
       ['Best streak', round.bestStreak],
       [newBest ? 'Score, your best yet' : 'Score', round.score],
     ];
+    const title = round.wave.boss
+      ? round.failed ? 'The inspector sent you home' : 'The Tall Order delivered'
+      : round.failed ? 'Three got away' : `Wave ${round.wave.name} delivered`;
     const buttons = round.failed
       ? '<button>Try again</button><button class="plain">All waves</button>'
-      : `${next ? `<button>Next: ${next.name} ${next.title}</button>` : ''}<button class="${next ? 'plain' : ''}">Play again</button><button class="plain">All waves</button>`;
+      : `${next ? `<button>${next.boss ? '' : 'Next: '}${label(next)}</button>` : ''}<button class="${next ? 'plain' : ''}">Play again</button><button class="plain">All waves</button>`;
     this.show(
-      `<h2>${round.failed ? 'Three got away' : `Wave ${round.wave.name} delivered`}</h2>
+      `<h2>${title}</h2>${round.won ? '<p>The road to Lantern Row is open.</p>' : ''}
       <div class="stamps" role="img" aria-label="${round.stars} of 3 stars">${stamps}</div>
       <table class="ledger">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
       <div class="actions">${buttons}</div>`,

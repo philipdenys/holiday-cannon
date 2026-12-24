@@ -1,15 +1,17 @@
-import { PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
+import { Object3D, PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
 import { Cannon } from '../entities/Cannon';
 import { Effects } from '../entities/Effects';
+import { BossView } from '../entities/BossView';
 import { CritterView } from '../entities/CritterView';
 import { createStolenParcel, ElfView } from '../entities/ElfView';
 import { Environment } from '../scene/Environment';
 import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
-import { resolveShot } from '../systems/shooting';
+import { resolveBossShot, resolveShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
+import { BossBrain, type BossState } from './BossBrain';
 import { CONFIG } from './config';
 import { Progress } from './Progress';
 import { CritterBrain, type CritterKind } from './CritterBrain';
@@ -27,6 +29,7 @@ export class Game {
   readonly elves: Elf[] = [];
   /** The animal crossing right now, if any. */
   critter: { brain: CritterBrain; view: CritterView } | null = null;
+  boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
   readonly camera = new PerspectiveCamera(FOV, ASPECT, 0.1, 90);
   private scene = new Scene();
   private environment = new Environment(this.scene);
@@ -34,7 +37,8 @@ export class Game {
   private cannon = new Cannon();
   private hud = new HUD();
   private sheet = new Sheet();
-  private progress = new Progress();
+  /** Opening the game with `?boss` in the address unlocks everything for that visit, without saving. */
+  private progress = new Progress(undefined, new URLSearchParams(location.search).has('boss'));
   private waveIndex = 0;
   private lastDashDone = false;
   private ring = new PostmarkRing();
@@ -67,7 +71,8 @@ export class Game {
   private warmUp() {
     const elf = new ElfBrain(Math.random, STOPS[0], { carrying: true });
     elf.state = 'exposed';
-    const views = [new ElfView(elf, 0), ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, STOPS[0], 0, 1)))];
+    const views: { root: Object3D; update(dt: number, eye: { x: number; z: number }): void }[] = [new ElfView(elf, 0), ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, STOPS[0], 0, 1)))];
+    views.push(new BossView(new BossBrain(Math.random, STOPS[0])));
     for (const view of views) {
       view.update(0, this.pose);
       this.scene.add(view.root);
@@ -87,8 +92,11 @@ export class Game {
   private clearField() {
     for (const e of this.elves) this.scene.remove(e.view.root);
     this.elves.length = 0;
+    if (this.boss) this.scene.remove(this.boss.view.root);
+    this.boss = null;
     this.removeCritter();
     this.effects.clear();
+    this.hud.hush();
     this.ring.hide();
     this.queued = false;
   }
@@ -107,17 +115,21 @@ export class Game {
     this.critterIn = CONFIG.critter.first;
     this.sheet.hide();
     this.hud.say(this.round.wave.title);
+    if (this.round.wave.boss) this.addBoss();
   }
 
   update(dt: number) {
     this.time += dt;
     if (this.round.state !== 'paused') {
       this.round.update(dt);
-      this.travel();
+      if (!this.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
-      if (this.round.state === 'playing') this.updateSpawning(dt);
+      if (this.boss) this.updateBoss(dt);
+      else {
+        if (this.round.state === 'playing') this.updateSpawning(dt);
+        this.updateCritter(dt);
+      }
       this.updateElves(dt);
-      this.updateCritter(dt);
       this.effects.update(dt);
       this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
@@ -126,7 +138,7 @@ export class Game {
     this.environment.update(dt, this.time, this.pose);
     this.aim();
     this.updateRing();
-    this.hud.update(dt, this.round, this.input.aim);
+    this.hud.update(dt, this.round, this.input.aim, this.boss?.brain.hitsLeft);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -134,7 +146,7 @@ export class Game {
   private finished = false;
   private finish(dt: number) {
     this.endDelay += dt;
-    if (this.endDelay < 0.7) return;
+    if (this.endDelay < (this.round.won ? CONFIG.boss.farewell : 0.7)) return;
     this.finished = true;
     const { round, waveIndex: wave } = this;
     const newBest = this.progress.record(wave, round.stars, round.score);
@@ -219,15 +231,21 @@ export class Game {
       return;
     }
     this.aim();
-    const shot = resolveShot(this.caster.ray, this.environment.trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : []);
+    const { trees } = this.environment;
+    const shot = this.boss
+      ? resolveBossShot(this.caster.ray, trees, this.boss.brain)
+      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : []);
     this.cannon.fire();
     this.sound.fire();
     if (this.round.reloadLeft > 0) this.sound.reload();
     if (shot.surface === 'elf') shot.elf!.startle();
+    if (shot.surface === 'boss') this.boss!.brain.startle();
     shot.critter?.startle();
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
+      if (shot.surface === 'boss') return this.hitBoss(shot.point);
+      if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
       if (shot.elf) {
         const first = this.round.hits === 0;
@@ -281,6 +299,69 @@ export class Game {
     const cost = [...this.elves].sort((a, b) => a.brain.ringLeft - b.brain.ringLeft).some((e) => e.brain.loseTime(ringPenalty));
     this.sound.snatch();
     this.hud.popup(cost ? `Raccoon! -${ringPenalty} s` : 'Raccoon!', at.x, at.y + 0.24, 'away');
+  }
+
+  private addBoss() {
+    const brain = new BossBrain(Math.random, STOPS[0]);
+    const view = new BossView(brain);
+    view.onSpill = (at) => {
+      this.effects.labels(at);
+      this.effects.snow(at, 14);
+      this.sound.deflate();
+    };
+    this.scene.add(view.root);
+    this.boss = { brain, view, last: brain.state };
+  }
+
+  private updateBoss(dt: number) {
+    const { boss } = this;
+    if (!boss) return;
+    boss.brain.update(dt);
+    const { state } = boss.brain;
+    if (state !== boss.last) {
+      if (state === 'presenting') this.hud.say('“Halt! Inspector of Snow.”');
+      if (state === 'peeking') this.sound.giggle(this.panOf(boss.brain));
+      if (state === 'pausing' && boss.brain.phase === 2) {
+        this.sound.yelp(this.panOf(boss.brain));
+        this.effects.snow(new Vector3(boss.brain.x, 0.2, boss.brain.z), 14);
+      }
+      boss.last = state;
+    }
+    boss.view.update(dt, this.pose);
+  }
+
+  private panOf({ x, z }: { x: number; z: number }) {
+    return this.onScreen(new Vector3(x, 1, z)).x;
+  }
+
+  private hitBoss(point: Vector3) {
+    const { brain } = this.boss!;
+    const at = this.onScreen(point.clone());
+    const pan = this.panOf(brain);
+    const result = brain.hit();
+    this.effects.confetti(point);
+    this.sound.hit();
+    this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
+    if (result === 'hit') return;
+    // Whoever was hit falls out of the coat and gets his parcel.
+    const elf = new ElfBrain(Math.random, brain.stop);
+    elf.tumble(brain.x, brain.z, Math.max(0, point.y - 0.9));
+    this.addElf(elf);
+    this.sound.slide(pan);
+    if (result === 'defeated') {
+      this.round.win();
+      this.hud.say('“Inspection… passed.”');
+    } else this.hud.say(brain.phase === 1 ? '“Nothing fell out.”' : '“I am still very tall.”');
+  }
+
+  /** Only what sticks out of the coat counts; the inspector keeps the parcel. */
+  private hitCoat(point: Vector3) {
+    const at = this.onScreen(point.clone());
+    this.round.miss();
+    this.boss?.view.flinch();
+    this.effects.snow(point, 6);
+    this.sound.harrumph(at.x);
+    this.hud.popup('Tut-tut', at.x, at.y + 0.08, 'miss');
   }
 
   private removeCritter() {

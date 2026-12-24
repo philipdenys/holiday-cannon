@@ -4,10 +4,14 @@ export type RoundState = 'ready' | 'playing' | 'paused' | 'over';
 
 /** Score, ammunition and clock. Knows nothing about rendering. */
 export class Round {
-  constructor(public wave: Wave = CONFIG.waves[0]) {}
+  constructor(public wave: Wave = CONFIG.waves[0]) {
+    this.timeLeft = this.duration;
+  }
 
   state: RoundState = 'ready';
-  timeLeft = CONFIG.round.duration;
+  timeLeft: number;
+  /** The boss of this wave is beaten. */
+  won = false;
   ammo = CONFIG.cannon.magazine;
   /** Seconds of reload left; 0 when the cannon is loaded. */
   reloadLeft = 0;
@@ -35,17 +39,23 @@ export class Round {
   }
 
   get elapsed() {
-    return CONFIG.round.duration - this.timeLeft;
+    return this.duration - this.timeLeft;
+  }
+
+  get duration() {
+    return this.wave.duration ?? CONFIG.round.duration;
   }
 
   get failed() {
+    if (this.wave.boss) return this.state === 'over' && !this.won;
     return this.escapes >= CONFIG.round.maxEscapes;
   }
 
-  /** One star for finishing the wave, more for deliveries. */
+  /** One star for finishing the wave, more for deliveries, or for beating a boss sooner. */
   get stars() {
     if (this.failed) return 0;
     const [two, three] = this.wave.stars;
+    if (this.wave.boss) return this.timeLeft >= three ? 3 : this.timeLeft >= two ? 2 : 1;
     if (this.hits >= three && this.accuracy >= 0.6) return 3;
     return this.hits >= two ? 2 : 1;
   }
@@ -104,6 +114,13 @@ export class Round {
     if (this.state !== 'playing') return;
     this.escapes++;
     if (this.failed) this.state = 'over';
+  }
+
+  /** The boss is beaten. Counts even when the last parcel lands just after time. */
+  win() {
+    this.won = true;
+    this.state = 'over';
+    this.score += Math.ceil(this.timeLeft) * CONFIG.boss.timeBonus;
   }
 
   miss() {

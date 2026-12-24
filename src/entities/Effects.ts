@@ -95,6 +95,11 @@ export class Effects {
     for (let i = 0; i < 16; i++) this.paper.emit(at, 2.6, 2.4, i % 4 ? COLORS.parcel : COLORS.label, 1.5 + Math.random(), 2.6, 2, 5);
   }
 
+  /** Blank labels pour out of the boss's pockets. */
+  labels(at: Vector3) {
+    for (let i = 0; i < 70; i++) this.paper.emit(at, 4.2, 2.6, i % 5 ? COLORS.label : COLORS.cream, 1.6 + Math.random() * 0.8, 4.5, 2, 5);
+  }
+
   snow(at: Vector3, amount = 12) {
     for (let i = 0; i < amount; i++) this.puffs.emit(at, 2.2, 1.2, COLORS.snow, 0.08 + Math.random() * 0.12, 0.9, 1.5, 7);
   }

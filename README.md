@@ -16,8 +16,8 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `CritterBrain.ts` and `route.ts`
-- `src/entities/`: elf, animals, cannon, tree and effects
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `CritterBrain.ts` and `route.ts`
+- `src/entities/`: elf, boss, animals, cannon, tree and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
 - `src/systems/`: input, shooting and placeholder sounds
 
@@ -25,4 +25,6 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 
 Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions.
 
-Still to come for V2: reactive scenery, carol singers and snowmen, Odile's lines, story clues and the first boss, the Tall Order.
+After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
+
+Still to come for V2: reactive scenery, carol singers and snowmen, Odile's lines and story clues.

@@ -1,9 +1,10 @@
 import { Raycaster, Sphere, Vector3, type Mesh, type Ray } from 'three';
 import { CONFIG } from '../game/config';
 import type { CritterBrain, CritterKind } from '../game/CritterBrain';
+import type { BossBrain } from '../game/BossBrain';
 import type { ElfBrain } from '../game/ElfBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; surface: 'elf' | 'critter' | 'stolen' | 'tree' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; surface: 'elf' | 'critter' | 'stolen' | 'boss' | 'coat' | 'tree' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -74,5 +75,21 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     const blocked = (tree && tree.distance < d) || (shot.critter && distance < d);
     if (!blocked) shot = { point: new Vector3(x, y, z), elf, surface: 'stolen' };
   }
+  return shot;
+}
+
+/** The boss: a tree stops the parcel first, then his face counts, then the coat. */
+export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain): Shot {
+  const shot = resolveShot(ray, trees, []);
+  const reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
+  const meets = ({ x, y, z, r }: BossBrain['head'], extra = 0) => {
+    sphere.center.set(x, y, z);
+    sphere.radius = r + extra;
+    return ray.intersectSphere(sphere, tmp) !== null && tmp.distanceTo(ray.origin) < reach;
+  };
+  const weak = boss.weakPoint;
+  if (weak && meets(weak, CONFIG.elf.forgiveness)) return { point: new Vector3(weak.x, weak.y, weak.z), elf: null, surface: 'boss' };
+  // An empty coat lets parcels pass.
+  if (boss.state !== 'defeated' && boss.coat.some((c) => meets(c))) return { point: tmp.clone(), elf: null, surface: 'coat' };
   return shot;
 }
