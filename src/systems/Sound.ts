@@ -1,0 +1,67 @@
+/** Placeholder sounds made from oscillators, so the prototype needs no audio files. */
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private out: GainNode | null = null;
+  muted = false;
+
+  /** Browsers only allow sound after a click, so call this from one. */
+  unlock() {
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      this.out = this.ctx.createGain();
+      this.out.gain.value = this.muted ? 0 : 0.35;
+      this.out.connect(this.ctx.destination);
+    }
+    void this.ctx.resume();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.out) this.out.gain.value = this.muted ? 0 : 0.35;
+  }
+
+  private tone(from: number, to: number, length: number, delay = 0, type: OscillatorType = 'triangle', volume = 0.5, pan = 0) {
+    if (!this.ctx || !this.out) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const side = this.ctx.createStereoPanner();
+    side.pan.value = Math.max(-1, Math.min(1, pan));
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + length);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(gain).connect(side).connect(this.out);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+  }
+
+  /** The warning before an elf shows himself, heard from his side. */
+  giggle(pan: number) {
+    [0, 0.09, 0.18].forEach((d, i) => this.tone(880 + i * 130, 700 + i * 130, 0.08, d, 'triangle', 0.3, pan));
+  }
+  fire() {
+    this.tone(190, 48, 0.28, 0, 'sine', 1);
+    this.tone(600, 120, 0.1, 0, 'square', 0.12);
+  }
+  hit() {
+    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, i * 0.05, 'triangle', 0.45));
+  }
+  delight() {
+    this.tone(420, 900, 0.22, 0, 'triangle', 0.4);
+    this.tone(900, 760, 0.25, 0.2, 'triangle', 0.35);
+  }
+  miss() {
+    this.tone(210, 120, 0.14, 0, 'sine', 0.5);
+  }
+  dry() {
+    this.tone(140, 110, 0.06, 0, 'square', 0.15);
+  }
+  reload() {
+    this.tone(170, 330, 0.5, 0.05, 'sawtooth', 0.07);
+    this.tone(330, 150, 0.55, 0.55, 'sawtooth', 0.07);
+    [0, 1, 2, 3, 4].forEach((i) => this.tone(240, 160, 0.07, 0.35 + i * 0.18, 'sine', 0.6));
+  }
+}

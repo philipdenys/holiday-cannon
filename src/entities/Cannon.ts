@@ -1,0 +1,135 @@
+import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, TorusGeometry, Vector3 } from 'three';
+import { CONFIG } from '../game/config';
+import { flat } from '../scene/materials';
+import { COLORS } from '../scene/palette';
+
+const box = new BoxGeometry(1, 1, 1);
+const ball = new IcosahedronGeometry(1, 1);
+const tube = (r1: number, r2: number, h: number, sides = 10) => new CylinderGeometry(r1, r2, h, sides).rotateX(-Math.PI / 2);
+
+function part(g: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) {
+  const m = new Mesh(g, flat(color));
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  return m;
+}
+
+/** The plain brown parcel with its blank label. */
+export function createParcel(size = 1) {
+  const g = new Group();
+  g.add(part(box, COLORS.parcel, 0, 0, 0, 0.3, 0.2, 0.26));
+  // Paper folds: thin darker creases, not a ribbon.
+  g.add(part(box, '#B58B5F', 0, 0, 0, 0.302, 0.006, 0.262));
+  g.add(part(box, COLORS.label, 0.03, 0.1, 0.02, 0.14, 0.006, 0.09), part(box, COLORS.label, 0.02, 0.01, 0.131, 0.13, 0.08, 0.004));
+  g.scale.setScalar(size);
+  return g;
+}
+
+/** Cannon, mittens, rack and sledge front. Sits just in front of the camera. */
+export class Cannon {
+  readonly root = new Group();
+  private pivot = new Group();
+  private barrel = new Group();
+  private rack: Group[] = [];
+  private muzzle = new Group();
+  private recoil = 0;
+
+  constructor() {
+    const { root, pivot, barrel, muzzle } = this;
+    root.position.set(0, 0.06, -0.75);
+    pivot.position.set(0.42, -0.86, -2.35);
+    // Built pointing down -z, the way the camera looks.
+    barrel.add(part(tube(0.17, 0.24, 1.25), COLORS.wood, 0, 0, -0.35));
+    for (const [z, r] of [[0.2, 0.258], [-0.3, 0.225]]) barrel.add(part(tube(r - 0.006, r, 0.07), COLORS.brass, 0, 0, z));
+    barrel.add(part(tube(0.2, 0.212, 0.26), COLORS.tealFaded, 0, 0, -0.62));
+    barrel.add(part(tube(0.235, 0.215, 0.14), COLORS.brass, 0, 0, -0.98));
+    barrel.add(part(tube(0.15, 0.15, 0.02), COLORS.woodDark, 0, 0, -1.055));
+    barrel.add(part(tube(0.2, 0.15, 0.1), COLORS.woodDark, 0, 0, 0.32), part(ball, COLORS.iron, 0, 0, 0.42, 0.085));
+    const loop = new TorusGeometry(0.075, 0.024, 4, 7);
+    for (const s of [-1, 1]) {
+      const l = part(loop, COLORS.red, s * 0.085, 0.27, -0.62, 1.1, 0.8, 1.6);
+      l.rotation.z = s * 0.45;
+      barrel.add(l);
+    }
+    barrel.add(part(ball, COLORS.red, 0, 0.235, -0.62, 0.05), part(tube(0.214, 0.218, 0.06), COLORS.red, 0, 0, -0.62));
+    muzzle.position.z = -1.1;
+    barrel.add(muzzle);
+
+    // Mittens on the handles
+    for (const s of [-1, 1]) {
+      const handle = part(new CylinderGeometry(0.035, 0.035, 0.3, 7).rotateZ(Math.PI / 2), COLORS.woodDark, s * 0.33, -0.04, 0.22);
+      const hand = new Group();
+      hand.position.set(s * 0.43, -0.03, 0.24);
+      hand.add(part(ball, COLORS.mitten, 0, 0, 0, 0.115, 0.1, 0.13), part(ball, COLORS.mitten, -s * 0.085, 0.045, 0.02, 0.05, 0.045, 0.07));
+      const sleeve = part(new CylinderGeometry(0.12, 0.17, 0.62, 8), COLORS.coat, s * 0.05, -0.21, 0.36);
+      sleeve.rotation.set(-1.0, 0, s * 0.18);
+      hand.add(sleeve);
+      if (s === -1) {
+        // Mended with red string
+        for (let i = 0; i < 4; i++) {
+          const stitch = part(box, COLORS.red, -0.045 + i * 0.03, 0.098 - Math.abs(i - 1.5) * 0.006, -0.01 + i * 0.016, 0.01, 0.012, 0.05);
+          stitch.rotation.y = 0.5;
+          hand.add(stitch);
+        }
+      }
+      barrel.add(handle, hand);
+    }
+    pivot.add(barrel);
+
+    // Mount and sledge front
+    root.add(pivot);
+    root.add(part(box, COLORS.woodDark, 0.42, -1.16, -2.35, 0.22, 0.42, 0.4));
+    for (let i = 0; i < 5; i++) root.add(part(box, i % 2 ? COLORS.wood : COLORS.woodDark, -0.36 + i * 0.42, -1.4, -2.3, 0.4, 0.08, 1.5));
+
+    // Low rack with exactly five parcels
+    const rack = new Group();
+    rack.position.set(1.38, -1.25, -2.5);
+    rack.rotation.y = -0.28;
+    rack.scale.setScalar(0.88);
+    rack.add(part(box, COLORS.iron, 0.02, -0.02, 0, 1.02, 0.04, 0.36));
+    for (const s of [-1, 1]) rack.add(part(box, COLORS.iron, 0.02 + s * 0.5, 0.1, 0, 0.03, 0.26, 0.36));
+    const spots = [[-0.31, 0.1], [0.02, 0.1], [0.35, 0.1], [-0.15, 0.31], [0.19, 0.31]];
+    spots.forEach(([x, y]) => {
+      const p = createParcel();
+      p.position.set(x, y, 0);
+      this.rack.push(p);
+      rack.add(p);
+    });
+    root.add(rack);
+  }
+
+  muzzlePosition(out = new Vector3()) {
+    return this.muzzle.getWorldPosition(out);
+  }
+
+  /** Keeps the sledge at the bottom edge when the window is tall. */
+  fit(tanHalfFov: number, tanBase: number) {
+    this.root.position.y = 0.06 - (tanHalfFov - tanBase) * 3.1;
+  }
+
+  fire() {
+    this.recoil = 1;
+  }
+
+  /** Points the barrel at a world position and shows the parcels that are left. */
+  update(dt: number, target: Vector3, ammo: number, reloadLeft: number) {
+    this.recoil = Math.max(0, this.recoil - dt * 5);
+    // Object3D.lookAt points +z at the target; the barrel is built along -z.
+    this.pivot.lookAt(target);
+    this.pivot.rotateY(Math.PI);
+    const kick = this.recoil * this.recoil;
+    const reload = reloadLeft > 0 ? 1 - reloadLeft / CONFIG.cannon.reload : 0;
+    const breath = Math.sin(reload * Math.PI);
+    this.barrel.position.z = kick * 0.22;
+    this.barrel.rotation.x = kick * 0.12 - breath * 0.22;
+    const puff = 1 + breath * 0.05 + kick * 0.04;
+    this.barrel.scale.set(puff, puff, 1);
+    this.rack.forEach((p, i) => {
+      // Parcels drop back in one by one during the reload.
+      const shown = reloadLeft > 0 ? i < ammo || reload > 0.25 + i * 0.14 : i < ammo;
+      const s = p.scale.x + ((shown ? 1 : 0) - p.scale.x) * Math.min(1, dt * 22);
+      p.scale.setScalar(Math.max(s, 0.001));
+      p.visible = s > 0.03;
+    });
+  }
+}

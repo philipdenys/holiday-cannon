@@ -1,0 +1,121 @@
+import { Color, Group, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, Quaternion, Euler, Scene, Vector3, DoubleSide, IcosahedronGeometry } from 'three';
+import { CONFIG } from '../game/config';
+import { COLORS } from '../scene/palette';
+import { createParcel } from './Cannon';
+
+type Bit = { p: Vector3; v: Vector3; r: Euler; spin: Vector3; life: number; max: number; size: number; drag: number; fall: number };
+type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; land: () => void };
+
+/** A fixed-size pool of small tumbling pieces. */
+class Pool {
+  readonly mesh: InstancedMesh;
+  private bits: Bit[] = [];
+  private next = 0;
+  private m = new Matrix4();
+  private q = new Quaternion();
+  private s = new Vector3();
+
+  constructor(geometry: PlaneGeometry | IcosahedronGeometry, private size: number) {
+    this.mesh = new InstancedMesh(geometry, new MeshLambertMaterial({ side: DoubleSide, flatShading: true }), size);
+    this.mesh.frustumCulled = false;
+    const zero = new Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < size; i++) {
+      this.mesh.setMatrixAt(i, zero);
+      this.mesh.setColorAt(i, new Color('white'));
+      this.bits.push({ p: new Vector3(), v: new Vector3(), r: new Euler(), spin: new Vector3(), life: 0, max: 1, size: 0, drag: 0, fall: 0 });
+    }
+  }
+
+  emit(at: Vector3, speed: number, up: number, color: string, size: number, life: number, drag: number, fall: number) {
+    const i = this.next;
+    this.next = (i + 1) % this.size;
+    const b = this.bits[i];
+    b.p.copy(at);
+    b.v.set(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).normalize().multiplyScalar(speed * (0.4 + Math.random() * 0.8));
+    b.v.y += up;
+    b.r.set(Math.random() * 6, Math.random() * 6, 0);
+    b.spin.set(Math.random() * 10 - 5, Math.random() * 10 - 5, 0);
+    Object.assign(b, { life, max: life, size, drag, fall });
+    this.mesh.setColorAt(i, new Color(color));
+    this.mesh.instanceColor!.needsUpdate = true;
+  }
+
+  update(dt: number) {
+    this.bits.forEach((b, i) => {
+      if (b.life <= 0) return;
+      b.life -= dt;
+      b.v.multiplyScalar(Math.exp(-b.drag * dt));
+      b.v.y -= b.fall * dt;
+      b.p.addScaledVector(b.v, dt);
+      if (b.p.y < 0.03) {
+        b.p.y = 0.03;
+        b.v.set(0, 0, 0);
+      }
+      b.r.x += b.spin.x * dt;
+      b.r.y += b.spin.y * dt;
+      const s = b.size * Math.min(1, Math.max(0, b.life / b.max) * 3);
+      this.mesh.setMatrixAt(i, this.m.compose(b.p, this.q.setFromEuler(b.r), this.s.setScalar(s)));
+    });
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+const CONFETTI = [COLORS.yellow, COLORS.teal, COLORS.magenta, COLORS.blue, COLORS.cream];
+
+export class Effects {
+  private paper = new Pool(new PlaneGeometry(0.16, 0.1), 260);
+  private puffs = new Pool(new IcosahedronGeometry(1, 0), 120);
+  private flights: Flight[] = [];
+  private spare: Group[] = [];
+
+  constructor(private scene: Scene) {
+    scene.add(this.paper.mesh, this.puffs.mesh);
+  }
+
+  /** Sends a parcel through the air. `land` runs when it arrives, never before. */
+  launch(from: Vector3, to: Vector3, land: () => void) {
+    const group = this.spare.pop() ?? createParcel(1.7);
+    this.scene.add(group);
+    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time: from.distanceTo(to) / CONFIG.cannon.parcelSpeed, land });
+    for (let i = 0; i < 6; i++) this.puffs.emit(from, 1.4, 0.4, COLORS.snow, 0.05, 0.5, 4, -0.5);
+  }
+
+  confetti(at: Vector3) {
+    for (let i = 0; i < 46; i++) this.paper.emit(at, 5, 3.2, CONFETTI[i % CONFETTI.length], 1 + Math.random() * 0.7, 2.2, 2.4, 5);
+  }
+
+  wrapping(at: Vector3) {
+    for (let i = 0; i < 16; i++) this.paper.emit(at, 2.6, 2.4, i % 4 ? COLORS.parcel : COLORS.label, 1.5 + Math.random(), 2.6, 2, 5);
+  }
+
+  snow(at: Vector3, amount = 12) {
+    for (let i = 0; i < amount; i++) this.puffs.emit(at, 2.2, 1.2, COLORS.snow, 0.08 + Math.random() * 0.12, 0.9, 1.5, 7);
+  }
+
+  clear() {
+    for (const f of this.flights) this.scene.remove(f.group);
+    this.spare.push(...this.flights.map((f) => f.group));
+    this.flights = [];
+  }
+
+  update(dt: number) {
+    const landed: Flight[] = [];
+    this.flights = this.flights.filter((f) => {
+      f.t += dt;
+      const k = Math.min(1, f.t / f.time);
+      f.group.position.lerpVectors(f.from, f.to, k);
+      f.group.position.y += Math.sin(k * Math.PI) * 0.35;
+      f.group.rotation.set(k * 7, k * 4, 0);
+      if (k < 1) return true;
+      landed.push(f);
+      return false;
+    });
+    for (const f of landed) {
+      this.scene.remove(f.group);
+      this.spare.push(f.group);
+      f.land();
+    }
+    this.paper.update(dt);
+    this.puffs.update(dt);
+  }
+}

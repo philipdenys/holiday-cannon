@@ -1,0 +1,299 @@
+import {
+  BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, SphereGeometry, TorusGeometry, Vector3,
+} from 'three';
+import { CONFIG } from '../game/config';
+import type { ElfBrain } from '../game/ElfBrain';
+import { flat } from '../scene/materials';
+import { addOutline } from '../scene/outline';
+import { COLORS } from '../scene/palette';
+
+const ball = new IcosahedronGeometry(1, 1);
+const box = new BoxGeometry(1, 1, 1);
+const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
+const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
+const ear = new ConeGeometry(0.09, 0.32, 5);
+/** Half a ball, flat side up: a big laughing mouth. */
+const laugh = new SphereGeometry(1, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+const smile = new TorusGeometry(0.1, 0.018, 4, 8, Math.PI).rotateZ(Math.PI);
+const hatParts = [
+  new CylinderGeometry(0.25, 0.36, 0.2, 9).translate(0, 0.1, 0),
+  new CylinderGeometry(0.17, 0.25, 0.24, 9).translate(0, 0.06, 0),
+  new CylinderGeometry(0.1, 0.17, 0.24, 9).translate(0, 0.06, 0),
+  new ConeGeometry(0.11, 0.32, 9).translate(0, 0.1, 0),
+];
+const hatHeights = [0.2, 0.18, 0.18];
+
+function mesh(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) {
+  const m = new Mesh(geometry, flat(color));
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  m.castShadow = true;
+  return m;
+}
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+/** Overshoots before settling, for snappy cartoon poses. */
+const pop = (k: number) => {
+  const p = clamp(k) - 1;
+  return 1 + 2.7 * p * p * p + 1.7 * p * p;
+};
+
+function createGift(kind: number) {
+  const g = new Group();
+  if (kind === 0) {
+    // rubber duck
+    g.add(mesh(ball, COLORS.yellow, 0, 0.12, 0, 0.17, 0.13, 0.2), mesh(ball, COLORS.yellow, 0, 0.3, 0.08, 0.11));
+    g.add(mesh(box, '#F0803C', 0, 0.28, 0.2, 0.1, 0.04, 0.09));
+    g.add(mesh(ball, COLORS.navy, 0.06, 0.34, 0.16, 0.022), mesh(ball, COLORS.navy, -0.06, 0.34, 0.16, 0.022));
+  } else if (kind === 1) {
+    // toy bear
+    g.add(mesh(ball, COLORS.wood, 0, 0.13, 0, 0.14), mesh(ball, COLORS.wood, 0, 0.33, 0, 0.12));
+    for (const s of [-1, 1]) {
+      g.add(mesh(ball, COLORS.wood, s * 0.09, 0.43, 0, 0.05), mesh(ball, COLORS.wood, s * 0.14, 0.17, 0.05, 0.055));
+      g.add(mesh(ball, COLORS.navy, s * 0.045, 0.36, 0.1, 0.02));
+    }
+    g.add(mesh(ball, COLORS.label, 0, 0.3, 0.1, 0.045));
+  } else {
+    // blue mug
+    g.add(mesh(new CylinderGeometry(0.14, 0.12, 0.28, 8), COLORS.blue, 0, 0.16, 0));
+    g.add(mesh(new CylinderGeometry(0.11, 0.11, 0.02, 8), COLORS.leather, 0, 0.3, 0));
+    g.add(mesh(new TorusGeometry(0.08, 0.025, 5, 8), COLORS.blue, 0.17, 0.16, 0));
+  }
+  return g;
+}
+
+/** Everything visible about one Pincher. Reads his brain, never changes it. */
+export class ElfView {
+  readonly root = new Group();
+  private body = new Group();
+  private head = new Group();
+  private hat: Group[] = [];
+  private arms: Group[] = [];
+  private legs: Group[] = [];
+  private eyes: Mesh[] = [];
+  private smile = mesh(smile, COLORS.woodDark, 0, -0.13, 0.285);
+  private mouth = mesh(laugh, '#6B3A34', 0, -0.13, 0.25, 0.09, 0.07, 0.05);
+  private tongue = mesh(box, '#D98A86', 0, -0.23, 0.29, 0.07, 0.1, 0.03);
+  private parcel = new Group();
+  private flaps: Group[] = [];
+  private gift: Group;
+  private setOutline: (on: boolean) => void;
+  private clock = Math.random() * 10;
+  private lastX: number;
+  /** Set when he tears the wrapping, once per delivery. */
+  private torn = false;
+  onTear: (at: Vector3) => void = () => {};
+
+  constructor(private brain: ElfBrain, giftKind: number) {
+    this.lastX = brain.x;
+    const { body, head } = this;
+
+    // Two heads tall: 0.6 of body, 0.6 of head. The hat goes on top.
+    body.add(mesh(torso, COLORS.elfCoat, 0, 0.38, 0));
+    body.add(mesh(new CylinderGeometry(0.262, 0.272, 0.06, 8), COLORS.leather, 0, 0.32, 0));
+    body.add(mesh(box, COLORS.brass, 0, 0.32, 0.26, 0.09, 0.07, 0.03));
+    for (const s of [-1, 1]) {
+      const leg = new Group();
+      leg.position.set(s * 0.12, 0.22, 0);
+      leg.add(mesh(limb, COLORS.elfTrousers, 0, 0, 0, 1.15, 0.6, 1.15));
+      leg.add(mesh(box, COLORS.leather, 0, -0.17, 0.04, 0.17, 0.12, 0.25));
+      const arm = new Group();
+      arm.position.set(s * 0.22, 0.54, 0);
+      arm.add(mesh(limb, COLORS.elfCoat));
+      arm.add(mesh(ball, COLORS.leather, 0, -0.3, 0, 0.09));
+      if (s === 1) arm.add(mesh(new CylinderGeometry(0.094, 0.1, 0.07, 6), COLORS.cream, 0, -0.1, 0));
+      this.legs.push(leg);
+      this.arms.push(arm);
+      body.add(leg, arm);
+    }
+
+    head.position.y = 0.86;
+    head.add(mesh(ball, COLORS.skin, 0, 0, 0, 0.34, 0.31, 0.31));
+    head.add(mesh(ball, '#E0A585', 0, -0.04, 0.33, 0.085));
+    for (const s of [-1, 1]) {
+      const e = mesh(ear, COLORS.skin, s * 0.42, 0.02, -0.02, 1, 1, 0.6);
+      e.rotation.z = -s * 1.2;
+      const eye = mesh(ball, COLORS.navy, s * 0.125, 0.05, 0.275, 0.045, 0.06, 0.03);
+      this.eyes.push(eye);
+      head.add(e, eye);
+    }
+    head.add(this.smile, this.mouth, this.tongue);
+
+    let parent: Group = head;
+    hatParts.forEach((g, i) => {
+      const segment = new Group();
+      segment.position.y = i === 0 ? 0.12 : hatHeights[i - 1];
+      segment.add(mesh(g, COLORS.red));
+      parent.add(segment);
+      this.hat.push(segment);
+      parent = segment;
+    });
+    body.add(head);
+
+    // Outline covers the elf only, not the parcel he opens later.
+    this.setOutline = addOutline(body);
+
+    this.parcel.add(mesh(box, COLORS.parcel, 0, 0.13, 0, 0.42, 0.26, 0.34));
+    this.parcel.add(mesh(box, COLORS.label, 0, 0.14, 0.172, 0.18, 0.11, 0.01));
+    for (const s of [-1, 1]) {
+      const flap = new Group();
+      flap.position.set(s * 0.21, 0.265, 0);
+      flap.add(mesh(box, COLORS.parcel, -s * 0.105, 0, 0, 0.21, 0.015, 0.34));
+      this.flaps.push(flap);
+      this.parcel.add(flap);
+    }
+    this.gift = createGift(giftKind);
+    this.parcel.position.set(0, 0.16, 0.4);
+    this.parcel.visible = this.gift.visible = false;
+
+    this.root.add(body, this.parcel, this.gift);
+    this.root.scale.setScalar(CONFIG.elf.scale);
+  }
+
+  update(dt: number) {
+    const { brain, body, head, hat, arms, legs, eyes } = this;
+    this.clock += dt;
+    const c = this.clock;
+    this.root.position.set(brain.x, 0, brain.z);
+    this.setOutline(brain.hittable);
+
+    // Pose for this frame; each state overrides what it needs.
+    const facePlayer = Math.atan2(CONFIG.eye.x - brain.x, CONFIG.eye.z - brain.z);
+    let turn = facePlayer;
+    let lean = 0;
+    let lift = 0;
+    let squash = 1;
+    let droop = 0.55;
+    let headTilt = 0;
+    let headNod = 0;
+    let wide = 1;
+    let open = 0;
+    let tongue = false;
+    let armOut = [0.35, 0.35];
+    let armForward = [0, 0];
+    let legForward = [0, 0];
+    let legSpread = 0;
+    this.gift.visible = this.parcel.visible = false;
+
+    switch (brain.state) {
+      case 'peeking':
+      case 'retreating':
+        // The hat tips out first; the rest follows.
+        lean = -brain.side * 0.5 * (brain.state === 'peeking' ? 1 - 0.6 * brain.progress : 0.4);
+        break;
+      case 'exposed': {
+        lean = -brain.side * 0.2;
+        if (brain.t > 0.25) {
+          tongue = true;
+          open = 0.8;
+          const wiggle = Math.sin(c * 22) * 0.18;
+          armOut = [2.45 + wiggle, 2.45 - wiggle];
+          headTilt = Math.sin(c * 9) * 0.16;
+          lift = Math.abs(Math.sin(c * 9)) * 0.05;
+        }
+        break;
+      }
+      case 'dashing': {
+        turn = brain.heading * 1.25;
+        const stride = Math.sin(c * 20);
+        legForward = [stride, -stride];
+        armForward = [-stride * 0.9, stride * 0.9];
+        lift = Math.abs(Math.cos(c * 20)) * 0.12;
+        droop = 0.25;
+        break;
+      }
+      case 'startled':
+        lift = 0.06;
+        wide = 1.45;
+        open = 1;
+        armOut = [1.3, 1.3];
+        droop = 0.1;
+        break;
+      case 'delivered': {
+        const t = brain.t;
+        const sit = pop(t / 0.3);
+        lift = -0.19 * sit + (t < 0.3 ? Math.sin((t / 0.3) * Math.PI) * 0.3 : 0);
+        squash = 1 - 0.22 * Math.max(0, 1 - Math.abs(t - 0.34) / 0.12);
+        legForward = [1.45 * sit, 1.45 * sit];
+        legSpread = 0.75 * sit;
+        armForward = [1.15, 1.15];
+        armOut = [-0.1, -0.1];
+        headNod = 0.3;
+        this.parcel.visible = true;
+        this.parcel.scale.setScalar(pop(t / 0.25));
+        if (t > 0.6 && t < 1.15) {
+          // Tearing at the wrapping
+          const tug = Math.sin(c * 34);
+          armForward = [1.1 + tug * 0.25, 1.1 - tug * 0.25];
+          this.parcel.rotation.z = tug * 0.07;
+          wide = 1.2;
+        }
+        const opened = pop((t - 1.15) / 0.25) * (t > 1.15 ? 1 : 0);
+        this.flaps[0].rotation.z = opened * 2.2;
+        this.flaps[1].rotation.z = -opened * 2.2;
+        if (t > 1.15) {
+          if (!this.torn) {
+            this.torn = true;
+            this.onTear(new Vector3(brain.x, 0.6, brain.z));
+          }
+          const joy = clamp((t - 1.35) / 0.2);
+          const bounce = Math.abs(Math.sin((t - 1.35) * 8)) * joy * clamp((4.2 - t) / 0.8);
+          this.gift.visible = true;
+          this.gift.position.set(0, 0.32 + 0.98 * pop((t - 1.15) / 0.35), 0.4);
+          this.gift.rotation.y = Math.sin(t * 3) * 0.4;
+          this.gift.scale.setScalar(pop((t - 1.15) / 0.3));
+          armForward = [1.15 + 1.35 * joy, 1.15 + 1.35 * joy];
+          armOut = [-0.1 + 0.45 * joy, -0.1 + 0.45 * joy];
+          headNod = 0.3 - 0.55 * joy;
+          headTilt = Math.sin(t * 5) * 0.18 * joy;
+          lift += bounce * 0.1;
+          squash = 1 + bounce * 0.05;
+          legForward = [1.45 + Math.sin(t * 16) * 0.22 * joy, 1.45 - Math.sin(t * 16) * 0.22 * joy];
+          wide = 1.35;
+          open = 1.25;
+          droop = 0.45 + Math.sin(t * 12) * 0.15;
+        }
+        break;
+      }
+      case 'leaving': {
+        turn = brain.heading * 0.9;
+        const step = Math.sin(c * 12);
+        legForward = [step * 0.6, -step * 0.6];
+        armForward = [2.9, 2.9];
+        lift = Math.abs(step) * 0.06;
+        this.gift.visible = true;
+        this.gift.position.set(0, 1.5 + lift, 0);
+        this.gift.scale.setScalar(1);
+        droop = 1.2;
+        break;
+      }
+    }
+
+    const speed = (brain.x - this.lastX) / Math.max(dt, 1e-3);
+    this.lastX = brain.x;
+
+    this.root.rotation.y += (turn - this.root.rotation.y) * Math.min(1, dt * 18);
+    body.rotation.z = lean;
+    body.position.y = lift;
+    body.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+    head.rotation.set(headNod, 0, headTilt);
+    // The hat trails behind sideways movement and hangs to one side when still.
+    const trail = Math.max(-0.5, Math.min(0.5, speed * 0.07));
+    const flop = brain.state === 'dashing' ? 0 : -droop * (brain.side || 1);
+    hat.forEach((h, i) => {
+      if (i) h.rotation.z += (flop + trail + Math.sin(c * 5 + i) * 0.03 - h.rotation.z) * Math.min(1, dt * 12);
+      if (i) h.rotation.x = brain.state === 'dashing' ? -0.3 : 0;
+    });
+    arms.forEach((a, i) => {
+      const s = i ? 1 : -1;
+      a.rotation.set(-armForward[i], 0, s * armOut[i]);
+    });
+    legs.forEach((l, i) => l.rotation.set(-legForward[i], (i ? 1 : -1) * legSpread, 0, 'YXZ'));
+    const blink = c % 3.1 < 0.1 && wide === 1 ? 0.15 : 1;
+    eyes.forEach((e) => e.scale.set(0.045 * wide, 0.06 * wide * blink, 0.03));
+    this.smile.visible = open === 0;
+    this.mouth.visible = open > 0;
+    this.mouth.scale.set(0.1 * Math.max(open, 0.6), 0.115 * open, 0.07);
+    this.tongue.visible = tongue;
+  }
+}

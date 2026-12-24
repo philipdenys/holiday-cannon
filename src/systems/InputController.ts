@@ -1,0 +1,36 @@
+/** What the game needs from any controller. A phone can implement this later. */
+export interface AimInput {
+  /** Aim position, -1 to 1 on both axes, y up. */
+  readonly aim: { x: number; y: number };
+  onFire: () => void;
+  onReload: () => void;
+  onPause: () => void;
+  onMute: () => void;
+}
+
+export class MouseInput implements AimInput {
+  readonly aim = { x: 0, y: 0 };
+  onFire = () => {};
+  onReload = () => {};
+  onPause = () => {};
+  onMute = () => {};
+
+  constructor(surface: HTMLElement) {
+    const move = (e: PointerEvent) => {
+      this.aim.x = (e.clientX / window.innerWidth) * 2 - 1;
+      this.aim.y = 1 - (e.clientY / window.innerHeight) * 2;
+    };
+    window.addEventListener('pointermove', move);
+    surface.addEventListener('pointerdown', (e) => {
+      move(e);
+      if (e.button === 0) this.onFire();
+    });
+    surface.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey) return;
+      if (e.code === 'KeyR') this.onReload();
+      if (e.code === 'Escape' || e.code === 'KeyP') this.onPause();
+      if (e.code === 'KeyM') this.onMute();
+    });
+  }
+}

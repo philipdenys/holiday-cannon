@@ -1,0 +1,64 @@
+:root {
+  --navy: #1d2747;
+  --cream: #f4e9cf;
+  --paper: #f5f1e8;
+  --parcel: #ca9962;
+  --red: #d9483b;
+  --u: clamp(12px, 2.2vh, 26px);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #34497a; color: var(--navy); font-family: Inter, system-ui, sans-serif; user-select: none; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.playing, body.playing #scene { cursor: none; }
+#hud, #popups { position: fixed; inset: 0; pointer-events: none; font-size: var(--u); }
+
+.paper { background: var(--paper); padding: 0.25em 0.7em; font-size: 1.5em; width: fit-content; font-family: 'Patrick Hand', cursive;
+  clip-path: polygon(0 4%, 30% 0, 62% 5%, 100% 0, 99% 48%, 100% 97%, 66% 100%, 35% 95%, 1% 100%, 0 52%); }
+.paper b { font-family: Inter, sans-serif; font-weight: 700; font-size: 0.9em; font-variant-numeric: tabular-nums; }
+.paper.small { font-size: 1.1em; }
+.corner { position: absolute; top: 1.4em; display: grid; gap: 0.5em; }
+.left { left: 1.6em; }
+.right { right: 1.6em; }
+#combo-label { transform-origin: left; }
+.bump { animation: bump 0.25s; }
+@keyframes bump { 40% { transform: scale(1.25); } }
+
+#ammo { position: absolute; right: 1.6em; bottom: 1.2em; display: flex; gap: 0.45em; background: var(--paper); padding: 0.45em 0.6em; }
+#ammo i { width: 1.5em; height: 1.2em; background: linear-gradient(var(--paper), var(--paper)) 65% 40% / 42% 36% no-repeat var(--parcel); border: 2px solid var(--navy); }
+#ammo i.empty { background: none; border-style: dashed; opacity: 0.45; }
+#reload { position: absolute; right: 1.45em; bottom: 4em; }
+#reload > i { display: block; height: 0.3em; margin-top: 0.15em; background: #0002; }
+#reload-bar { display: block; height: 100%; background: var(--navy); }
+#line { position: absolute; left: 50%; bottom: 40%; transform: translateX(-50%); }
+
+#crosshair { position: absolute; left: 0; top: 0; }
+#crosshair svg { position: absolute; left: -22px; top: -22px; overflow: visible; }
+#cross path { stroke: var(--cream); stroke-width: 3; paint-order: stroke; filter: drop-shadow(1px 0 0 var(--navy)) drop-shadow(-1px 0 0 var(--navy)) drop-shadow(0 1px 0 var(--navy)) drop-shadow(0 -1px 0 var(--navy)); }
+#crosshair.busy { opacity: 0.45; }
+
+.popup { position: absolute; font: 700 1.6em Inter, sans-serif; color: var(--cream); translate: -50% -50%; animation: rise 0.95s ease-out forwards;
+  text-shadow: 2px 0 var(--navy), -2px 0 var(--navy), 0 2px var(--navy), 0 -2px var(--navy); }
+.popup.miss { font: 1.3em 'Patrick Hand', cursive; }
+@keyframes rise { 0% { transform: scale(0.5); } 20% { transform: scale(1.15); } 100% { transform: translateY(-2.6em); opacity: 0; } }
+
+#sheet { position: fixed; inset: 0; display: grid; place-items: center; background: #1d274766; font-size: var(--u); }
+#sheet:empty { display: none; }
+.card { background: var(--paper); padding: 2em 2.6em; width: min(30em, 92vw); max-height: 94vh; overflow: auto; display: grid; gap: 1em; box-shadow: 0.5em 0.5em 0 #1d274755; }
+.card h1, .card h2 { font: 400 3.4em/1 'Patrick Hand', cursive; }
+.card h2 { font-size: 2.4em; }
+.card p { line-height: 1.45; }
+.card .tag { font: 1.4em 'Patrick Hand', cursive; }
+.keys { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; font-size: 0.9em; }
+.keys b { border: 2px solid var(--navy); padding: 0 0.4em; margin-right: 0.35em; }
+.card button { justify-self: start; font: 1.6em 'Patrick Hand', cursive; color: var(--paper); background: var(--navy); border: 0; padding: 0.3em 1.2em; cursor: pointer; }
+.card button:hover { background: #34497a; }
+.card button:focus-visible { outline: 3px solid var(--parcel); outline-offset: 3px; }
+.ledger { border-collapse: collapse; width: 100%; }
+.ledger td { border-bottom: 1px solid #1d274740; padding: 0.4em 0; font: 1.35em 'Patrick Hand', cursive; }
+.ledger td + td { text-align: right; font: 700 1.1em Inter, sans-serif; }
+.stamps { display: flex; gap: 0.6em; }
+.stamps span { width: 3em; height: 3em; border: 2px dashed #1d274766; display: grid; place-items: center; }
+.stamps .on { border: 3px solid var(--red); color: var(--red); transform: rotate(-7deg); }
+.stamps svg { width: 1.7em; }
+@media (prefers-reduced-motion: reduce) { .bump { animation: none; } }
