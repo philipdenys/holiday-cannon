@@ -6,8 +6,9 @@ import type { ElfBrain } from '../game/ElfBrain';
 import type { RunBrain, Weak } from '../game/RunBrain';
 import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
+import type { Hat, ThimbleBrain } from '../game/ThimbleBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; hat?: Hat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -158,6 +159,24 @@ export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain, loads:
   if (weak && meets(weak, CONFIG.elf.forgiveness)) return { point: new Vector3(weak.x, weak.y, weak.z), elf: null, surface: 'boss' };
   // An empty coat lets parcels pass.
   if (boss.state !== 'defeated' && boss.coat.some((c) => meets(c))) return { point: tmp.clone(), elf: null, surface: 'coat' };
+  return shot;
+}
+
+/** Thimble: a tree stops the parcel first, then all of her counts, then the hats held up to protect her. */
+export function resolveThimbleShot(ray: Ray, trees: Mesh[], thimble: ThimbleBrain, loads: SnowLoad[] = []): Shot {
+  const shot = resolveShot(ray, trees, [], [], loads);
+  const reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
+  const meets = (x: number, y: number, z: number, r: number) => {
+    sphere.center.set(x, y, z);
+    sphere.radius = r;
+    return ray.intersectSphere(sphere, tmp) !== null && tmp.distanceTo(ray.origin) < reach;
+  };
+  if (thimble.hittable && thimble.body.some(({ x, y, z, r }) => meets(x, y, z, r + CONFIG.elf.forgiveness))) {
+    return { point: new Vector3(thimble.x, 1.2, thimble.z), elf: null, surface: 'boss' };
+  }
+  const { height, radius } = CONFIG.thimble.hat;
+  const hat = thimble.hats.find((h) => meets(h.x, height, h.z, radius));
+  if (hat) return { point: new Vector3(hat.x, height, hat.z), elf: null, hat, surface: 'decoy' };
   return shot;
 }
 

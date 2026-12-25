@@ -15,8 +15,8 @@ class Pool {
   private q = new Quaternion();
   private s = new Vector3();
 
-  constructor(geometry: PlaneGeometry | IcosahedronGeometry, private size: number) {
-    this.mesh = new InstancedMesh(geometry, new MeshLambertMaterial({ side: DoubleSide, flatShading: true }), size);
+  constructor(geometry: PlaneGeometry | IcosahedronGeometry, private size: number, glow = '#000000') {
+    this.mesh = new InstancedMesh(geometry, new MeshLambertMaterial({ side: DoubleSide, flatShading: true, emissive: glow }), size);
     this.mesh.frustumCulled = false;
     const zero = new Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < size; i++) {
@@ -65,6 +65,8 @@ const CONFETTI = [COLORS.yellow, COLORS.teal, COLORS.magenta, COLORS.blue, COLOR
 
 export class Effects {
   private paper = new Pool(new PlaneGeometry(0.16, 0.1), 260);
+  /** Labels shaken out of a tree. Larger, so a shower of them hides whoever runs through it. */
+  private leaves = new Pool(new PlaneGeometry(0.34, 0.46), 260, '#6B6A60');
   private puffs = new Pool(new IcosahedronGeometry(1, 0), 120);
   private flights: Flight[] = [];
   private spare: Group[] = [];
@@ -72,7 +74,7 @@ export class Effects {
   wind = 0;
 
   constructor(private scene: Scene) {
-    scene.add(this.paper.mesh, this.puffs.mesh);
+    scene.add(this.paper.mesh, this.leaves.mesh, this.puffs.mesh);
   }
 
   /** Sends a parcel through the air. `land` runs when it arrives, never before. With `drift` it is aimed at passing scenery. */
@@ -101,6 +103,14 @@ export class Effects {
   /** Blank labels pour out of the boss's pockets. */
   labels(at: Vector3) {
     for (let i = 0; i < 70; i++) this.paper.emit(at, 4.2, 2.6, i % 5 ? COLORS.label : COLORS.cream, 1.6 + Math.random() * 0.8, 4.5, 2, 5);
+  }
+
+  /** One more label comes down, somewhere within `width` to either side of a tree. */
+  shed(at: Vector3, right: { x: number; z: number }, width: number) {
+    const aside = (Math.random() * 2 - 1) * width;
+    // Low branches reach out furthest.
+    const y = 4.4 - 1.5 * Math.abs(aside / width) + Math.random() * 1.2;
+    this.leaves.emit(new Vector3(at.x + right.x * aside, y, at.z + right.z * aside), 1.6, -1.5, Math.random() < 0.8 ? COLORS.label : COLORS.cream, 1, 2.1, 2.2, 6.5);
   }
 
   snow(at: Vector3, amount = 12, color = COLORS.snow) {
@@ -141,6 +151,7 @@ export class Effects {
       f.land();
     }
     this.paper.update(dt, this.wind);
+    this.leaves.update(dt, this.wind);
     this.puffs.update(dt, this.wind);
   }
 }

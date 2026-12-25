@@ -25,6 +25,8 @@ export type Wave = {
   boss?: boolean;
   /** This boss is fought on the move. */
   chase?: boolean;
+  /** This boss is Thimble. */
+  thimble?: boolean;
   /** Title of the ledger page when the boss wins. */
   lost?: string;
   duration?: number;
@@ -251,6 +253,38 @@ export const CONFIG = {
       { hits: 3, up: 0, every: 0, row: 3, gap: 11 },
     ],
   },
+  /** Thimble. She needs `hits` parcels per phase; the clock stops for good when she steps into the open. */
+  thimble: {
+    enter: 1.3,
+    /** How long she looks the courier up in her register. */
+    read: 2.6,
+    hidden: [0.5, 0.9],
+    peek: 0.28,
+    retreatSpeed: 8,
+    /** Seconds she shakes the tree, and how long the labels fall. The rest of the shower covers her exit. */
+    shake: 0.8,
+    shower: 1.35,
+    reel: 0.9,
+    regroup: 1.9,
+    stepSpeed: 2.6,
+    /** Seconds from the last hit to the results: she sits down and turns the parcel over. */
+    farewell: 5,
+    /** Head, chest and legs as [height, radius]. */
+    body: [[1.83, 0.48], [1.2, 0.42], [0.6, 0.42]],
+    /** The dead mailbox, and where she makes her stand, as [right, ahead] of the sledge. */
+    mailbox: [-2.05, 12] as [number, number],
+    stand: [-0.75, 11.2] as [number, number],
+    /** Hats on sticks: seconds before she comes out, how long they stay up, how far out, and how far from her and from each other. */
+    hat: { lead: 0.3, up: 1.7, reach: 2.7, apart: 2.2, height: 1.45, radius: 0.5 },
+    /** Seconds of standing there before she speaks, and before Button does. */
+    patience: [7, 15],
+    /** `dash`: chance to change trees. `shake`: chance to shake the labels loose first. `count`: hats. */
+    phases: [
+      { hits: 4, speed: 7.4, exposed: [0.5, 0.75], dash: 0.5, shake: 0.4, count: 0 },
+      { hits: 4, speed: 7.4, exposed: [0.6, 0.85], dash: 0.45, shake: 0.35, count: 2 },
+      { hits: 1, speed: 0, exposed: [0, 0], dash: 0, shake: 0, count: 0 },
+    ],
+  },
   /** Snow on a branch that a parcel can bring down. */
   snowLoad: {
     /** Where it hangs: this far beside the trunk, this high. */
@@ -444,6 +478,7 @@ export const CONFIG = {
     { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
     { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
     { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
+    { name: 'Boss 3', title: 'Thimble', region: 2, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [20, 40], boss: true, thimble: true, duration: 90, lost: 'She led you in circles', note: 'She stopped running. I fired anyway.' },
   ] as Wave[],
 };
 

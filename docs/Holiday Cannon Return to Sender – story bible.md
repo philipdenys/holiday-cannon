@@ -306,7 +306,8 @@ Every boss is beaten with the normal cannon and the normal rule: hit what is exp
 - **Phase 1:** clean, fast peeks with no taunts.
 - **Phase 2:** village elves show hats as decoys to protect her.
 - **Phase 3:** she steps into the open and stops running. The player must still choose to fire.
-- **Entrance and defeat:** she reads your job title aloud, unimpressed; the hit reveals her name on the label.
+- **As built:** four parcels in phase 1, four in phase 2, one in phase 3. The clock stops for good when she steps out, so nothing but the player ends the fight. She never opens a parcel: she holds each one at arm’s length, and sits down with the last one.
+- **Entrance and defeat:** she reads your job title aloud, unimpressed; the hit reveals her name on the label. The name belongs to the twist scene, which is still to be built.
 - **Consequence:** the twist. Elves become allies.
 
 ### 4. Postmaster Hobb and the Great Franker
@@ -485,7 +486,7 @@ The player gets a breather and the characters get to talk. The full script is in
 | 3.2 | Button | Clue: eleven empty mailboxes |
 | 3.3 | Button | The mood turns: the elves are afraid of Tove |
 
-Thimble’s boss fight gets its own when it is built.
+Thimble’s boss fight is built. Its talk is a draft in [conversations.md](conversations.md), waiting for approval.
 
 ### Opening (25 seconds)
 

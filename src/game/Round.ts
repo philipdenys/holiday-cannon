@@ -15,6 +15,8 @@ export class Round {
   ammo = CONFIG.cannon.magazine;
   /** Seconds of reload left; 0 when the cannon is loaded. */
   reloadLeft = 0;
+  /** The clock stands still for as long as this is set. */
+  held = false;
   private cooldown = 0;
   score = 0;
   streak = 0;
@@ -69,6 +71,7 @@ export class Round {
       this.reloadLeft = Math.max(0, this.reloadLeft - dt);
       if (this.reloadLeft === 0) this.ammo = CONFIG.cannon.magazine;
     }
+    if (this.held) return;
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft === 0) this.state = 'over';
   }

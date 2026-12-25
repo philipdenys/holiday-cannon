@@ -75,4 +75,6 @@ Wave 3.2 brings Stackers in flat yellow caps, each with a tower of stolen parcel
 
 Wave 3.3 mixes all five crews, and none of them is playing any more. They gasp instead of giggling, tremble instead of pulling faces, and duck when a parcel lands close by. Near the end Thimble calls out from the dark. Add `?wave=3.3` to the address to go straight there.
 
+After 3.3 comes the third boss, Thimble, who leads the raids. She peeks fast, never taunts, and shakes her tree so that falling labels hide which side she leaves from. Then her village holds up hats on sticks to draw your parcels: only the one with the patches and a face under it is hers. At the end she steps into the open, stands still, and the clock stops. The last parcel is up to you. Add `?boss=3` to the address to go straight there.
+
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

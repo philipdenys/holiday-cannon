@@ -16,7 +16,7 @@ type Entry = {
   silence?: number;
 };
 
-/** Everything said on the way by Odile, by Button once he rides along, and once by Thimble from the dark. No line is longer than eight words. */
+/** Everything said on the way by Odile, by Button once he rides along, and by Thimble from the dark. No line is longer than eight words. */
 export const LINES = {
   'wave 1.1': { lines: ['Wait until one leans out, Stamps.'], tip: true },
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
@@ -52,6 +52,13 @@ export const LINES = {
   hare: { lines: ['The hare didn’t order anything.'] },
   raccoon: { lines: ['Raccoons don’t sign for parcels, Stamps.'] },
   hurry: { lines: ['Fifteen seconds, Stamps. Make them count.'], urgent: true },
+  'labels fall': { lines: ['Paper everywhere. Watch both sides.'], tip: true },
+  unopened: { lines: ['I’m not opening that.'], who: 'Thimble', urgent: true },
+  'friends’ hats': { lines: ['Those are my friends’ hats.'], who: 'Button' },
+  'your call': { lines: ['Clock’s stopped, Stamps. Your call.'], urgent: true, silence: 12 },
+  'standing still': { lines: ['Well? I’m standing still.'], who: 'Thimble', urgent: true, silence: 6 },
+  'not running': { lines: ['She’s not running, Tove.'], who: 'Button', urgent: true, silence: 60 },
+  properly: { lines: ['Again. Properly, courier.'], who: 'Thimble', urgent: true },
   labels: { lines: ['So that’s where the labels went.'], urgent: true },
 } satisfies Record<string, Entry>;
 export type Cue = keyof typeof LINES;

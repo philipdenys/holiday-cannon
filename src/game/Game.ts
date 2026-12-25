@@ -4,6 +4,7 @@ import { Effects } from '../entities/Effects';
 import { Button } from '../entities/Button';
 import { BossView } from '../entities/BossView';
 import { RunView } from '../entities/RunView';
+import { createHat, ThimbleView } from '../entities/ThimbleView';
 import { CritterView } from '../entities/CritterView';
 import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
@@ -14,7 +15,7 @@ import { Road } from '../scene/Road';
 import { COLORS } from '../scene/palette';
 import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
-import { inSight, resolveBossShot, resolveRunShot, resolveShot } from '../systems/shooting';
+import { inSight, resolveBossShot, resolveRunShot, resolveShot, resolveThimbleShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
 import { DialogueBox } from '../ui/DialogueBox';
 import { HUD, Sheet } from '../ui/HUD';
@@ -29,6 +30,7 @@ import { CritterBrain, type CritterKind } from './CritterBrain';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
 import { SnowLoad } from './SnowLoad';
 import type { StreetLight } from './StreetLight';
+import { ThimbleBrain, type Hat, type ThimbleState } from './ThimbleBrain';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { Round } from './Round';
@@ -51,6 +53,7 @@ export class Game {
   boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
   /** The Label Run, fought on a moving road. */
   chase: { brain: RunBrain; view: RunView; last: RunState } | null = null;
+  thimble: { brain: ThimbleBrain; view: ThimbleView; last: ThimbleState } | null = null;
   /** Branches with snow that a parcel can bring down. */
   loads: { load: SnowLoad; view: SnowLoadView }[] = [];
   /** Opened gifts in the snow, the story clue of some waves. */
@@ -69,8 +72,8 @@ export class Game {
   private cannon = new Cannon();
   private hud = new HUD();
   private sheet = new Sheet();
-  /** `?wave=2.1`, `?boss` or `?boss=2` in the address picks that wave and opens everything for the visit, without saving. */
-  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
+  /** `?wave=2.1`, `?boss`, `?boss=2` or `?boss=3` in the address picks that wave and opens everything for the visit, without saving. */
+  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   /** `?talk=spotter` opens that conversation at the start of its wave. */
   private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
   private preview = this.jump !== null || !!this.jumpTalk;
@@ -90,6 +93,8 @@ export class Game {
   private asked = false;
   private waveIndex = 0;
   private lastDashDone = false;
+  /** Someone behind a hat on a stick has spoken up. */
+  private hatHeard = false;
   private ring = new PostmarkRing();
   private pose: Pose = ROUTES[0].poseAt(0);
   private caster = new Raycaster();
@@ -143,6 +148,7 @@ export class Game {
       new ElfView(stacker, 1),
       ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, stops[0], 0, 1))),
       new BossView(new BossBrain(Math.random, stops[0])),
+      new ThimbleView(new ThimbleBrain(Math.random, stops[0])),
     ];
     for (const view of views) {
       view.update(0, this.pose);
@@ -207,6 +213,8 @@ export class Game {
     this.elves.length = 0;
     if (this.boss) this.scene.remove(this.boss.view.root);
     this.boss = null;
+    if (this.thimble) this.scene.remove(this.thimble.view.root);
+    this.thimble = null;
     if (this.chase) this.scene.remove(this.chase.view.root);
     this.chase = this.road.run = null;
     this.effects.wind = 0;
@@ -285,7 +293,7 @@ export class Game {
     this.endDelay = 0;
     this.respawn = 0.4;
     this.spawned = 0;
-    this.hatMourned = false;
+    this.hatMourned = this.hatHeard = false;
     this.critterIn = CONFIG.critter.first;
     this.sheet.hide();
     this.blocked = this.emptied = 0;
@@ -295,6 +303,7 @@ export class Game {
     this.radio.startRound();
     this.say(this.round.wave.title);
     if (this.round.wave.chase) this.addChase();
+    else if (this.round.wave.thimble) this.addThimble();
     else if (this.round.wave.boss) this.addBoss();
     this.nextTalk = this.jumpTalk?.wave === this.round.wave.name ? this.jumpTalk : this.talkAt(0);
   }
@@ -309,6 +318,7 @@ export class Game {
       else if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
       if (this.boss) this.updateBoss(dt);
+      else if (this.thimble) this.updateThimble(dt);
       else if (this.chase) this.updateChase(dt);
       else {
         if (this.round.state === 'playing' && !this.ride && !this.nextTalk) this.updateSpawning(dt);
@@ -444,7 +454,8 @@ export class Game {
     if (this.chase?.brain.state === 'salvo') this.radioCue('crew');
     if (this.chase?.brain.state === 'steering') this.radioCue('captain');
     if (round.wave.boss) {
-      if (round.timeLeft < CONFIG.radio.hurry) this.radioCue('hurry');
+      if (this.thimble) this.thimbleRadio(this.thimble.brain);
+      if (round.timeLeft < CONFIG.radio.hurry && !round.held) this.radioCue('hurry');
       return;
     }
     if (this.toveDue && !this.radio.busy) {
@@ -611,6 +622,8 @@ export class Game {
       ? resolveRunShot(this.caster.ray, trees, this.chase.brain)
       : this.boss
       ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
+      : this.thimble
+      ? resolveThimbleShot(this.caster.ray, trees, this.thimble.brain, loads)
       : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights);
     this.cannon.fire();
     this.sound.fire(this.round.ammo);
@@ -622,7 +635,7 @@ export class Game {
     if (shot.surface === 'elf') shot.elf!.startle();
     if (shot.surface === 'dodged') this.chase!.brain.duck();
     if (shot.sailor !== undefined) this.chase!.brain.startle(shot.sailor);
-    else if (shot.surface === 'boss') this.boss!.brain.startle();
+    else if (shot.surface === 'boss') this.foe!.startle();
     shot.critter?.startle();
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
       const at = this.onScreen(shot.point.clone());
@@ -637,9 +650,10 @@ export class Game {
         return;
       }
       if (shot.surface === 'hull') return this.hitHull(shot.point);
-      if (shot.surface === 'boss') return this.hitBoss(shot.point);
+      if (shot.surface === 'boss') return this.thimble ? this.hitThimble(shot.point) : this.hitBoss(shot.point);
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
+      if (shot.hat) return this.hitHat(shot.hat, shot.point);
       if (shot.surface === 'decoy') return this.hitDecoy(shot.elf!, shot.point);
       if (shot.elf) {
         this.blocked = 0;
@@ -660,6 +674,7 @@ export class Game {
         return;
       }
       this.round.miss();
+      if (this.thimble?.brain.state === 'waiting') this.radioCue('properly');
       this.sound.miss(shot.surface === 'tree' || shot.surface === 'crates');
       const ducked = this.elves.filter((e) => e.brain.flinch(shot.point));
       for (const e of ducked) this.sound.gasp(this.panOf(e.brain));
@@ -769,7 +784,7 @@ export class Game {
     const pan = this.panOf(ground);
     const caught = this.elves.filter((e) => e.brain.stop === load.stop && e.brain.hittable && load.covers(e.brain)).map((e) => e.brain);
     for (const elf of caught) elf.startle();
-    const boss = this.boss?.brain;
+    const boss = this.foe;
     const bossCaught = !!boss?.weakPoint && load.covers(boss);
     if (bossCaught) boss.startle();
     this.sound.creak(pan);
@@ -851,10 +866,97 @@ export class Game {
     boss.view.update(dt, this.pose);
   }
 
+  /** Whichever boss hides behind trees right now. */
+  private get foe(): BossBrain | ThimbleBrain | undefined {
+    return this.boss?.brain ?? this.thimble?.brain;
+  }
+
   private bossHits() {
+    if (this.thimble) return { left: this.thimble.brain.hitsLeft, groups: CONFIG.thimble.phases.map((p) => p.hits) };
     if (this.boss) return { left: this.boss.brain.hitsLeft, groups: CONFIG.boss.phases.map(() => CONFIG.boss.hits) };
     if (this.chase) return { left: this.chase.brain.hitsLeft, groups: CONFIG.run.phases.map((p) => p.hits) };
     return undefined;
+  }
+
+  private addThimble() {
+    const brain = new ThimbleBrain(Math.random, this.route.stops[0]);
+    const view = new ThimbleView(brain);
+    view.update(0, this.pose);
+    this.scene.add(view.root);
+    this.thimble = { brain, view, last: brain.state };
+  }
+
+  private updateThimble(dt: number) {
+    const { brain, view, last } = this.thimble!;
+    const hats = brain.hats.length;
+    brain.update(dt);
+    const { state } = brain;
+    const pan = this.panOf(brain);
+    if (state !== last) {
+      if (state === 'reading') this.say('That’s far enough, courier.', 'Thimble');
+      if (state === 'shaking') {
+        this.sound.creak(pan);
+        this.sound.rustle(pan);
+      }
+      // She does not giggle. Only the paper gives her away.
+      if (state === 'peeking' || (state === 'dashing' && brain.shower === 0)) this.sound.rustle(pan);
+      this.thimble!.last = state;
+    }
+    // Somebody behind one of them is terrified, and does it anyway.
+    if (brain.hats.length > hats) this.sound.gasp(this.panOf(brain.hats.at(-1)!));
+    const tree = brain.stop.trees[brain.showerAt];
+    const f = brain.stop.frames[brain.showerAt];
+    if (state === 'shaking') this.environment.hitTree(new Vector3(tree.x, 0, tree.z));
+    if (brain.shower > 0 && this.round.state !== 'paused') {
+      // Between her and the player, as wide as she can lean out.
+      const at = new Vector3(tree.x - f.rz * 0.4, 0, tree.z + f.rx * 0.4);
+      for (let n = dt * 150; Math.random() < n; n--) this.effects.shed(at, { x: f.rx, z: f.rz }, 3.7);
+    }
+    view.update(dt, this.pose);
+  }
+
+  private thimbleRadio(brain: ThimbleBrain) {
+    if (brain.state === 'shaking') this.radioCue('labels fall');
+    if (brain.phase === 1 && brain.hats.length) this.radioCue('friends’ hats');
+    if (brain.state !== 'waiting') return;
+    const [first, second] = CONFIG.thimble.patience;
+    if (brain.t > 0.6) this.radioCue('your call');
+    if (brain.t > first) this.radioCue('standing still');
+    if (brain.t > second) this.radioCue('not running');
+  }
+
+  private hitThimble(point: Vector3) {
+    const { brain } = this.thimble!;
+    const at = this.onScreen(point.clone());
+    const result = brain.hit();
+    this.sound.hit(this.round.streak + 1);
+    this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.16);
+    if (result === 'defeated') {
+      // No confetti and no last word. She sits down with it.
+      this.effects.snow(new Vector3(brain.x, 0.3, brain.z), 14);
+      this.hud.hush();
+      this.round.win();
+      return;
+    }
+    this.effects.confetti(point);
+    if (result === 'hit') return this.radioCue('unopened');
+    if (brain.phase === 1) return this.say('Stay inside, all of you!', 'Thimble');
+    this.round.held = true;
+    this.say('Enough. Hats down, everyone.', 'Thimble');
+  }
+
+  /** Somebody held up a hat to draw the parcel, and it worked. */
+  private hitHat(hat: Hat, point: Vector3) {
+    const at = this.onScreen(point.clone());
+    this.round.miss();
+    this.sound.miss();
+    if (!this.thimble?.brain.dropHat(hat)) return this.hud.popup('Missed', at.x, at.y + 0.05, 'miss');
+    this.effects.fly(createHat(hat.kind), point.clone().setY(0.2), point.clone().add(new Vector3(0, -1.4, 0)), 0.8, 2.4, () => {});
+    this.effects.snow(point, 10);
+    this.hud.popup('Just a hat', at.x, at.y + 0.1, 'miss');
+    if (this.hatHeard || this.radio.busy) return;
+    this.hatHeard = true;
+    this.say('Worth it!', 'Somebody');
   }
 
   private addChase() {

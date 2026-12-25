@@ -195,6 +195,18 @@ export function createMailboxRow(stop: { x: number; z: number; yaw: number }, sn
   return row;
 }
 
+/** The mailbox in Thimble's clearing: older than the eleven, crooked, its flap long gone. Nobody has been here for years. */
+export function createDeadMailbox() {
+  const k = new Kit();
+  k.box(COLORS.woodDark, [0, 0.45, 0], [0.13, 0.9, 0.13], [0, 0, 0.1]);
+  k.box(COLORS.stoneDark, [-0.08, 1.02, 0], [0.56, 0.28, 0.66]).wheel(COLORS.stoneDark, [-0.08, 1.16, 0], 0.28, 0.66);
+  k.box(COLORS.barnHole, [-0.08, 1.03, 0.335], [0.44, 0.24, 0.02]).wheel(COLORS.barnHole, [-0.08, 1.16, 0.335], 0.22, 0.02);
+  k.lump(COLORS.snow, [-0.08, 1.44, 0], [0.27, 0.12, 0.33]).lump(COLORS.snow, [0, 0, 0], [0.6, 0.24, 0.5]);
+  const box = new Mesh(k.geometry().rotateZ(0.12), material);
+  box.castShadow = box.receiveShadow = true;
+  return box;
+}
+
 /** Planks an elf can stand on, in world coordinates; these stop a parcel. */
 export function createBridgeGeometry([a, b]: [{ x: number; z: number }, { x: number; z: number }]) {
   return alongBridge(a, b, (k, at, turn, step) => k.box(step % 2 ? COLORS.wood : COLORS.crate, at, [0.4, 0.08, CONFIG.bridge.half * 2], turn), 0.46);
