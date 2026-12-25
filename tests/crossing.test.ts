@@ -106,12 +106,13 @@ describe('the long way round', () => {
 });
 
 describe('Odile and the stamp', () => {
-  it('changes the subject and then keeps quiet', () => {
+  it('keeps quiet for a while after dodging the question', () => {
     const radio = new Radio(null);
     radio.update(20);
-    expect(radio.cue('stamp')).toBe('Old ink. Watch the road.');
+    radio.sulk(20);
     radio.update(15);
     expect(radio.cue('stolen')).toBeNull();
+    expect(radio.cue('lastChance')).not.toBeNull();
     radio.update(12);
     expect(radio.cue('stolen')).not.toBeNull();
   });

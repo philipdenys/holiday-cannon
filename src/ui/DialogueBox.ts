@@ -1,4 +1,5 @@
 import type { Conversation } from '../game/Conversation';
+import type { Who } from '../game/conversations';
 import { portrait } from './portraits';
 
 const el = (tag: string, className: string, text = '') => {
@@ -20,6 +21,7 @@ export class DialogueBox {
   private more = el('div', 'more', '▾');
   private replies = el('div', 'replies');
   private skip = el('div', 'skip paper small', 'Skip');
+  private guest: Who = 'Button';
   private line: unknown = null;
   private offered: unknown = null;
   private closing: ReturnType<typeof setTimeout> | undefined;
@@ -32,7 +34,8 @@ export class DialogueBox {
     this.root.append(this.busts.left, this.busts.right, this.replies, sheet);
   }
 
-  open() {
+  open(talk: Conversation) {
+    this.guest = talk.talk.lines.find((l) => l.who !== 'Tove')!.who;
     clearTimeout(this.closing);
     this.line = this.offered = null;
     this.busts.left.replaceChildren();
@@ -54,8 +57,9 @@ export class DialogueBox {
     const { line } = talk;
     if (line !== this.line) {
       this.line = line;
-      const { left, right } = talk.talk;
-      for (const [side, who] of [['left', left], ['right', right]] as const) {
+      // Whoever spoke to her last stays where they are while she answers.
+      if (line.who !== 'Tove') this.guest = line.who;
+      for (const [side, who] of [['left', this.guest], ['right', 'Tove']] as const) {
         const speaks = line.who === who;
         const bust = this.busts[side];
         bust.className = `bust ${side} ${who.toLowerCase()} ${speaks ? '' : 'quiet'}`;
@@ -63,9 +67,10 @@ export class DialogueBox {
         if (speaks || !bust.firstChild) bust.replaceChildren(portrait(who, (speaks && line.mood) || 'neutral'));
       }
       this.name.textContent = line.who;
-      this.name.classList.toggle('right', line.who === right);
+      this.name.classList.toggle('right', line.who === 'Tove');
       this.spoken.textContent = line.text;
     }
+    this.root.classList.toggle('dark', talk.dark > 0);
     this.text.textContent = talk.text;
     this.more.hidden = !talk.complete || !!talk.replies;
     if (talk.replies !== this.offered) {

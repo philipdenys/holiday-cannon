@@ -34,7 +34,7 @@ export type Wave = {
   openedMail?: 'intact' | 'labels gone';
   /** Elves run past two trees at once and stop halfway across a gap. */
   crossings?: boolean;
-  /** Tove asks Odile about the stamp on the blank parcels. */
+  /** Tove asks Odile about the stamp on the blank parcels; Button holds one up, and Odile keeps quiet for a while. */
   stampTalk?: boolean;
   /** The old signposts here can still be read. */
   oldNames?: boolean;
@@ -276,8 +276,8 @@ export const CONFIG = {
     dazzle: 1.8,
     bonus: 50,
   },
-  /** Conversations: letters per second, and seconds in which a press is ignored, so a last shot skips nothing. */
-  talk: { letters: 42, guard: 0.35 },
+  /** Conversations: letters per second, and seconds in which a press is ignored, so a last shot skips nothing. `dark`: how long the lights stay out. */
+  talk: { letters: 42, guard: 0.35, dark: 2.2 },
   /** Odile. `gap`: seconds of silence after she speaks. `repeatTip`: rounds in which she explains the same thing. */
   radio: { gap: 4, repeatTip: 2, intro: [2.6, 8], hurry: 15 },
   /** Where opened gifts lie, as [right, ahead] of each stop: in view, low, and off the sledge's track. */

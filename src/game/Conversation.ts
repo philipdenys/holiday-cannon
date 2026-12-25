@@ -8,6 +8,8 @@ export class Conversation {
   private shown = 0;
   /** Seconds since the last thing changed that a hasty press could skip. */
   private still = 0;
+  /** Seconds the lights stay out before the line begins. */
+  dark = 0;
   /** Tove's possible answers, once the line before them can be read in full. */
   replies: Reply[] | null = null;
   done = false;
@@ -15,6 +17,7 @@ export class Conversation {
   /** `instant` shows whole lines at once, for players who prefer less motion. */
   constructor(readonly talk: Talk, private instant = false) {
     this.queue = [...talk.lines];
+    this.begin();
   }
 
   get line(): Line {
@@ -38,12 +41,14 @@ export class Conversation {
   update(dt: number) {
     if (this.done) return;
     this.still += dt;
-    if (!this.complete) this.reveal(this.instant ? Infinity : this.shown + dt * CONFIG.talk.letters);
+    if (this.dark > 0) this.dark = Math.max(0, this.dark - dt);
+    else if (!this.complete) this.reveal(this.instant ? Infinity : this.shown + dt * CONFIG.talk.letters);
   }
 
   /** Finishes the line, or goes on to the next one. While Tove has to answer, only a `choice` does something. */
   press(choice: number | null = null) {
     if (this.done || this.still < CONFIG.talk.guard) return;
+    if (this.dark > 0) return void (this.dark = 0);
     if (!this.complete) return this.reveal(Infinity);
     if (!this.replies) return this.next([]);
     const reply = choice === null ? undefined : this.replies[choice];
@@ -67,7 +72,13 @@ export class Conversation {
     // The last line stays, so there is something to show while it closes.
     if (this.queue.length + first.length === 1) return this.skip();
     this.queue.splice(0, 1, ...first);
+    this.begin();
+  }
+
+  private begin() {
     this.shown = 0;
+    this.dark = this.line.lightsOut ? CONFIG.talk.dark : 0;
+    if (this.dark) this.still = 0;
   }
 }
 

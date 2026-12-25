@@ -116,10 +116,10 @@ describe('the eleven mailboxes', () => {
     expect(s.buildings).not.toContain('post');
   });
 
-  it('are counted by Tove, and Button answers', () => {
+  it('are pointed out by Button, once', () => {
     const radio = new Radio(null);
     radio.startRound();
-    expect(radio.cue('mailboxes')).toMatch(/every year/);
+    expect(radio.cue('mailboxes')).toMatch(/mailboxes/);
     expect(radio.cue('mailboxes')).toBeNull();
   });
 });

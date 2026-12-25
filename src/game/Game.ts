@@ -86,9 +86,8 @@ export class Game {
   private emptied = 0;
   /** Tove comments on her first delivery as soon as nobody else is talking. */
   private toveDue = false;
-  /** The talk about the stamp: Tove has asked, Odile has answered. */
+  /** Tove has asked about the stamp. */
   private asked = false;
-  private answered = false;
   private waveIndex = 0;
   private lastDashDone = false;
   private ring = new PostmarkRing();
@@ -291,7 +290,7 @@ export class Game {
     this.sheet.hide();
     this.blocked = this.emptied = 0;
     this.toveDue = false;
-    this.asked = this.answered = false;
+    this.asked = false;
     this.button.reset();
     this.radio.startRound();
     this.say(this.round.wave.title);
@@ -353,13 +352,14 @@ export class Game {
     this.hud.hush();
     // He cannot sit on the sledge and stand in the picture.
     this.button.root.visible = false;
-    this.box.open();
+    this.box.open(this.talk);
   }
 
   private updateTalk(dt: number) {
     const talk = this.talk!;
-    const { words, line } = talk;
+    const { words, line, dark } = talk;
     talk.update(dt);
+    if (talk.dark > 0) this.nightfall(dark, talk.dark);
     if (talk.words > words) this.sound.syllable(line.who);
     this.box.update(talk, this.input.aim);
     // Confetti still settles, and the cannon follows the crosshair.
@@ -373,6 +373,17 @@ export class Game {
     this.round.state = 'playing';
     this.respawn = CONFIG.elf.respawnDelay;
     this.sound.bells(1);
+    if (this.round.elapsed === 0) this.say(this.round.wave.title);
+  }
+
+  /** Small shapes empty the depot while nobody can see a thing. */
+  private nightfall(before: number, now: number) {
+    const passed = (left: number) => before >= left && now < left;
+    const { dark } = CONFIG.talk;
+    if (passed(dark)) this.sound.dry();
+    if (passed(dark - 0.35)) this.sound.giggle(-0.7);
+    if (passed(dark - 0.9)) this.sound.giggle(0.6);
+    if (passed(dark - 1.3)) this.sound.doors(0);
   }
 
   /** False when nobody is talking, so the press is a shot. */
@@ -441,33 +452,13 @@ export class Game {
       this.say('Delivered. I think.', 'Tove');
     }
     if (round.elapsed < CONFIG.radio.intro[1]) this.radioCue(`wave ${round.wave.name}` as Cue);
-    if (round.wave.name === '3.1' && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('no name');
-    if (round.wave.mailboxes && this.pose.stop === 1 && !this.pose.gliding && !this.radio.busy) {
-      if (!this.asked) {
-        this.asked = true;
-        this.say('Eleven mailboxes. All of them empty.', 'Tove');
-        return;
-      }
-      if (!this.answered) {
-        this.answered = true;
-        this.radioCue('mailboxes');
-      }
-    }
-    if (round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding && !this.radio.busy) {
-      if (!this.asked) {
-        this.asked = true;
-        this.button.showStamp();
-        this.say('Same red stamp on every blank one.', 'Tove');
-        return;
-      }
-      if (!this.answered) {
-        this.answered = true;
-        this.radioCue('stamp');
-      }
+    if (round.wave.mailboxes && this.pose.stop === 1 && !this.pose.gliding) this.radioCue('mailboxes');
+    if (round.wave.stampTalk && !this.asked && this.pose.stop > 0 && !this.pose.gliding) {
+      this.asked = true;
+      this.button.showStamp();
+      this.radio.sulk(20);
     }
     if (round.wave.oldNames && !round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('old names');
-    // By the second stop there is time to look around.
-    if (round.wave.openedMail && this.pose.stop > 0 && !this.pose.gliding) this.radioCue(round.wave.openedMail === 'intact' ? 'toys left' : 'labels gone');
     if (this.emptied >= 3) this.radioCue('reloadKey');
     for (const { brain } of this.elves) {
       if (round.wave.wicks && brain.state === 'hidden' && this.environment.lights.some((l) => l.ready && l.stop === brain.stop && l.beside.some((b) => b.cover === brain.cover))) this.radioCue('lantern');
@@ -820,6 +811,7 @@ export class Game {
       this.effects.snow(at, 14);
       this.sound.deflate();
     };
+    view.update(0, this.pose);
     this.scene.add(view.root);
     this.boss = { brain, view, last: brain.state };
   }
@@ -830,7 +822,7 @@ export class Game {
     boss.brain.update(dt);
     const { state } = boss.brain;
     if (state !== boss.last) {
-      if (state === 'presenting') this.say('Halt! Inspector of Snow.', 'Inspector');
+      if (state === 'presenting') this.say('My papers!', 'Inspector');
       if (state === 'peeking') this.sound.giggle(this.panOf(boss.brain));
       if (state === 'pausing' && boss.brain.phase === 2) {
         this.sound.yelp(this.panOf(boss.brain));
@@ -887,7 +879,7 @@ export class Game {
     });
     const { state } = brain;
     if (state !== this.chase!.last) {
-      if (state === 'hailing') this.say('Courier to starboard! Man the cargo!', 'Brindle');
+      if (state === 'hailing') this.say('Man the cargo!', 'Brindle');
       if (state === 'bracing') {
         this.sound.brace(this.panOf({ x: brain.x + CONFIG.run.stern, z: CONFIG.run.z }));
         if (!this.radio.busy) this.say('Brace!', 'Brindle');

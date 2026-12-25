@@ -1,10 +1,10 @@
 # Conversations
 
-The talks that interrupt the shooting. Change any line right here; the game is built from this text once it is approved.
+The talks that interrupt the shooting. The game says exactly these lines: they live in `src/game/conversations.ts`, and a test compares the two. Change a line in both places.
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** talk 5 is in the game. The other nine wait for approval.
+**Status:** all ten are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`.
 
 ## 1. One night, one route
 
@@ -49,7 +49,7 @@ Before Boss 1, the Tall Order · **reply choice** · *A joke: a very bad bluff.*
 - **Inspector** (happy): So, all in order. Kindly go home.
 - **Tove** (neutral): I have a route to finish.
 
-## 5. The spotter (in the game)
+## 5. The spotter
 
 Wave 2.1, stop 2 · **reply choice** · *Button joins.*
 
@@ -115,12 +115,12 @@ Wave 3.2, stop 3 · *Clue: nobody writes to the elves. The quietest talk, and th
 
 These one-liners during play would otherwise say the same thing twice.
 
-| Where | Now | Becomes |
+| Where | Was | Is |
 |---|---|---|
 | 1.1, Odile | She holds five. Be polite to her. | Wait until one leans out, Stamps. |
 | 1.2, Odile | Opened, toys still inside. What a waste. | *removed* |
 | 1.3, Odile | Every label’s torn off. Odd, that. | *removed* |
-| 2.3, Tove and Odile | The exchange about the stamp | *removed; Odile still goes quiet afterwards* |
+| 2.3, Tove and Odile | The exchange about the stamp | *removed; Button still holds up the stamp, and Odile goes quiet* |
 | Boss 1, Inspector | Halt! Inspector of Snow. | My papers! |
 | Boss 2, Brindle | Courier to starboard! Man the cargo! | Man the cargo! |
 | 3.1, Button | None of these says Button. I checked. | *removed* |

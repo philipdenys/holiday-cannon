@@ -22,14 +22,15 @@ describe('Talks', () => {
     }
   });
 
-  it('happen in waves that exist, once per stop, never during 1.1, between the two on screen', () => {
+  it('happen in waves that exist, once per stop, and never during 1.1', () => {
     const places = TALKS.map((t) => `${t.wave} ${t.stop}`);
     expect(new Set(places).size).toBe(places.length);
     expect(new Set(TALKS.map((t) => t.id)).size).toBe(TALKS.length);
     for (const t of TALKS) {
       expect(CONFIG.waves.map((w) => w.name)).toContain(t.wave);
       if (t.wave === '1.1') expect(t.stop).toBe(0);
-      for (const l of every(t)) expect([t.left, t.right]).toContain(l.who);
+      // Tove always has someone to talk to.
+      expect(new Set(t.lines.map((l) => l.who === 'Tove')).size).toBe(2);
     }
   });
 
@@ -95,6 +96,19 @@ describe('Conversation', () => {
     expect(c.replies).toHaveLength(2);
   });
 
+  it('goes dark first when the lights go out, and a press brings them back', () => {
+    const lines = TALKS.find((t) => t.id === 'one-night')!.lines.filter((l) => l.lightsOut);
+    expect(lines).toHaveLength(1);
+    const c = new Conversation({ ...spotter, lines });
+    c.update(1);
+    expect(c.dark).toBeGreaterThan(0);
+    expect(c.text).toBe('');
+    c.press();
+    expect(c.dark).toBe(0);
+    c.update(0.5);
+    expect(c.text).not.toBe('');
+  });
+
   it('can be skipped at any moment, and shows whole lines at once without motion', () => {
     const c = new Conversation(spotter, true);
     c.update(0.01);
@@ -121,6 +135,13 @@ describe('Conversation', () => {
     r.escape();
     r.state = 'playing';
     expect(JSON.stringify(r)).toBe(before);
+  });
+});
+
+describe('The script', () => {
+  it('is what is said in the game, word for word', () => {
+    const [script] = Object.values(import.meta.glob<string>('../docs/conversations.md', { query: '?raw', import: 'default', eager: true }));
+    for (const t of TALKS) for (const l of every(t)) expect(script).toContain(l.text);
   });
 });
 

@@ -1,7 +1,7 @@
-/** Who can appear in a conversation. */
+/** Who can appear in a conversation. Tove stands on the right, and whoever talks to her on the left. */
 export type Who = 'Tove' | 'Button' | 'Odile' | 'Hobb' | 'Thimble' | 'Brindle' | 'Inspector';
 export type Mood = 'neutral' | 'happy' | 'puzzled';
-export type Line = { who: Who; text: string; mood?: Mood };
+export type Line = { who: Who; text: string; mood?: Mood; /** The lamps go out first, and something giggles. */ lightsOut?: boolean };
 /** What Tove can answer, and what is said because of it. */
 export type Reply = { text: string; then: Line[] };
 export type Talk = {
@@ -9,25 +9,71 @@ export type Talk = {
   /** The wave it interrupts, and the stop where the sledge arrives; stop 0 is before the wave begins. */
   wave: string;
   stop: number;
-  left: Who;
-  right: Who;
   /** Replies follow the line they belong to. */
   lines: (Line & { replies?: [Reply, Reply] })[];
 };
 
-/** Every conversation that interrupts the shooting. No line is longer than fourteen words. */
+/** Every conversation that interrupts the shooting. No line is longer than fourteen words. The script is in `docs/conversations.md`. */
 export const TALKS: Talk[] = [
+  {
+    id: 'one-night',
+    wave: '1.1',
+    stop: 0,
+    lines: [
+      { who: 'Hobb', text: 'One night. One route. Ignore the shed.' },
+      { who: 'Tove', text: 'What’s in the shed?' },
+      { who: 'Hobb', text: 'Nothing with an address.', mood: 'puzzled' },
+      { who: 'Odile', text: 'That giggling was tonight’s mail, leaving. Take the cannon.', lightsOut: true },
+      { who: 'Tove', text: 'And fire what?', mood: 'puzzled' },
+      { who: 'Odile', text: 'Whatever’s in the shed. She holds five. Be polite to her.', mood: 'happy' },
+    ],
+  },
+  {
+    id: 'thieves',
+    wave: '1.2',
+    stop: 1,
+    lines: [
+      { who: 'Tove', text: 'Opened parcels. The toys are still inside.', mood: 'puzzled' },
+      { who: 'Odile', text: 'Who steals a present and leaves the present?' },
+      { who: 'Tove', text: 'Someone in a hurry.' },
+      { who: 'Odile', text: 'Then they’re the worst thieves I ever met. Eyes up, Stamps.', mood: 'happy' },
+    ],
+  },
+  {
+    id: 'duck',
+    wave: '1.3',
+    stop: 1,
+    lines: [
+      { who: 'Tove', text: 'More opened mail. Every label’s been torn off.' },
+      { who: 'Odile', text: 'Only the labels? Not the toys?' },
+      { who: 'Tove', text: 'Toys are fine. There’s a rubber duck here.', mood: 'puzzled' },
+      { who: 'Odile', text: 'Leave the duck, Stamps.', mood: 'happy' },
+      { who: 'Tove', text: 'It’s looking at me.' },
+    ],
+  },
+  {
+    id: 'inspector',
+    wave: 'Boss',
+    stop: 0,
+    lines: [
+      {
+        who: 'Inspector', text: 'Halt! Inspector of Snow. This snow is closed.',
+        replies: [
+          { text: 'Your coat is blinking.', then: [{ who: 'Inspector', text: 'That is a very modern button.', mood: 'puzzled' }] },
+          { text: 'Show me your papers.', then: [{ who: 'Inspector', text: 'Papers! We have those. I. I have those.', mood: 'puzzled' }] },
+        ],
+      },
+      { who: 'Inspector', text: 'So, all in order. Kindly go home.', mood: 'happy' },
+      { who: 'Tove', text: 'I have a route to finish.' },
+    ],
+  },
   {
     id: 'spotter',
     wave: '2.1',
     stop: 1,
-    left: 'Button',
-    right: 'Tove',
     lines: [
       {
-        who: 'Button',
-        text: 'I’m your spotter now. I brought a scarf.',
-        mood: 'happy',
+        who: 'Button', text: 'I’m your spotter now. I brought a scarf.', mood: 'happy',
         replies: [
           { text: 'I work alone.', then: [{ who: 'Button', text: 'Me too. We can do it together.', mood: 'happy' }] },
           { text: 'Can you spot?', then: [{ who: 'Button', text: 'I spotted you, didn’t I?', mood: 'happy' }] },
@@ -35,6 +81,72 @@ export const TALKS: Talk[] = [
       },
       { who: 'Button', text: 'This label’s blank, by the way. I checked twice.', mood: 'puzzled' },
       { who: 'Tove', text: 'Hold on to something.' },
+    ],
+  },
+  {
+    id: 'whose-road',
+    wave: '2.2',
+    stop: 1,
+    lines: [
+      { who: 'Thimble', text: 'So you’re the courier who fires parcels at people.' },
+      { who: 'Tove', text: 'They seem to like it.' },
+      { who: 'Thimble', text: 'Nice sledge. Did they tell you whose road this was?', mood: 'happy' },
+      { who: 'Tove', text: 'The depot’s.' },
+      { who: 'Thimble', text: 'Then read the signposts, courier. Slowly.' },
+    ],
+  },
+  {
+    id: 'old-ink',
+    wave: '2.3',
+    stop: 1,
+    lines: [
+      { who: 'Tove', text: 'Odile. Every blank parcel has the same red stamp.', mood: 'puzzled' },
+      { who: 'Odile', text: 'Does it.', mood: 'puzzled' },
+      { who: 'Tove', text: 'Too faded to read. You’d know it.' },
+      { who: 'Odile', text: 'Old ink. Watch the road.', mood: 'puzzled' },
+      { who: 'Tove', text: 'That’s not an answer.' },
+      { who: 'Odile', text: 'No. It’s a road. Watch it.' },
+    ],
+  },
+  {
+    id: 'ship',
+    wave: 'Boss 2',
+    stop: 0,
+    lines: [
+      {
+        who: 'Brindle', text: 'Courier to starboard! State your business!',
+        replies: [
+          { text: 'Stopping you.', then: [{ who: 'Brindle', text: 'Honest! I like that. Full speed ahead!', mood: 'happy' }] },
+          { text: 'Nice sledge.', then: [{ who: 'Brindle', text: 'Sledge? It is a ship. It simply hasn’t met water.', mood: 'puzzled' }] },
+        ],
+      },
+      { who: 'Tove', text: 'What are you carrying?', mood: 'puzzled' },
+      { who: 'Brindle', text: 'Nothing your depot would ever miss.' },
+    ],
+  },
+  {
+    id: 'labels',
+    wave: '3.1',
+    stop: 1,
+    lines: [
+      { who: 'Button', text: 'I’ve read forty-one labels. None of them says Button.', mood: 'puzzled' },
+      { who: 'Tove', text: 'Any elves at all?' },
+      { who: 'Button', text: 'No. Thimble says you have to check every single one.' },
+      { who: 'Tove', text: 'And if there isn’t one?', mood: 'puzzled' },
+      { who: 'Button', text: 'Then you haven’t checked them all.', mood: 'happy' },
+    ],
+  },
+  {
+    id: 'mailboxes',
+    wave: '3.2',
+    stop: 2,
+    lines: [
+      { who: 'Tove', text: 'Eleven mailboxes back there. All empty.' },
+      { who: 'Button', text: 'We put up a new one every year.' },
+      { who: 'Tove', text: 'Why a new one?', mood: 'puzzled' },
+      { who: 'Button', text: 'In case the old ones were broken.', mood: 'happy' },
+      { who: 'Tove', text: 'Were they?' },
+      { who: 'Button', text: 'No. They open fine.', mood: 'puzzled' },
     ],
   },
 ];

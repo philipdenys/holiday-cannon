@@ -18,7 +18,7 @@ type Entry = {
 
 /** Everything said on the way by Odile, and by Button once he rides along. No line is longer than eight words. */
 export const LINES = {
-  'wave 1.1': { lines: ['She holds five. Be polite to her.'], tip: true },
+  'wave 1.1': { lines: ['Wait until one leans out, Stamps.'], tip: true },
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
   'wave 1.3': { lines: ['They’ve found their running legs.'], tip: true },
   crates: { lines: ['Someone’s behind those crates.'], tip: true },
@@ -30,16 +30,12 @@ export const LINES = {
   lantern: { lines: ['Shoot that lantern. See who’s hiding.'], tip: true },
   'old names': { lines: ['Those signs are older than the depot.'], tip: true },
   'wave 2.3': { lines: ['Long runs now. They stop halfway.'], tip: true },
-  /** Tove has just asked about the stamp. She changes the subject, then says nothing for a good while. */
-  stamp: { lines: ['Old ink. Watch the road.'], urgent: true, silence: 20 },
   crew: { lines: ['Watch the order they pop up.'], tip: true },
   captain: { lines: ['Catch her between the trees.'], tip: true },
   'one foot': { lines: ['Stamps, that drift is one foot deep.'], urgent: true },
   'wave 3.1': { lines: ['Two hats, one elf. One never blinks.'], tip: true },
   'wave 3.2': { lines: ['Stackers. Any hit brings the lot down.'], tip: true },
-  /** Tove has just counted them out loud. */
-  mailboxes: { lines: ['One for every year. Maybe this one.'], who: 'Button', urgent: true, silence: 8 },
-  'no name': { lines: ['None of these says Button. I checked.'], who: 'Button' },
+  mailboxes: { lines: ['Count the mailboxes. I always do.'], who: 'Button', urgent: true, silence: 8 },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },
   pines: { lines: ['Nothing gets delivered through a pine, Stamps.'], tip: true },
   reloadKey: { lines: ['Press R while they’re hiding, Stamps.'], tip: true },
@@ -53,8 +49,6 @@ export const LINES = {
   hare: { lines: ['The hare didn’t order anything.'] },
   raccoon: { lines: ['Raccoons don’t sign for parcels, Stamps.'] },
   hurry: { lines: ['Fifteen seconds, Stamps. Make them count.'], urgent: true },
-  'toys left': { lines: ['Opened, toys still inside. What a waste.'], tip: true },
-  'labels gone': { lines: ['Every label’s torn off. Odd, that.'], tip: true },
   labels: { lines: ['So that’s where the labels went.'], urgent: true },
 } satisfies Record<string, Entry>;
 export type Cue = keyof typeof LINES;
@@ -104,6 +98,11 @@ export class Radio {
   hold(seconds: number) {
     this.busyUntil = this.clock + seconds;
     this.quietUntil = Math.max(this.quietUntil, this.busyUntil + 0.4);
+  }
+
+  /** Odile has nothing to say for a while. Only something urgent gets through. */
+  sulk(seconds: number) {
+    this.quietUntil = Math.max(this.quietUntil, this.clock + seconds);
   }
 
   /** Returns the line to say, or null when she had better keep quiet. Asking again later is fine. */

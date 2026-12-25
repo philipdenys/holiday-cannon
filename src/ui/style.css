@@ -99,23 +99,27 @@ body.playing, body.playing #scene { cursor: none; }
 /* Conversations. The HUD lies on top, so its crosshair can pick an answer. */
 #talk { position: fixed; inset: 0; pointer-events: none; font-size: var(--u); background: linear-gradient(#1d274733, #1d2747aa); animation: appear 0.25s; transition: opacity 0.22s; }
 #talk.closing { opacity: 0; }
+/* The lights are out. */
+#talk::before { content: ''; position: fixed; inset: 0; background: #0a0f1f; opacity: 0; transition: opacity 0.12s; z-index: 2; }
+#talk.dark::before { opacity: 1; }
+body.talking:has(#talk.dark) #hud { visibility: hidden; }
 body.talking, body.talking #scene { cursor: none; }
 body.talking #cross path { stroke: var(--navy); filter: drop-shadow(1px 0 0 var(--cream)) drop-shadow(-1px 0 0 var(--cream)) drop-shadow(0 1px 0 var(--cream)) drop-shadow(0 -1px 0 var(--cream)); }
 body.talking #ammo, body.talking #reload, body.talking #buttons, body.talking #ring { display: none; }
-#talk .bust { position: absolute; bottom: 9.5em; height: 66vh; transition: filter 0.2s, transform 0.2s; animation: from-left 0.35s ease-out; }
+#talk .bust { position: absolute; bottom: 10.3em; height: 66vh; transition: filter 0.2s, transform 0.2s; animation: from-left 0.35s ease-out; }
 #talk .bust img { height: 100%; display: block; }
 /* The smallest of the elves. */
 #talk .bust.button { height: 58vh; }
 #talk .bust.left { left: calc(50% - min(30em, 44vw)); transform-origin: bottom left; }
 #talk .bust.right { right: calc(50% - min(30em, 44vw)); transform-origin: bottom right; animation-name: from-right; }
 #talk .bust.quiet { filter: brightness(0.62) saturate(0.75); transform: scale(0.94); }
-#talk .sheet { position: absolute; left: 50%; bottom: 2em; width: min(60em, 88vw); height: 8.6em; margin-left: calc(min(60em, 88vw) / -2); background: var(--paper); padding: 2.1em 2.6em 1em; box-shadow: 0.4em 0.4em 0 #1d274788; border-top: 0.35em solid var(--parcel); animation: from-below 0.3s ease-out; }
+#talk .sheet { position: absolute; left: 50%; bottom: 2.8em; width: min(60em, 88vw); height: 8.6em; margin-left: calc(min(60em, 88vw) / -2); background: var(--paper); padding: 2.1em 2.6em 1em; box-shadow: 0.4em 0.4em 0 #1d274788; border-top: 0.35em solid var(--parcel); animation: from-below 0.3s ease-out; }
 #talk .sheet p { font: 2.1em/1.25 'Patrick Hand', cursive; }
 #talk .sheet .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #talk .name { position: absolute; top: -1.05em; left: 1em; font: 1.9em 'Patrick Hand', cursive; background: var(--navy); color: var(--paper); padding: 0.05em 0.9em; }
 #talk .name.right { left: auto; right: 1em; }
 #talk .more { position: absolute; right: 1em; bottom: 0.35em; font-size: 1.6em; animation: nod 0.7s infinite alternate; }
-#talk .replies { position: absolute; left: 50%; bottom: 15em; transform: translateX(-50%); display: grid; gap: 1em; }
+#talk .replies { position: absolute; left: 50%; bottom: 15.8em; transform: translateX(-50%); display: grid; gap: 1em; }
 /* Parcel labels: one corner cut off, with a hole for the string. */
 #talk .reply { background: radial-gradient(circle at 1.05em 50%, var(--navy) 0.24em, transparent 0.27em) var(--paper); font: 2em 'Patrick Hand', cursive; padding: 0.45em 1.2em 0.45em 2em; white-space: nowrap; clip-path: polygon(0.8em 0, 100% 0, 100% 100%, 0.8em 100%, 0 70%, 0 30%); animation: appear 0.25s; }
 #talk .reply b { font: 700 0.6em Inter, sans-serif; border: 2px solid var(--navy); padding: 0 0.4em; margin-right: 0.8em; vertical-align: 0.15em; }
