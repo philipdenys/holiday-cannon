@@ -111,6 +111,12 @@ export class Round {
     return CONFIG.round.recoveryBonus;
   }
 
+  /** A Stacker's tower comes down with him. */
+  topple(): number {
+    this.score += CONFIG.tower.bonus;
+    return CONFIG.tower.bonus;
+  }
+
   /** Snow or light got someone: a small bonus that leaves the streak alone. */
   trick(bonus: number): number {
     this.tricks++;

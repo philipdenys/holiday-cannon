@@ -79,6 +79,22 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
       }
     }
   }
+  // A Stacker's tower counts as the Stacker.
+  for (const elf of elves) {
+    if (!elf.hittable || elf.tower === null) continue;
+    const { scale, forgiveness } = elf.tuning;
+    let height: number = CONFIG.tower.base;
+    for (const h of CONFIG.tower.parcels) {
+      sphere.center.set(elf.x, elf.y + (height + h / 2) * scale, elf.z);
+      height += h;
+      sphere.radius = 0.27 * scale + forgiveness;
+      if (!ray.intersectSphere(sphere, tmp)) continue;
+      const d = tmp.distanceTo(ray.origin);
+      if (d >= distance) continue;
+      distance = d;
+      shot = { point: sphere.center.clone(), elf, surface: 'elf' };
+    }
+  }
   for (const elf of elves) {
     const hat = elf.decoy;
     if (!hat) continue;

@@ -14,6 +14,10 @@ export type Wave = {
   wicks?: number;
   /** Share of the elves who are Hatstands. */
   hatstands?: number;
+  /** Share of the elves who are Stackers. */
+  stackers?: number;
+  /** Eleven empty mailboxes stand in a row, one for every year without mail. */
+  mailboxes?: boolean;
   /** Heights at which elves show themselves, the newest last. Without it they stay on the ground. */
   levels?: Level[];
   stars: number[];
@@ -135,7 +139,19 @@ export const CONFIG = {
       exposed: [0.8, 1.2],
       dashChance: 0.35,
     },
+    /** Carries a tower of parcels on his head. Slow, and always goes the long way round; it wobbles before he moves. */
+    stacker: {
+      ringTime: 7.2,
+      hidden: [1, 1.6],
+      peek: 0.6,
+      exposed: [1, 1.4],
+      dashSpeed: 4,
+      dashChance: 1,
+      breather: 1.1,
+    },
   } as Record<ElfKind, Partial<ElfTuning>>,
+  /** What a Stacker drops: `parcels` heights from the bottom up, and the points for bringing them down. */
+  tower: { base: 1.18, parcels: [0.42, 0.4, 0.36, 0.34], bonus: 150 },
   /** The long way round, from 2.3: `pause` is the stop halfway across one of the gaps, `chance` how often an elf runs at all.
    *  The run is long, so his ring gets `ring` times as much time. */
   crossing: { pause: 0.9, chance: 0.8, ring: 1.12 },
@@ -305,6 +321,9 @@ export const CONFIG = {
     /** The same pine, with a row of mailboxes instead of the low hatch. */
     post: { front: 3.3, edge: 1.42, load: 5 },
   },
+  /** The eleven of wave 3.2, in a curve `radius` from the second stop: how many, between which angles. Low enough to hide nobody.
+   *  The cannon would cover the gap, and they have to be counted. */
+  mailboxRow: { radius: 7.6, groups: [{ count: 6, from: -0.62, to: -0.03 }, { count: 5, from: 0.23, to: 0.63 }] },
   /** Rope bridges: height at the trees, how far they sag, and how far out an elf runs. */
   bridge: { height: 3.3, sag: 0.35, half: 0.42, out: 2.75 },
   levels: {
@@ -392,7 +411,8 @@ export const CONFIG = {
       ],
       lanterns: [[], [], []],
       signs: [[], [], []],
-      buildings: [['hollow', 'post', 'hollow'], ['post', 'hollow', 'hollow'], ['hollow', 'hollow', 'post']],
+      // No mailboxes at the second stop: eleven others stand there in 3.2, and they have to be counted.
+      buildings: [['hollow', 'post', 'hollow'], ['hollow', 'hollow', 'hollow'], ['post', 'hollow', 'post']],
       bridges: [[[0, 1]], [[2, 1]], [[0, 1], [2, 1]]],
       reach: 2.8,
       labels: true,
@@ -416,8 +436,9 @@ export const CONFIG = {
     { name: '2.3', title: 'The long way round', region: 1, pace: [0.95, 1, 1.05], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, levels: ['ground', 'ground', 'crates', 'tree'], stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
     { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
     { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
+    { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
   ] as Wave[],
 };
 
-export type ElfKind = 'pincher' | 'skitter' | 'wick' | 'hatstand';
+export type ElfKind = 'pincher' | 'skitter' | 'wick' | 'hatstand' | 'stacker';
 export type Random = () => number;

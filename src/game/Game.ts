@@ -35,6 +35,9 @@ type Elf = { brain: ElfBrain; view: ElfView; kind: number; last: ElfState; warne
 const ASPECT = 16 / 9;
 const FOV = 46;
 
+/** A lantern, a hat on a stick or a tower of parcels keeps both hands busy. */
+const handsFree = (kind: ElfKind) => kind === 'pincher' || kind === 'skitter';
+
 /** Connects the rules to the picture, the sound and the player. */
 export class Game {
   readonly round = new Round();
@@ -119,12 +122,14 @@ export class Game {
     const skitter = new ElfBrain(Math.random, stops[0], { kind: 'skitter' });
     const wick = new ElfBrain(Math.random, stops[0], { kind: 'wick' });
     const hatstand = new ElfBrain(Math.random, stops[0], { kind: 'hatstand' });
-    elf.state = skitter.state = wick.state = hatstand.state = 'exposed';
+    const stacker = new ElfBrain(Math.random, stops[0], { kind: 'stacker' });
+    elf.state = skitter.state = wick.state = hatstand.state = stacker.state = 'exposed';
     const views: { root: Object3D; update(dt: number, eye: { x: number; z: number }): void }[] = [
       new ElfView(elf, 0),
       new ElfView(skitter, 1),
       new ElfView(wick, 2),
       new ElfView(hatstand, 0),
+      new ElfView(stacker, 1),
       ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, stops[0], 0, 1))),
       new BossView(new BossBrain(Math.random, stops[0])),
     ];
@@ -376,6 +381,17 @@ export class Game {
       if (this.pose.stop > 0 && !this.pose.gliding) this.radioCue('blank label');
     }
     if (round.wave.name === '3.1' && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('no name');
+    if (round.wave.mailboxes && this.pose.stop === 1 && !this.pose.gliding && !this.radio.busy) {
+      if (!this.asked) {
+        this.asked = true;
+        this.say('Eleven mailboxes. All of them empty.', 'Tove');
+        return;
+      }
+      if (!this.answered) {
+        this.answered = true;
+        this.radioCue('mailboxes');
+      }
+    }
     if (round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding && !this.radio.busy) {
       if (!this.asked) {
         this.asked = true;
@@ -433,21 +449,25 @@ export class Game {
 
   /** Whoever is new in a wave comes out first. A Wick is too slow to race the sledge. */
   private pickKind(running: boolean): ElfKind {
-    const { skitters = 0, wicks = 0, hatstands = 0, crossings } = this.round.wave;
+    const { skitters = 0, wicks = 0, hatstands = 0, stackers = 0, crossings } = this.round.wave;
     if (this.spawned === 0 && crossings) return 'pincher';
+    if (this.spawned === 0 && stackers) return 'stacker';
     if (this.spawned === 0 && hatstands) return 'hatstand';
     if (this.spawned === 0 && (wicks || skitters)) return wicks ? 'wick' : 'skitter';
     const roll = Math.random();
     if (roll < wicks) return running ? 'pincher' : 'wick';
     if (roll < wicks + skitters) return 'skitter';
-    return roll < wicks + skitters + hatstands && !running ? 'hatstand' : 'pincher';
+    if (roll < wicks + skitters + hatstands) return running ? 'pincher' : 'hatstand';
+    // Two towers in one gap would hide each other.
+    const towering = this.elves.some((e) => e.brain.tower !== null);
+    return roll < wicks + skitters + hatstands + stackers && !running && !towering ? 'stacker' : 'pincher';
   }
 
   /** The newest level comes first, and the next elf usually shows up on a different one from the last. */
   private pickLevel(kind: ElfKind, running: boolean): Level {
     const levels = this.round.wave.levels ?? ['ground'];
-    // A lantern or a hat on a stick needs the side of a tree.
-    if (running || kind === 'wick' || kind === 'hatstand') return 'ground';
+    // A lantern, a hat on a stick or a tower of parcels needs the side of a tree.
+    if (running || !handsFree(kind)) return 'ground';
     // Where a new type is introduced, the ground shows best what he does.
     const { skitters, wicks, crossings } = this.round.wave;
     if (this.spawned === 0) return skitters || wicks || crossings ? 'ground' : levels.at(-1)!;
@@ -463,8 +483,7 @@ export class Game {
       kind,
       occupied: this.occupied,
       avoid: this.elves.filter((e) => e.brain.stop === this.route.stops[stop]).map((e) => e.brain.cover),
-      // A lantern or a hat on a stick leaves no hand free.
-      carrying: carrying && kind !== 'wick' && kind !== 'hatstand',
+      carrying: carrying && handsFree(kind),
       pace: pace[stop],
       dashPace: dash,
       crossings,
@@ -484,8 +503,10 @@ export class Game {
         .sort((a, b) => a.brain.ringLeft - b.brain.ringLeft)[0];
     if (!target) return this.ring.hide();
     const { x, y, z, ringLeft, ringTotal, tuning } = target.brain;
-    const at = this.onScreen(new Vector3(x, y + 0.85 * tuning.scale, z));
-    const top = this.onScreen(new Vector3(x, y + 1.85 * tuning.scale, z));
+    // Wide enough for a tower of parcels.
+    const [middle, height] = target.brain.tower === null ? [0.85, 1.85] : [1.35, 2.95];
+    const at = this.onScreen(new Vector3(x, y + middle * tuning.scale, z));
+    const top = this.onScreen(new Vector3(x, y + height * tuning.scale, z));
     this.ring.show(at.x, at.y, ((top.y - at.y) / 2) * innerHeight, ringLeft / ringTotal);
   }
 
@@ -559,6 +580,7 @@ export class Game {
         this.effects.confetti(shot.point);
         this.sound.hit(this.round.streak + 1);
         this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
+        if (shot.elf.kind === 'stacker') this.topple(shot.elf, at);
         if (first && !this.ride) this.toveDue = true;
         if (this.button.root.visible && this.round.streak === 5) {
           this.button.cheer();
@@ -579,6 +601,25 @@ export class Game {
       }
       this.hud.popup(shot.surface === 'tree' || shot.surface === 'crates' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
     }, shot.surface === 'tree' || shot.surface === 'snow');
+  }
+
+  /** Down comes the tower, all around him. */
+  private topple(elf: ElfBrain, at: Vector3) {
+    this.sound.topple(at.x);
+    this.hud.popup(`Toppled +${this.round.topple()}`, at.x, at.y + 0.3);
+    const { scale } = elf.tuning;
+    let y: number = CONFIG.tower.base;
+    CONFIG.tower.parcels.forEach((h, i) => {
+      const box = createStolenParcel(i + 1);
+      box.scale.setScalar(scale * 1.15);
+      const from = new Vector3(elf.x, elf.y + (y + h / 2) * scale, elf.z);
+      y += h;
+      // Two to either side, clear of the elf, and a little towards the sledge.
+      const { rx, rz } = elf.stop.frames[elf.cover];
+      const aside = (i % 2 ? 1 : -1) * (0.9 + i * 0.35);
+      const to = new Vector3(elf.x + rx * aside - rz * 0.8, 0.2, elf.z + rz * aside + rx * 0.8);
+      this.effects.fly(box, from, to, 0.45 + i * 0.1, 0.6, () => this.effects.snow(to, 8));
+    });
   }
 
   /** The gift sails back to the sledge while the elf dives for cover. */
@@ -697,6 +738,7 @@ export class Game {
   }
 
   private layClues() {
+    if (this.environment instanceof Environment) this.environment.mailboxes = !!this.round.wave.mailboxes;
     if (this.environment instanceof Environment) this.environment.oldNames = !!this.round.wave.oldNames;
     if (this.environment instanceof Environment) this.environment.crates = !!this.round.wave.levels?.includes('crates');
     if (this.openedMail) this.scene.remove(this.openedMail);
@@ -961,6 +1003,7 @@ export class Game {
         if (state === 'peeking' && !e.warned && !this.ride) {
           if (e.brain.kind === 'wick') this.sound.squeak(at.x);
           else if (e.brain.kind === 'hatstand') this.sound.snort(this.panOf(e.brain.spot));
+          else if (e.brain.kind === 'stacker') this.sound.cardboard(at.x);
           else if (e.brain.kind === 'skitter') this.sound.jingle(at.x);
           else this.sound.giggle(at.x);
           // Button falls for the hat every time.
@@ -974,6 +1017,7 @@ export class Game {
           this.hud.popup('Got away!', at.x, at.y + 0.15, 'away');
         }
       }
+      if (state !== e.last && state === 'resting' && e.brain.kind === 'stacker') this.sound.cardboard(this.panOf(e.brain));
       // Halfway across, a Pincher cannot resist a giggle.
       if (state !== e.last && state === 'resting' && e.brain.kind === 'pincher') this.sound.giggle(this.panOf(e.brain));
       e.last = e.brain.state;

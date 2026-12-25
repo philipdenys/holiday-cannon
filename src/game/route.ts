@@ -88,6 +88,17 @@ function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
   ];
 }
 
+/** Where the eleven mailboxes stand, oldest first. */
+export const mailboxSpots = (stop: Point & { yaw: number }) => {
+  const { radius, groups } = CONFIG.mailboxRow;
+  return groups.flatMap(({ count, from, to }) =>
+    Array.from({ length: count }, (_, i) => {
+      const a = from + ((to - from) * i) / (count - 1);
+      return ahead(stop, Math.sin(a) * radius, Math.cos(a) * radius);
+    }),
+  );
+};
+
 /** Height of a rope bridge, `k` of the way across. */
 export const bridgeHeight = (k: number) => CONFIG.bridge.height - CONFIG.bridge.sag * 4 * k * (1 - k);
 

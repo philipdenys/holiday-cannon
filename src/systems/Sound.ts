@@ -4,7 +4,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -93,6 +93,30 @@ export class Sound {
       s.voice(out, 0.09, 0.09, { pitch: [p, p * 0.7], vowel: oo, size: 1.15, vol: 0.9, breath: 0.6 });
       s.noise(out, 0.22, 0.08, { freq: 1500, q: 1.2, vol: 0.45, attack: 0.02 });
       s.voice(out, 0.29, 0.13, { pitch: [p * 1.2, p * 0.75], vowel: oo, to: eh, size: 1.15, vol: 1, breath: 0.6 });
+    });
+  }
+
+  /** "Crrk-crrrk": cardboard under too much weight. A Stacker is about to move. */
+  cardboard(pan: number) {
+    this.play('cardboard', pan, 0.3, (s, out) => {
+      for (const [start, count] of [[0, 9], [0.3, 13]]) {
+        for (let i = 0; i < count; i++) {
+          const at = start + i * 0.024 * vary(0.25);
+          s.noise(out, at, 0.028, { freq: 1150 + i * 70 + Math.random() * 250, q: 2.5, vol: 0.6 + 0.4 * Math.random(), attack: 0.003 });
+          s.tone(out, at, 0.02, [420 + i * 14, 300], 0.2, 'triangle');
+        }
+      }
+    });
+  }
+
+  /** A whole tower of parcels comes down, one after the other. */
+  topple(pan: number) {
+    this.play('topple', pan, 0.4, (s, out) => {
+      [0.05, 0.17, 0.27, 0.42].forEach((at, i) => {
+        s.tone(out, at, 0.13, [290 - i * 30, 110], 0.45);
+        s.noise(out, at, 0.08, { freq: 900 - i * 90, q: 0.8, vol: 1 });
+        s.noise(out, at + 0.03, 0.05, { freq: 2600, q: 1.2, vol: 0.4 });
+      });
     });
   }
 

@@ -96,7 +96,7 @@ export class ElfBrain {
       this.tuning.peekReach += more;
       this.tuning.seatReach += more;
     }
-    this.crossings = options.crossings ?? false;
+    this.crossings = options.crossings || this.kind === 'stacker';
     if (this.crossings) {
       const { pause, chance, ring } = CONFIG.crossing;
       this.tuning.breather ||= pause;
@@ -247,6 +247,13 @@ export class ElfBrain {
     // (-rz, rx) points back towards the player.
     const near = 0.2 * this.tuning.scale;
     return { x: this.x + rx * reach - rz * near, y: 0.42 * this.tuning.scale + this.high, z: this.z + rz * reach + rx * near };
+  }
+
+  /** How badly his tower of parcels sways, 0 to 1. It is worst just before he moves. Null when he carries none. */
+  get tower() {
+    if (this.kind !== 'stacker' || ['delivered', 'leaving', 'gone'].includes(this.state)) return null;
+    if (this.state === 'startled') return 1;
+    return this.state === 'exposed' || this.state === 'resting' ? 0.15 + 0.85 * this.progress ** 2 : 0.25;
   }
 
   /** The hat on a stick, while it shows. It stands where an elf would lean out. */

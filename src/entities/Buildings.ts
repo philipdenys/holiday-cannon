@@ -1,7 +1,7 @@
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../game/config';
-import { bridgeHeight, type BuildingKind, type Perch } from '../game/route';
+import { bridgeHeight, mailboxSpots, type BuildingKind, type Perch } from '../game/route';
 import { COLORS } from '../scene/palette';
 import { fadedName } from './Street';
 import { createTreeGeometry, paint } from './tree';
@@ -171,6 +171,28 @@ function postGeometry(snow: string, tree: string) {
     k.lump(snow, [x, 1.42, z], [0.3, 0.09, 0.34]);
   }
   return k.geometry();
+}
+
+/** Eleven mailboxes in a curve around a stop, one for every year without mail: the first grey and deep in the snow, the last nearly new. */
+export function createMailboxRow(stop: { x: number; z: number; yaw: number }, snow: string) {
+  const k = new Kit();
+  const paints = [COLORS.stoneDark, COLORS.stone, COLORS.tealFaded];
+  mailboxSpots(stop).forEach(({ x, z }, i, all) => {
+    const age = 1 - i / (all.length - 1);
+    const one = new Kit();
+    const color = paints[Math.min(2, Math.floor((1 - age) * 3))];
+    const y = 0.5 - age * 0.16;
+    one.box(COLORS.woodDark, [0, y / 2, 0], [0.09, y, 0.09]);
+    one.box(color, [0, y + 0.1, 0], [0.4, 0.2, 0.44]).wheel(color, [0, y + 0.2, 0], 0.2, 0.44);
+    one.box(COLORS.barnHole, [0, y + 0.11, 0.225], [0.31, 0.17, 0.02]).wheel(COLORS.barnHole, [0, y + 0.2, 0.225], 0.155, 0.02);
+    one.box(color, [0, y - 0.1, 0.25], [0.36, 0.2, 0.03], [0.2, 0, 0]);
+    one.lump(snow, [0, y + 0.39, 0], [0.19, 0.04 + age * 0.07, 0.22]).lump(snow, [0, 0, 0], [0.3 + age * 0.12, 0.06 + age * 0.14, 0.26 + age * 0.1]);
+    // Leaning a little more the longer they have stood there.
+    k.add(one.geometry().rotateZ((i % 2 ? 1 : -1) * age * 0.14).rotateY(Math.atan2(stop.x - x, stop.z - z)).translate(x, 0, z));
+  });
+  const row = new Mesh(k.geometry(), material);
+  row.castShadow = row.receiveShadow = true;
+  return row;
 }
 
 /** Planks an elf can stand on, in world coordinates; these stop a parcel. */

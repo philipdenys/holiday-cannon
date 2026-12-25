@@ -1,7 +1,7 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
-import { Building, clearOfHatches, createBridge } from '../entities/Buildings';
+import { Building, clearOfHatches, createBridge, createMailboxRow } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
 import { createCrates } from '../entities/Crates';
 import { CONFIG } from '../game/config';
@@ -47,6 +47,7 @@ function distanceToLine(x: number, z: number, ax: number, az: number, bx: number
 export class Environment {
   readonly trees: Mesh[] = [];
   readonly root = new Group();
+  private row: Mesh | null = null;
   /** Planks of the rope bridges. */
   private bridges: Mesh[] = [];
   /** Cottages and hollow pines, where the Clearing has plain pines. */
@@ -188,6 +189,8 @@ export class Environment {
       scene.add(this.aurora.root);
     }
     if (route.region.labels) {
+      this.row = createMailboxRow(route.stops[1], look.snow);
+      scene.add(this.row);
       const { wide, tall } = CONFIG.buildings.hollow;
       const kinds = route.stops.flatMap((s) => s.buildings ?? []);
       this.trees.forEach((tree, i) => {
@@ -207,6 +210,11 @@ export class Environment {
   /** Everything that stops a parcel. */
   get blocks() {
     return [...this.trees, ...this.bridges, ...(this.stacks[0]?.visible ? this.stacks : [])];
+  }
+
+  /** Eleven empty mailboxes at the second stop. */
+  set mailboxes(on: boolean) {
+    if (this.row) this.row.visible = on;
   }
 
   set snowing(on: boolean) {

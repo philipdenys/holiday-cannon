@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, CircleGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
-import type { ElfKind } from '../game/config';
+import { CONFIG, type ElfKind } from '../game/config';
 import type { ElfBrain } from '../game/ElfBrain';
 import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
@@ -29,6 +29,7 @@ const wideBrim = new CylinderGeometry(0.6, 0.66, 0.06, 10);
 const crown = [new CylinderGeometry(0.24, 0.34, 0.24, 9).translate(0, 0.12, 0), new CylinderGeometry(0.1, 0.24, 0.2, 9).translate(0, 0.1, 0)];
 /** Half a disc, flat side down. */
 const bicorne = new CylinderGeometry(0.62, 0.62, 0.2, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(-Math.PI / 2);
+const porter = new CylinderGeometry(0.42, 0.36, 0.2, 9);
 const rod = new CylinderGeometry(0.028, 0.034, 1, 6).translate(0, 0.5, 0);
 const halo = new CircleGeometry(1, 14);
 const haze = new MeshBasicMaterial({ color: COLORS.lantern, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false, fog: false });
@@ -66,7 +67,21 @@ export function createStolenParcel(kind: number) {
   return g;
 }
 
-/** An elf's head: a Pincher's long red hat, which the boss wears too, a Skitter's blue bobble hat, a Wick's wide lilac one or a Hatstand's puffy orange cap. */
+/** A Stacker's tower, taller than he is himself. Stolen mail, every one. */
+export function createTower() {
+  let y: number = CONFIG.tower.base;
+  return CONFIG.tower.parcels.map((h, i) => {
+    const g = new Group();
+    const w = 0.62 - i * 0.05;
+    g.add(mesh(box, i % 2 ? COLORS.magenta : COLORS.teal, 0, h / 2, 0, w, h, 0.46), mesh(box, COLORS.cream, 0, h / 2, 0, 0.08, h + 0.012, 0.472), mesh(box, COLORS.label, w * 0.28, h * 0.4, 0.236, 0.15, 0.11, 0.01));
+    g.rotation.y = (i % 2 ? 1 : -1) * 0.12;
+    g.position.y = y;
+    y += h;
+    return g;
+  });
+}
+
+/** An elf's head: a Pincher's long red hat, which the boss wears too, a Skitter's blue bobble hat, a Wick's wide lilac one, a Hatstand's puffy orange cap or a Stacker's flat yellow one. */
 export function createHead(kind: ElfKind | 'captain' = 'pincher') {
   const head = new Group();
   const hat: Group[] = [];
@@ -102,6 +117,15 @@ export function createHead(kind: ElfKind | 'captain' = 'pincher') {
     cap.position.y = 0.1;
     head.add(cap);
     hat.push(cap, puff);
+    return { head, hat, eyes, smile: grin, mouth, tongue };
+  }
+  if (kind === 'stacker') {
+    // A loading-bay porter's cap: flat, so things stay on it.
+    const cap = new Group();
+    cap.position.y = 0.1;
+    cap.add(mesh(porter, COLORS.yellow, 0, 0.13, 0), mesh(box, COLORS.yellow, 0, 0.06, 0.4, 0.44, 0.05, 0.24));
+    head.add(cap);
+    hat.push(cap);
     return { head, hat, eyes, smile: grin, mouth, tongue };
   }
   if (kind === 'captain') {
@@ -182,6 +206,8 @@ export class ElfView {
   private last: { x: number; z: number };
   private pile = createPile();
   private decoy: Group | null = null;
+  /** A Stacker's parcels, from the bottom up. */
+  private tower: Group[] = [];
   /** A Wick's lantern on its pole, and the light it throws. */
   private pole: Group | null = null;
   private lamp = new Group();
@@ -233,6 +259,11 @@ export class ElfView {
       body.add(this.pole);
       this.light.add(createPool(1.5, 0.9), new Mesh(halo, haze));
       this.root.add(this.light);
+    }
+
+    if (brain.kind === 'stacker') {
+      this.tower = createTower();
+      body.add(...this.tower);
     }
 
     // Outline covers the elf only, not the parcel he opens later.
@@ -307,6 +338,14 @@ export class ElfView {
           headNod = 0.08;
           break;
         }
+        if (brain.tower !== null) {
+          // Far too busy balancing to pull faces.
+          lean = -brain.side * 0.05;
+          armOut = [2.5, 2.5];
+          wide = 1.2;
+          headNod = -0.1;
+          break;
+        }
         if (brain.t > 0.25) {
           tongue = true;
           open = 0.8;
@@ -324,6 +363,12 @@ export class ElfView {
           open = 0.8;
           armOut = [2.45 + Math.sin(c * 22) * 0.18, 2.45 - Math.sin(c * 22) * 0.18];
           headTilt = Math.sin(c * 9) * 0.16;
+          break;
+        }
+        if (brain.tower !== null) {
+          armOut = [2.5, 2.5];
+          wide = 1.2 + 0.3 * brain.progress;
+          open = brain.progress > 0.6 ? 0.7 : 0;
           break;
         }
         if (careful) {
@@ -361,12 +406,17 @@ export class ElfView {
       // falls through
       case 'dashing': {
         turn = facePlayer + brain.heading * 1.25;
-        const beat = careful && brain.state === 'dashing' ? 11 : 20;
+        const beat = (careful || brain.tower !== null) && brain.state === 'dashing' ? 11 : 20;
         const stride = Math.sin(c * beat);
         legForward = [stride, -stride];
         armForward = [-stride * 0.9, stride * 0.9];
         lift = Math.abs(Math.cos(c * beat)) * (beat < 20 ? 0.05 : 0.12);
         droop = 0.25;
+        if (brain.tower !== null) {
+          armOut = [2.5, 2.5];
+          armForward = [0, 0];
+          tongue = false;
+        }
         break;
       }
       case 'startled':
@@ -455,6 +505,15 @@ export class ElfView {
       }
     }
 
+    const sway = brain.tower;
+    this.tower.forEach((p, i) => {
+      p.visible = sway !== null;
+      if (sway === null) return;
+      // Every parcel lags a little behind the one below it.
+      const swing = Math.sin(c * 7 - i * 0.7) * sway;
+      p.position.x = swing * 0.055 * (i + 1);
+      p.rotation.z = -swing * 0.1;
+    });
     if (this.decoy) {
       const hat = brain.decoy;
       this.decoy.visible = !!hat;

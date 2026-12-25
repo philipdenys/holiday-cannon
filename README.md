@@ -66,4 +66,6 @@ Region 3, the Sorting Pines, has begun: the elves' forest, under a green aurora,
 
 The Sorting Pines has cover of its own: giant hollow pines with a low and a high hatch that flap open just before someone appears, rows of empty mailboxes in front of some pines, and rope bridges that elves run out onto. Parcels fly between the ropes, but not through the planks. Hatstands stay on the ground, since they need both sides of a tree; almost everyone else goes up.
 
+Wave 3.2 brings Stackers in flat yellow caps, each with a tower of stolen parcels on his head. A Stacker always crosses the whole row, slowly, and his tower sways and creaks before every move. Any hit, on him or the tower, brings it all down for a bonus. Eleven empty mailboxes stand at the second stop, one for every year without mail. Add `?wave=3.2` to the address to go straight there.
+
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.
