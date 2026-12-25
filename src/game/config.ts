@@ -70,7 +70,7 @@ export type Wave = {
   respawn?: number;
   /** Seconds they stay with their present, when it is not `delightTime`. */
   delight?: number;
-  /** No raccoon and no hare. */
+  /** No animals at all. */
   noAnimals?: boolean;
   /** Tove's remark in the ledger after finishing it. */
   note?: string;
@@ -221,6 +221,12 @@ export const CONFIG = {
     peekReach: 2.5,
     raccoonSpeed: 2.6,
     hareSpeed: 3.6,
+    badgerSpeed: 1.6,
+    badgerFlee: 3.2,
+    /** Seconds a badger sits on a parcel. */
+    sit: 2.2,
+    /** The owl: seconds to come down, on the branch, and to get away; and where it comes from, beside and above the branch. */
+    owl: { land: 1.3, perch: 2.8, leave: 1.3, from: { out: 6, up: 6 } },
     fleeSpeed: 6.5,
     /** How long a raccoon stays behind a tree, ready to chase out an elf. */
     lurk: 2.5,

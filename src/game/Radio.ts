@@ -62,6 +62,8 @@ export const LINES = {
   lastChance: { lines: ['Lose one more and we’re done, Stamps.'], urgent: true },
   hare: { lines: ['The hare didn’t order anything.'] },
   raccoon: { lines: ['Raccoons don’t sign for parcels, Stamps.'] },
+  owl: { lines: ['Owls have their own post, Stamps.'] },
+  badger: { lines: ['He’s sitting on it. Leave him, Stamps.'] },
   hurry: { lines: ['Fifteen seconds, Stamps. Make them count.'], urgent: true },
   'labels fall': { lines: ['Paper everywhere. Watch both sides.'], tip: true },
   unopened: { lines: ['I’m not opening that.'], who: 'Thimble', urgent: true },

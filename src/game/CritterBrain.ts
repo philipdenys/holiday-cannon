@@ -1,12 +1,15 @@
 import { CONFIG, type Random } from './config';
 import type { Stop } from './route';
 
-export type CritterKind = 'raccoon' | 'hare';
+export type CritterKind = 'raccoon' | 'hare' | 'owl' | 'badger';
 export type CritterState =
   | 'waiting' // behind his tree, already audible
   | 'peeking'
   | 'crossing'
   | 'lurking' // a raccoon behind the elf's tree
+  | 'sitting' // a badger on top of a parcel
+  | 'landing' // an owl on its way down
+  | 'perched'
   | 'startled' // a parcel is on its way
   | 'reacting'
   | 'fleeing'
@@ -24,6 +27,9 @@ function feint(k: number) {
   return d0 + (d1 - d0) * smooth((k - t0) / (t1 - t0));
 }
 
+/** The badger stops halfway to sniff at the snow. */
+const amble = (k: number) => (k < 0.4 ? k : k > 0.6 ? k - 0.2 : 0.4) / 0.8;
+
 /** An animal that crosses between two neighbouring trees. Not a target. Knows nothing about rendering. */
 export class CritterBrain {
   state: CritterState = 'waiting';
@@ -32,7 +38,7 @@ export class CritterBrain {
   duration: number = CONFIG.critter.warning;
   x: number;
   z: number;
-  /** True once the raccoon has run off with a parcel. */
+  /** True once the raccoon has run off with a parcel, or while the badger sits on one. */
   holding = false;
   /** Each raccoon chases out one elf at most. */
   flushed = false;
@@ -61,11 +67,16 @@ export class CritterBrain {
   }
 
   get hittable() {
-    return this.state === 'peeking' || this.state === 'crossing';
+    return ['peeking', 'crossing', 'sitting', 'perched'].includes(this.state);
   }
 
   get progress() {
     return this.duration > 0 ? Math.min(1, this.t / this.duration) : 1;
+  }
+
+  /** The badger, nose down in the snow. */
+  get sniffing() {
+    return this.kind === 'badger' && this.state === 'crossing' && this.progress > 0.4 && this.progress < 0.6;
   }
 
   /** Height of his feet above the snow. */
@@ -82,7 +93,8 @@ export class CritterBrain {
       case 'waiting':
         if (!done) break;
         if (this.kind === 'raccoon') this.enter('peeking', CONFIG.critter.raccoonPeek);
-        else this.runTo(this.cover, 'crossing', CONFIG.critter.hareSpeed);
+        else this.runTo(this.cover, 'crossing', this.kind === 'hare' ? CONFIG.critter.hareSpeed : CONFIG.critter.badgerSpeed);
+        if (this.kind === 'badger') this.duration /= 0.8;
         break;
       case 'peeking': {
         const f = this.stop.frames[this.start];
@@ -93,11 +105,16 @@ export class CritterBrain {
         break;
       }
       case 'crossing':
-        this.slide(this.kind === 'hare' ? feint(this.progress) : this.progress);
+        this.slide(this.kind === 'hare' ? feint(this.progress) : this.kind === 'badger' ? amble(this.progress) : this.progress);
         if (done) this.enter(this.kind === 'raccoon' ? 'lurking' : 'gone', CONFIG.critter.lurk);
         break;
       case 'lurking':
         if (done) this.enter('gone', 0);
+        break;
+      case 'sitting':
+        if (!done) break;
+        this.holding = false;
+        this.flee();
         break;
       case 'reacting':
         if (done) this.flee();
@@ -114,8 +131,12 @@ export class CritterBrain {
     this.enter('startled', 1);
   }
 
-  /** The parcel lands. The raccoon hugs it, the hare jumps over it; then they run. */
+  /** The parcel lands. The raccoon hugs it, the hare jumps over it; then they run. The badger sits down on it, but only once. */
   hit() {
+    if (this.kind === 'badger') {
+      this.holding = !this.holding;
+      return this.holding ? this.enter('sitting', CONFIG.critter.sit) : this.flee();
+    }
     this.holding = this.kind === 'raccoon';
     this.enter('reacting', this.holding ? 0.7 : 0.5);
   }
@@ -124,10 +145,10 @@ export class CritterBrain {
   flee() {
     if (this.state === 'waiting' || this.state === 'lurking') return this.enter('gone', 0);
     const away = (i: number) => Math.hypot(this.stop.frames[i].ax - this.x, this.stop.frames[i].az - this.z);
-    this.runTo(away(this.start) < away(this.cover) ? this.start : this.cover, 'fleeing', CONFIG.critter.fleeSpeed);
+    this.runTo(away(this.start) < away(this.cover) ? this.start : this.cover, 'fleeing', this.kind === 'badger' ? CONFIG.critter.badgerFlee : CONFIG.critter.fleeSpeed);
   }
 
-  private enter(state: CritterState, duration: number) {
+  protected enter(state: CritterState, duration: number) {
     this.state = state;
     this.t = 0;
     this.duration = duration;

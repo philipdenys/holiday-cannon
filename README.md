@@ -47,7 +47,7 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `OwlBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
 - `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
 - `src/ui/`: score labels, pages, sound captions, postmark ring, the conversation box and its portraits
 - `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
@@ -58,7 +58,7 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 
 ## Status
 
-Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions.
+Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions; from wave 1.2 an owl and a badger join them.
 
 Elves show themselves at three heights. In 1.1 they stay beside the trees. From 1.2 they also pop up over stacks of crates or jump on top, and in 1.3 they burst out of the branches as well, a moment after snow sprinkles down. The next elf usually picks a different height from the last. One who is hit up in a tree slides down and opens his parcel in the snow.
 

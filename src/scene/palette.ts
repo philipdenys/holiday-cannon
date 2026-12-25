@@ -41,6 +41,8 @@ export const COLORS = {
   raccoon: '#7E8189',
   raccoonDark: '#33363F',
   hare: '#9A8470',
+  badger: '#66676B',
+  owl: '#7D6853',
   lantern: '#F2A93B',
   lilac: '#B58AE0',
   orange: '#F0803C',

@@ -3,7 +3,7 @@ import type { Cue } from '../systems/Sound';
 /** Sounds that tell the player something. The rest only decorates what can be seen as well. */
 const WORDS: Partial<Record<Cue, string>> = {
   giggle: 'Giggling', gasp: 'A gasp', hail: '“Yoo-hoo!”', jingle: 'Little bells', squeak: 'Squeaking', snort: 'A stifled laugh', cardboard: 'Creaking boxes',
-  clunk: 'Iron feet', creak: 'Creaking wood', rustle: 'Rustling', brace: '“Brace!”', chitter: 'A raccoon', thump: 'A hare', topple: 'Parcels tumbling', squeal: 'Loudspeakers', doors: 'Barn doors', bells: 'Sleigh bells',
+  clunk: 'Iron feet', creak: 'Creaking wood', rustle: 'Rustling', brace: '“Brace!”', chitter: 'A raccoon', thump: 'A hare', hoot: 'An owl', snuffle: 'A badger', topple: 'Parcels tumbling', squeal: 'Loudspeakers', doors: 'Barn doors', bells: 'Sleigh bells',
 };
 const SECONDS = 1.6;
 

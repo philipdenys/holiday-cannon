@@ -274,10 +274,11 @@ Animals are distractions, not targets. They break the peek-and-shoot rhythm and 
 | --- | --- | --- | --- | --- |
 | **Raccoon** | Built | Sits up beside a tree, then waddles to the elf's tree. An elf hiding there yelps and bolts | Low chitter | Hugs the parcel and runs off with it; the ring closest to closing loses 1 second |
 | **Hare** | Built | Darts out, doubles back, then runs for the next tree | Soft thumps | Jumps over the parcel |
-| **Owl** | Idea | Lands high up and drops snow, pulling the eye upwards | To decide | To decide |
-| **Badger** | Idea | Crosses slowly and blocks the lane | To decide | To decide |
+| **Owl** | Built | Swoops in and lands on a branch full of snow, pulling the eye upwards. The snow falls: no points, but an elf below is snowed in | Two soft hoots | Puffs up, turns its head all the way round and flies off |
+| **Badger** | Built | Plods slowly across and stops halfway to sniff at the snow, blocking the lane | Snuffling | Sits down on the parcel, in the way for 2 more seconds; a second parcel sends him off grumbling |
 
 - **Telling them apart from elves:** no hat, no giggle, no rim outline and no postmark ring.
+- **Order:** each animal comes round once before the first is back. Wave 1.1 has only the raccoon and the hare.
 - **Fairness:** one animal at a time, none in the first 10 seconds of a wave, and a tighter hit area than an elf. The raccoon's penalty never closes a ring by itself.
 - **Quiet clue:** a parcel bursts open only for its owner, so it stays shut when it hits an animal.
 - **Colours:** greys and browns only. No foxes, robins or red squirrels, because red is reserved and orange belongs to the Hatstand.

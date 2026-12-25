@@ -5,7 +5,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, clunk: 1.6, jam: 1.1, squeal: 0.5, announce: 0.44, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, hail: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, clunk: 1.6, jam: 1.1, squeal: 0.5, announce: 0.44, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, hail: 1, chitter: 0.88, hoot: 0.88, snuffle: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85, hum: 0.5, power: 1.6, title: 0.6,
 };
 
@@ -426,6 +426,24 @@ export class Sound {
         s.tone(out, at, 0.09, [170, 70], 0.7);
         s.noise(out, at, 0.07, { freq: 1100, q: 0.7, vol: 0.8 });
       }
+    });
+  }
+
+  /** An owl: two soft, low notes, the second one longer. */
+  hoot(pan: number) {
+    this.play('hoot', pan, 0.2, (s, out) => {
+      for (const [at, long] of [[0, 0.16], [0.26, 0.42]]) {
+        s.tone(out, at, long, [350, 318], 0.6, 'sine', 0.04);
+        s.noise(out, at, long, { freq: 420, q: 3, vol: 0.25, attack: 0.04 });
+      }
+    });
+  }
+
+  /** A badger's nose in the snow: short snorts, and a grumble to finish. */
+  snuffle(pan: number) {
+    this.play('snuffle', pan, 0.2, (s, out) => {
+      for (const at of [0, 0.13, 0.24, 0.42]) s.noise(out, at, 0.08, { freq: [700, 380], q: 1.2, vol: 0.9, attack: 0.015 });
+      s.voice(out, 0.56, 0.22, { pitch: 88, vowel: ah, size: 1.3, vol: 0.8, breath: 0.5, attack: 0.03 });
     });
   }
 

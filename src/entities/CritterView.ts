@@ -17,7 +17,7 @@ function mesh(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, sx =
   return m;
 }
 
-/** An animal, facing +z. No hat and no outline: that is how the player knows not to shoot. */
+/** An animal on four legs, facing +z. No hat and no outline: that is how the player knows not to shoot. */
 export class CritterView {
   readonly root = new Group();
   /** Pivots at the hips, so he can sit up. */
@@ -33,11 +33,12 @@ export class CritterView {
     const raccoon = brain.kind === 'raccoon';
     this.body.position.set(0, 0.26, -0.22);
     if (raccoon) this.raccoon();
+    else if (brain.kind === 'badger') this.badger();
     else this.hare();
     for (const [x, z] of [[-0.16, 0.42], [0.16, 0.42], [-0.17, 0], [0.17, 0]]) {
       const g = new Group();
       g.position.set(x, 0.02, z);
-      g.add(mesh(leg, raccoon ? COLORS.raccoonDark : COLORS.hare));
+      g.add(mesh(leg, brain.kind === 'hare' ? COLORS.hare : COLORS.raccoonDark));
       this.legs.push(g);
       this.body.add(g);
     }
@@ -47,7 +48,7 @@ export class CritterView {
     this.parcel.visible = false;
     this.body.add(this.head, this.tail, this.parcel);
     this.root.add(this.body);
-    this.root.scale.setScalar(raccoon ? 1.35 : 1.15);
+    this.root.scale.setScalar({ raccoon: 1.35, hare: 1.15, badger: 1.4 }[brain.kind as 'hare']);
   }
 
   private raccoon() {
@@ -68,6 +69,21 @@ export class CritterView {
     for (let i = 0; i < 5; i++) {
       tail.add(mesh(ball, i % 2 ? COLORS.raccoonDark : COLORS.raccoon, 0, i * 0.05, -0.08 - i * 0.12, 0.13 - Math.abs(i - 2) * 0.012, 0.13, 0.085));
     }
+  }
+
+  /** Low and broad, with a striped face. */
+  private badger() {
+    const { body, head, tail } = this;
+    body.add(mesh(ball, COLORS.badger, 0, 0.12, 0.18, 0.36, 0.26, 0.5), mesh(ball, COLORS.raccoonDark, 0, 0, 0.18, 0.31, 0.2, 0.44));
+    head.position.set(0, 0.17, 0.72);
+    head.add(mesh(ball, COLORS.cream, 0, 0, 0, 0.19, 0.17, 0.2), mesh(ball, COLORS.cream, 0, -0.05, 0.19, 0.1, 0.085, 0.16), mesh(ball, COLORS.navy, 0, -0.03, 0.34, 0.045));
+    for (const s of [-1, 1]) {
+      const stripe = mesh(box, COLORS.raccoonDark, s * 0.1, 0.065, 0.08, 0.075, 0.14, 0.3);
+      stripe.rotation.set(0.28, -s * 0.22, -s * 0.35);
+      head.add(stripe, mesh(ball, COLORS.cream, s * 0.125, 0.045, 0.19, 0.022), mesh(ball, COLORS.raccoonDark, s * 0.15, 0.15, -0.07, 0.06, 0.06, 0.035), mesh(ball, COLORS.cream, s * 0.155, 0.185, -0.07, 0.035, 0.03, 0.03));
+    }
+    tail.position.set(0, 0.14, -0.3);
+    tail.add(mesh(ball, COLORS.cream, 0, 0, -0.04, 0.08, 0.08, 0.14));
   }
 
   private hare() {
@@ -97,27 +113,37 @@ export class CritterView {
     const dx = brain.x - this.last.x;
     const dz = brain.z - this.last.z;
     this.last = { x: brain.x, z: brain.z };
-    const running = state === 'crossing' || state === 'fleeing';
+    const badger = brain.kind === 'badger';
+    const sitting = state === 'sitting';
+    const running = (state === 'crossing' && !brain.sniffing) || state === 'fleeing';
     let turn = Math.atan2(eye.x - brain.x, eye.z - brain.z);
+    if (brain.sniffing || (badger && state === 'startled')) turn = root.rotation.y;
     if (running) turn = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : root.rotation.y;
     // Turn the short way round
     const off = turn - root.rotation.y;
     root.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 14);
 
     // The raccoon sits up to look at the player and to hug his parcel.
-    const upright = raccoon && (!running || brain.holding) ? 0.95 : 0;
+    const upright = raccoon && (!running || brain.holding) ? 0.95 : sitting ? 0.6 : 0;
     body.rotation.x += (-upright - body.rotation.x) * Math.min(1, dt * 12);
-    head.rotation.x = -body.rotation.x * 0.9;
+    head.rotation.x = -body.rotation.x * 0.9 + (brain.sniffing ? 0.5 + Math.sin(t * 16) * 0.1 : 0);
     head.rotation.z = state === 'peeking' ? Math.sin(t * 6) * 0.15 : 0;
-    const pace = raccoon ? (state === 'fleeing' ? 22 : 13) : 13;
+    const pace = badger ? (state === 'fleeing' ? 15 : 8) : raccoon ? (state === 'fleeing' ? 22 : 13) : 13;
     const step = running ? Math.sin(t * pace) : 0;
     // The raccoon waddles; the hare bounds with front and back pairs.
-    body.rotation.z = raccoon ? step * 0.13 : 0;
+    const waddles = raccoon || badger;
+    body.rotation.z = waddles ? step * (badger ? 0.07 : 0.13) : 0;
     legs.forEach((l, i) => {
-      const swing = raccoon ? (i === 0 || i === 3 ? step : -step) * 0.6 : i < 2 ? -step : step;
+      const swing = waddles ? (i === 0 || i === 3 ? step : -step) * 0.6 : i < 2 ? -step : step;
       l.rotation.x = brain.holding && i < 2 ? -1.1 : swing;
     });
     tail.rotation.set(raccoon ? 0.25 : 0, Math.sin(t * 7) * 0.25, 0);
     this.parcel.visible = brain.holding;
+    if (!badger) return;
+    // He drops onto it with a bump; it is pressed into the snow by the time he gets up.
+    const down = sitting ? Math.min(1, t / 0.18) : 0;
+    root.position.y += sitting ? 0.16 * down * (1 - brain.progress) + Math.sin(down * Math.PI) * 0.25 : 0;
+    this.parcel.position.set(0, -0.28, 0.12);
+    this.parcel.rotation.x = -body.rotation.x;
   }
 }

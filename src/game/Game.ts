@@ -12,6 +12,7 @@ import { OpeningView } from '../entities/OpeningView';
 import { FrankView } from '../entities/FrankView';
 import { FrankerView } from '../entities/FrankerView';
 import { CritterView } from '../entities/CritterView';
+import { OwlView } from '../entities/OwlView';
 import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
 import { createLump, SnowLoadView } from '../entities/SnowLoadView';
@@ -36,6 +37,7 @@ import { Progress } from './Progress';
 import { Settings } from './Settings';
 import { prize, Skins, type SkinId } from './Skins';
 import { CritterBrain, type CritterKind } from './CritterBrain';
+import { OwlBrain } from './OwlBrain';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
 import { SnowLoad } from './SnowLoad';
 import type { StreetLight } from './StreetLight';
@@ -65,7 +67,7 @@ export class Game {
   private captions = new Captions();
   readonly elves: Elf[] = [];
   /** The animal crossing right now, if any. */
-  critter: { brain: CritterBrain; view: CritterView } | null = null;
+  critter: { brain: CritterBrain; view: CritterView | OwlView } | null = null;
   /** The turns in Hats off, and the hats on sticks that show them. */
   hats: HatTurns | null = null;
   private sticks = Array.from({ length: CONFIG.hatTurns.hats }, () => {
@@ -146,7 +148,8 @@ export class Game {
   private hatMourned = false;
   private critterIn = 0;
   private frankIn = 0;
-  private lastCritter: CritterKind = 'hare';
+  /** The animals still to come before one comes round again. */
+  private animals: CritterKind[] = [];
   private time = 0;
   /** A click that came just too early; it fires as soon as the cannon can. */
   private queued = false;
@@ -207,7 +210,8 @@ export class Game {
       new ElfView(wick, 2),
       new ElfView(hatstand, 0),
       new ElfView(stacker, 1),
-      ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, stops[0], 0, 1))),
+      ...(['raccoon', 'hare', 'badger'] as const).map((kind) => new CritterView(new CritterBrain(kind, stops[0], 0, 1))),
+      new OwlView(new OwlBrain(stops[0], new SnowLoad(stops[0], 0, 1))),
       new FrankView(new FrankBrain(Math.random, stops[0], () => [])),
       new BossView(new BossBrain(Math.random, stops[0])),
       new ThimbleView(new ThimbleBrain(Math.random, stops[0])),
@@ -385,6 +389,7 @@ export class Game {
     this.spawned = 0;
     this.hatMourned = this.hatHeard = false;
     this.critterIn = CONFIG.critter.first;
+    this.animals = [];
     this.frankIn = CONFIG.frank.first;
     this.sheet.hide();
     this.blocked = this.emptied = 0;
@@ -1011,6 +1016,16 @@ export class Game {
       this.hud.popup('Just a hare', at.x, at.y + 0.08, 'miss');
       return;
     }
+    if (critter.kind === 'owl') {
+      this.sound.hoot(at.x);
+      this.hud.popup('Just an owl', at.x, at.y + 0.08, 'miss');
+      return;
+    }
+    if (critter.kind === 'badger') {
+      this.sound.snuffle(at.x);
+      this.hud.popup(critter.holding ? 'He sat on it' : 'Just a badger', at.x, at.y + 0.12, 'miss');
+      return;
+    }
     const { ringPenalty } = CONFIG.critter;
     // Only the elf closest to getting away pays, however many are about.
     const cost = !this.ride && [...this.elves].sort((a, b) => a.brain.ringLeft - b.brain.ringLeft).some((e) => e.brain.loseTime(ringPenalty));
@@ -1025,10 +1040,10 @@ export class Game {
     for (const { view } of this.loads) this.scene.add(view.root);
   }
 
-  /** The snow slides off and lands beside the tree. Whoever stands there sees it coming, too late. */
-  private hitBranch(load: SnowLoad, from: Vector3) {
+  /** The snow slides off and lands beside the tree. Whoever stands there sees it coming, too late. An owl gets no points for it. */
+  private hitBranch(load: SnowLoad, from: Vector3, owl = false) {
     // An earlier parcel may have emptied it.
-    if (!load.drop()) return this.round.miss();
+    if (!load.drop()) return void (owl || this.round.miss());
     const { x, z } = load.landing;
     const ground = new Vector3(x, 0.4, z);
     const pan = this.panOf(ground);
@@ -1043,11 +1058,12 @@ export class Game {
       for (const elf of caught) elf.snow(load.cover, load.side);
       if (bossCaught) boss.snow(load.cover, load.side);
       const critter = this.critter?.brain;
-      const animal = !!critter?.hittable && critter.stop === load.stop && load.covers(critter);
+      const animal = !!critter?.hittable && critter.kind !== 'owl' && critter.stop === load.stop && load.covers(critter);
       if (animal) critter.flee();
       this.sound.flump(pan);
       this.effects.snow(ground, 26);
       const at = this.onScreen(ground.clone());
+      if (owl) return void this.elves.some((e) => e.brain.stop === load.stop && e.brain.cover === load.cover && e.brain.lookOut(load.side));
       if (caught.length || bossCaught) this.radio.learned('branch');
       if (caught.length || bossCaught) return this.hud.popup(`Snowed in +${this.round.trick(CONFIG.snowLoad.bonus)}`, at.x, at.y + 0.3);
       // Nobody there, but an elf hiding behind this tree comes to look.
@@ -1741,6 +1757,11 @@ export class Game {
     const { brain, view } = this.critter;
     brain.update(dt);
     view.update(dt, this.pose);
+    if (brain instanceof OwlBrain && brain.state === 'perched' && !brain.shaken) {
+      brain.shaken = true;
+      const { x, y, z } = brain.load.position;
+      this.hitBranch(brain.load, new Vector3(x, y, z), true);
+    }
     if (brain.state === 'lurking' && !brain.flushed) {
       // The short wait lets an elf who just arrived vanish before he bolts.
       const elf = this.elves.find((e) => e.brain.stop === brain.stop && e.brain.cover === brain.cover && !e.brain.aloft && e.brain.state === 'hidden' && e.brain.t > 0.2);
@@ -1755,18 +1776,19 @@ export class Game {
   private addCritter() {
     const [min, max] = CONFIG.critter.every;
     this.critterIn = min + (max - min) * Math.random();
-    // Usually the other animal, so both turn up in a round.
-    const other: CritterKind = this.lastCritter === 'hare' ? 'raccoon' : 'hare';
-    const kind = Math.random() < 0.7 ? other : this.lastCritter;
-    this.lastCritter = kind;
+    // Each comes round once before the first is back. The first wave has only the two that explain themselves.
+    if (!this.animals.length) this.animals = this.waveIndex === 0 ? ['raccoon', 'hare'] : ['raccoon', 'hare', 'owl', 'badger'];
+    let [kind] = this.animals.splice(Math.floor(Math.random() * this.animals.length), 1);
     const elf = this.elves.find((e) => !e.brain.aloft && (e.brain.hittable || e.brain.state === 'hidden'));
-    const brain = CritterBrain.enter(kind, this.route.stops[this.pose.stop], Math.random, elf?.brain.cover);
-    const view = new CritterView(brain);
+    const stop = this.route.stops[this.pose.stop];
+    const owl = kind === 'owl' ? OwlBrain.land(stop, this.loads.map((l) => l.load), Math.random) : null;
+    if (kind === 'owl' && !owl) kind = 'hare';
+    const brain = owl ?? CritterBrain.enter(kind, stop, Math.random, elf?.brain.cover);
+    const view = owl ? new OwlView(owl) : new CritterView(brain);
     this.critter = { brain, view };
     this.scene.add(view.root);
     const pan = this.onScreen(new Vector3(brain.x, 1, brain.z)).x;
-    if (kind === 'raccoon') this.sound.chitter(pan);
-    else this.sound.thump(pan);
+    this.sound[({ raccoon: 'chitter', hare: 'thump', owl: 'hoot', badger: 'snuffle' } as const)[kind]](pan);
   }
 
   /** Keeps as many elves about as the wave asks for at this stop. */

@@ -26,7 +26,7 @@ const VOLUMES = [
 ];
 
 /** Animals get no extra reach: a near miss should never count against the player. */
-const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38] };
+const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38], badger: [0.42, 0.5], owl: [0.42, 0.42] };
 
 /** What the shot meets first. A tree in front of the elf always wins. */
 export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = [], lights: StreetLight[] = [], franks: FrankBrain[] = [], hats: FalseHat[] = []): Shot {
