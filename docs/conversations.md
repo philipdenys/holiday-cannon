@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all fourteen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** the first fourteen are in the game; number fifteen is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -199,6 +199,38 @@ Before wave 4.1 · **reply choice** · *Odile answers the question she dodged in
 - Odile makes no excuse, and Tove does not forgive her out loud. She gives her work to do instead.
 - The last line answers talk 1, where Odile said of the cannon: “Be polite to her.”
 - Hobb’s own side is saved for after Boss 4: “There were too many. I only meant one year.” Odile does not say that he only meant to do it once. The Franks stay unmentioned until they appear in 4.2.
+
+## 15. Before dawn (draft, not in the game)
+
+Wave 4.2, stop 2 · **reply choice** · *Hobb speaks up for the first time since talk 1, over the loudspeakers in the yard. He sends out the Franks. Clue: he is ashamed.*
+
+- **Hobb** (neutral): This is Postmaster Hobb. Those parcels do not exist.
+- **Tove** (neutral): Then what am I firing?
+- **Hobb** (neutral): Clerical errors. My Franks will void every one of them before dawn.
+  - Tove: **What are Franks?** → **Hobb** (happy): Stamping machines. They never ask why.
+  - Tove: **And the elves?** → **Hobb** (puzzled): The register has no elves. I should know.
+- **Tove** (neutral): They’re waving, Hobb. Have you looked?
+- **Hobb** (puzzled): I keep the blinds down. This announcement is over.
+
+*The speaker squeals and cuts out. Then, from behind the walls: clunk-clunk. The first Frank walks in.*
+
+Short lines during the wave:
+
+| When | Who | Line |
+|---|---|---|
+| The first Frank appears | Odile | Wait for the arm, then jam the slot. |
+| First Frank jammed | Odile | Gift-wrapped. He’s never looked better. |
+| A Frank reaches an elf first | Odile | Voided. Get there before the Frank, Stamps. |
+| Stop 3 | Hobb | This is a recorded message. Stop waving. Please. |
+
+Note in the ledger: **“Hobb’s voice cracked. He blamed the speaker.”**
+
+**Why it goes like this**
+
+- The Franks appear only after the talk, so the first stop plays like 4.1 and the player sees who sent them.
+- What the Franks do is said before the choice, so every player knows the threat. How to stop one is left to Odile, at the moment it matters.
+- Nobody says “ashamed”. He cannot look out of the window, and later he claims to be a recording while answering what he sees.
+- Hobb gives no reason yet. “I only meant one year” stays for after Boss 4, and the parcel that keeps being moved aside stays for 4.3.
 
 ## Short lines that change with them
 
