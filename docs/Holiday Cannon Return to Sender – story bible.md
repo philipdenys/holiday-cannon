@@ -241,6 +241,12 @@ They are former sorters struck from the register. Shared look: oversized hat, ro
 
 ![Model sheet of the Pincher elf in front, side and back views, with peek, taunt, dash and sitting poses](../images/pincher-model-sheet.jpeg)
 
+**Frightened elves (wave 3.3).** All five types at once, and the game is over for them.
+
+- **No taunts:** they tremble with their hands clasped and the corners of their mouths down. Pinchers and Hatstands gasp where they used to giggle or snort, at the same moment and just as loud, so the warning stays.
+- **Hiding in earnest:** they stay hidden a little longer, and duck when a parcel lands close by. Only a Stacker cannot, under his tower.
+- **Still delighted:** a hit elf opens his parcel as happily as ever.
+
 ### The Franks (machines)
 
 | Type | Silhouette | Origin and personality | Behaviour | Sound cue | Difficulty | Weak moment |
@@ -461,7 +467,7 @@ The player gets a breather and the characters get to talk. The full script is in
 - **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has its talk before play starts, so learning to shoot is never interrupted.
 - **Nothing is lost:** the clock, combo, score and parcels wait, and nobody is in view.
 - **One job each:** a joke, a relationship or one clue. No talk before Boss 3 hints that the parcels belong to the elves.
-- **Replies:** in three of the ten talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
+- **Replies:** in three of the eleven talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
 - **Once only:** a talk that has been heard is skipped when the wave is replayed, and any talk can be skipped at once.
 - **Portraits:** Tove stands on the right, whoever she talks to on the left. Each of the seven has three expressions: neutral, happy and puzzled. These carry character: Odile’s *puzzled* is guilty, and Thimble’s *happy* is a taunt.
 
@@ -477,8 +483,9 @@ The player gets a breather and the characters get to talk. The full script is in
 | Before Boss 2 | Captain Brindle | Joke, with a reply |
 | 3.1 | Button | Clue: no label carries an elf’s name |
 | 3.2 | Button | Clue: eleven empty mailboxes |
+| 3.3 | Button | The mood turns: the elves are afraid of Tove |
 
-Wave 3.3 and Thimble’s boss fight get theirs when they are built.
+Thimble’s boss fight gets its own when it is built.
 
 ### Opening (25 seconds)
 

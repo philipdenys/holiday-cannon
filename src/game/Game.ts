@@ -431,7 +431,7 @@ export class Game {
     const words = line.split(' ').length;
     const who = speaker(cue);
     this.hud.say(line, readingTime(line), who);
-    if (who === 'Button') this.sound.chatter(words);
+    if (who !== 'Odile') this.sound.chatter(words, who);
     else this.sound.radio(words);
   }
 
@@ -459,6 +459,7 @@ export class Game {
       this.radio.sulk(20);
     }
     if (round.wave.oldNames && !round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('old names');
+    if (round.wave.frightened && this.pose.stop === 2 && !this.pose.gliding) this.radioCue('enough');
     if (this.emptied >= 3) this.radioCue('reloadKey');
     for (const { brain } of this.elves) {
       if (round.wave.wicks && brain.state === 'hidden' && this.environment.lights.some((l) => l.ready && l.stop === brain.stop && l.beside.some((b) => b.cover === brain.cover))) this.radioCue('lantern');
@@ -503,6 +504,16 @@ export class Game {
 
   /** Whoever is new in a wave comes out first. A Wick is too slow to race the sledge. */
   private pickKind(running: boolean): ElfKind {
+    if (!this.round.wave.frightened) return this.rollKind(running);
+    // The first is the one everybody knows, so his fear stands out. After that a crew of different types.
+    if (this.spawned === 0) return 'pincher';
+    const about = (kind: ElfKind) => this.elves.some((e) => e.brain.kind === kind && (e.brain.hittable || e.brain.state === 'hidden'));
+    let kind = this.rollKind(running);
+    for (let i = 0; i < 4 && about(kind); i++) kind = this.rollKind(running);
+    return kind;
+  }
+
+  private rollKind(running: boolean): ElfKind {
     const { skitters = 0, wicks = 0, hatstands = 0, stackers = 0, crossings } = this.round.wave;
     if (this.spawned === 0 && crossings) return 'pincher';
     if (this.spawned === 0 && stackers) return 'stacker';
@@ -523,15 +534,15 @@ export class Game {
     // A lantern, a hat on a stick or a tower of parcels needs the side of a tree.
     if (running || !handsFree(kind)) return 'ground';
     // Where a new type is introduced, the ground shows best what he does.
-    const { skitters, wicks, crossings } = this.round.wave;
-    if (this.spawned === 0) return skitters || wicks || crossings ? 'ground' : levels.at(-1)!;
+    const { skitters, wicks, crossings, frightened } = this.round.wave;
+    if (this.spawned === 0) return skitters || wicks || crossings || frightened ? 'ground' : levels.at(-1)!;
     const others = levels.filter((l) => l !== this.lastLevel);
     const choices = others.length && Math.random() < CONFIG.levels.change ? others : levels;
     return choices[Math.floor(Math.random() * choices.length)];
   }
 
   private createBrain(stop: number, carrying: boolean, running = false) {
-    const { pace, dash, crossings } = this.round.wave;
+    const { pace, dash, crossings, frightened } = this.round.wave;
     const kind = this.pickKind(running);
     const brain = new ElfBrain(Math.random, this.route.stops[stop], {
       kind,
@@ -543,6 +554,7 @@ export class Game {
       crossings,
       level: this.pickLevel(kind, running),
       levels: this.round.wave.levels,
+      afraid: frightened,
     });
     this.lastLevel = brain.level;
     return brain;
@@ -639,13 +651,19 @@ export class Game {
         if (shot.elf.kind === 'stacker') this.topple(shot.elf, at);
         if (first && !this.ride) this.toveDue = true;
         if (this.button.root.visible && this.round.streak === 5) {
-          this.button.cheer();
-          this.radioCue('five');
+          // Not while his friends are afraid.
+          if (!this.round.wave.frightened) {
+            this.button.cheer();
+            this.radioCue('five');
+          }
         }
         return;
       }
       this.round.miss();
       this.sound.miss(shot.surface === 'tree' || shot.surface === 'crates');
+      const ducked = this.elves.filter((e) => e.brain.flinch(shot.point));
+      for (const e of ducked) this.sound.gasp(this.panOf(e.brain));
+      if (ducked.length) this.radioCue('flinch');
       if (shot.surface === 'sky') return;
       const indoors = this.ride?.inside && shot.surface !== 'tree';
       this.effects.snow(shot.point, shot.surface === 'tree' ? 20 : 12, indoors ? COLORS.hay : undefined);
@@ -711,7 +729,7 @@ export class Game {
     this.effects.snow(point, 14);
     this.hud.popup('Just a hat', at.x, at.y + 0.1, 'miss');
     // Once a wave is funny; every time is not.
-    if (this.hatMourned || this.radio.busy) return;
+    if (this.hatMourned || this.radio.busy || elf.afraid) return;
     this.hatMourned = true;
     this.say('That was my good hat.', 'Hatstand');
   }
@@ -1043,6 +1061,7 @@ export class Game {
           e.warned = true;
           const pan = this.panOf(e.brain);
           if (e.brain.kind === 'skitter') this.sound.jingle(pan);
+          else if (e.brain.afraid) this.sound.gasp(pan);
           else this.sound.giggle(pan);
           this.button.point(pan);
         }
@@ -1059,9 +1078,10 @@ export class Game {
         const at = this.onScreen(new Vector3(e.brain.x, e.brain.y + CONFIG.elf.scale, e.brain.z));
         if (state === 'peeking' && !e.warned && !this.ride) {
           if (e.brain.kind === 'wick') this.sound.squeak(at.x);
-          else if (e.brain.kind === 'hatstand') this.sound.snort(this.panOf(e.brain.spot));
+          else if (e.brain.kind === 'hatstand') this.sound[e.brain.afraid ? 'gasp' : 'snort'](this.panOf(e.brain.spot));
           else if (e.brain.kind === 'stacker') this.sound.cardboard(at.x);
           else if (e.brain.kind === 'skitter') this.sound.jingle(at.x);
+          else if (e.brain.afraid) this.sound.gasp(at.x);
           else this.sound.giggle(at.x);
           // Button falls for the hat every time.
           this.button.point(this.panOf(e.brain.decoy ?? e.brain.spot));

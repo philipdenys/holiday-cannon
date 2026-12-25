@@ -1,6 +1,6 @@
 # Holiday Cannon — Game Plan
 
-**Status:** V1 and V2 finished, V3 in progress: playable up to wave 3.2  
+**Status:** V1 and V2 finished, V3 in progress: playable up to wave 3.3  
 **Engine:** Three.js  
 **Initial input:** Mouse + keyboard  
 **Future input:** Phone as a motion/aiming controller  
@@ -209,7 +209,7 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 **Goal now:** finish the story up to the twist, without a deadline. In this order:
 
 1. [x] **Conversations** that interrupt the shooting, one for every wave and boss so far. Script in [conversations.md](conversations.md), rules in the bible.
-2. [ ] **Wave 3.3:** mixed crews and frightened elves, with its own talk.
+2. [x] **Wave 3.3:** mixed crews and frightened elves, with its own talk.
 3. [ ] **Boss 3:** Thimble.
 4. [ ] **The twist:** her name appears on the label.
 

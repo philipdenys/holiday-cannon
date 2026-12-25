@@ -149,4 +149,17 @@ export const TALKS: Talk[] = [
       { who: 'Button', text: 'No. They open fine.', mood: 'puzzled' },
     ],
   },
+  {
+    id: 'real-way',
+    wave: '3.3',
+    stop: 1,
+    lines: [
+      { who: 'Tove', text: 'Nobody’s giggling.' },
+      { who: 'Button', text: 'They’re hiding. The real way, not the fun way.', mood: 'puzzled' },
+      { who: 'Tove', text: 'From what?' },
+      { who: 'Button', text: 'You’re wearing the depot’s coat.' },
+      { who: 'Tove', text: 'You’re not scared of me.', mood: 'puzzled' },
+      { who: 'Button', text: 'I was first. You gave me a scarf.', mood: 'happy' },
+    ],
+  },
 ];

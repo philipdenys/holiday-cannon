@@ -38,6 +38,8 @@ export type ElfOptions = {
   /** Levels he may climb to. */
   levels?: Level[];
   nook?: Nook;
+  /** Hides in earnest: longer, and at once when a parcel lands close by. */
+  afraid?: boolean;
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -58,6 +60,7 @@ export class ElfBrain {
   carrying: boolean;
   readonly kind: ElfKind;
   readonly tuning: ElfTuning;
+  readonly afraid: boolean;
   private pace: number;
   private dashPace: number;
   private occupied: (x: number, z: number, self: ElfBrain) => boolean;
@@ -96,6 +99,8 @@ export class ElfBrain {
       this.tuning.peekReach += more;
       this.tuning.seatReach += more;
     }
+    this.afraid = options.afraid ?? false;
+    if (this.afraid) this.tuning.hidden = this.tuning.hidden.map((t) => t * CONFIG.fear.hidden);
     this.crossings = options.crossings || this.kind === 'stacker';
     if (this.crossings) {
       const { pause, chance, ring } = CONFIG.crossing;
@@ -426,6 +431,15 @@ export class ElfBrain {
     if (this.aloft) return this.dive('escaping', 0.32);
     this.cover = this.nearestCover();
     this.runTo(this.cover, 'escaping', CONFIG.elf.escapeSpeed);
+  }
+
+  /** A parcel lands close by. Someone who is afraid drops out of sight; a tower does not allow that. Returns true if he ducks. */
+  flinch(at: { x: number; z: number }) {
+    if (!this.afraid || this.kind === 'stacker' || this.state !== 'exposed') return false;
+    if (Math.hypot(at.x - this.x, at.z - this.z) > CONFIG.fear.flinch) return false;
+    this.dashTo = null;
+    this.duck();
+    return true;
   }
 
   /** A parcel is certain to reach him: he freezes until it lands. */

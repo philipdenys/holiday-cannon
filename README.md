@@ -73,4 +73,6 @@ The Sorting Pines has cover of its own: giant hollow pines with a low and a high
 
 Wave 3.2 brings Stackers in flat yellow caps, each with a tower of stolen parcels on his head. A Stacker always crosses the whole row, slowly, and his tower sways and creaks before every move. Any hit, on him or the tower, brings it all down for a bonus. Eleven empty mailboxes stand at the second stop, one for every year without mail. Add `?wave=3.2` to the address to go straight there.
 
+Wave 3.3 mixes all five crews, and none of them is playing any more. They gasp instead of giggling, tremble instead of pulling faces, and duck when a parcel lands close by. Near the end Thimble calls out from the dark. Add `?wave=3.3` to the address to go straight there.
+
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

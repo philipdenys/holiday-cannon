@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all ten are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`.
+**Status:** all eleven are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`.
 
 ## 1. One night, one route
 
@@ -110,6 +110,19 @@ Wave 3.2, stop 3 · *Clue: nobody writes to the elves. The quietest talk, and th
 - **Button** (happy): In case the old ones were broken.
 - **Tove** (neutral): Were they?
 - **Button** (puzzled): No. They open fine.
+
+## 11. The real way
+
+Wave 3.3, stop 2 · *The mood turns: the elves are afraid of Tove. No joke until the last line.*
+
+- **Tove** (neutral): Nobody’s giggling.
+- **Button** (puzzled): They’re hiding. The real way, not the fun way.
+- **Tove** (neutral): From what?
+- **Button** (neutral): You’re wearing the depot’s coat.
+- **Tove** (puzzled): You’re not scared of me.
+- **Button** (happy): I was first. You gave me a scarf.
+
+Later in the wave, at stop 3, Thimble calls one short line from the dark: “Haven’t you people taken enough?”
 
 ## Short lines that change with them
 

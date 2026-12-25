@@ -317,6 +317,7 @@ export class ElfView {
     let wide = 1;
     let open = 0;
     let tongue = false;
+    let sad = false;
     let armOut = [0.35, 0.35];
     let armForward = [0, 0];
     let legForward = [0, 0];
@@ -344,6 +345,18 @@ export class ElfView {
           armOut = [2.5, 2.5];
           wide = 1.2;
           headNod = -0.1;
+          break;
+        }
+        if (brain.afraid) {
+          // Hands clasped to his chest, and he shakes.
+          lean = -brain.side * 0.12;
+          armForward = [1.3, 1.3];
+          armOut = [-0.5, -0.5];
+          headTilt = Math.sin(c * 40) * 0.035;
+          headNod = 0.1;
+          squash = 0.93;
+          // A Hatstand's cap would hang over his whole face.
+          if (brain.kind !== 'hatstand') droop = 0.95;
           break;
         }
         if (brain.t > 0.25) {
@@ -487,6 +500,14 @@ export class ElfView {
       }
     }
 
+    if (brain.afraid && ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'escaping'].includes(brain.state)) {
+      wide = 1.45;
+      // The corners of his mouth turn down; on the run he gasps for air.
+      sad = brain.state === 'exposed' || brain.state === 'resting';
+      open = sad ? 0 : 0.4;
+      tongue = false;
+    }
+
     this.pile.visible = this.clump.visible = brain.state === 'snowed';
     this.pile.scale.set(1.15, 1.25, 1.05).multiplyScalar(pop(brain.t / 0.18));
 
@@ -569,6 +590,8 @@ export class ElfView {
     const blink = c % 3.1 < 0.1 && wide === 1 ? 0.15 : 1;
     eyes.forEach((e) => e.scale.set(0.045 * wide, 0.06 * wide * blink, 0.03));
     this.face.smile.visible = open === 0;
+    this.face.smile.rotation.z = sad ? Math.PI : 0;
+    this.face.smile.position.y = sad ? -0.24 : -0.13;
     this.face.mouth.visible = open > 0;
     this.face.mouth.scale.set(0.1 * Math.max(open, 0.6), 0.115 * open, 0.07);
     this.face.tongue.visible = tongue;

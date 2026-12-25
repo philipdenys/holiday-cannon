@@ -38,6 +38,8 @@ export type Wave = {
   stampTalk?: boolean;
   /** The old signposts here can still be read. */
   oldNames?: boolean;
+  /** Every crew at once, and all of them afraid: no taunts, no giggles, and a near miss makes them duck. */
+  frightened?: boolean;
   /** Tove's remark in the ledger after finishing it. */
   note?: string;
 };
@@ -150,6 +152,8 @@ export const CONFIG = {
       breather: 1.1,
     },
   } as Record<ElfKind, Partial<ElfTuning>>,
+  /** Frightened elves hide `hidden` times as long, and duck when a parcel misses them by less than `flinch`. */
+  fear: { hidden: 1.25, flinch: 3 },
   /** What a Stacker drops: `parcels` heights from the bottom up, and the points for bringing them down. */
   tower: { base: 1.18, parcels: [0.42, 0.4, 0.36, 0.34], bonus: 150 },
   /** The long way round, from 2.3: `pause` is the stop halfway across one of the gaps, `chance` how often an elf runs at all.
@@ -439,6 +443,7 @@ export const CONFIG = {
     { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
     { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
     { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
+    { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
   ] as Wave[],
 };
 

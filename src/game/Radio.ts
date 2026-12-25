@@ -5,7 +5,7 @@ type Entry = {
   /** Said in turn, one per cue. */
   lines: string[];
   /** Odile, unless it says otherwise. */
-  who?: 'Button';
+  who?: 'Button' | 'Thimble';
   /** Explains something: said once per round, and not again once the player knows it. */
   tip?: boolean;
   /** Worth interrupting someone for. */
@@ -16,7 +16,7 @@ type Entry = {
   silence?: number;
 };
 
-/** Everything said on the way by Odile, and by Button once he rides along. No line is longer than eight words. */
+/** Everything said on the way by Odile, by Button once he rides along, and once by Thimble from the dark. No line is longer than eight words. */
 export const LINES = {
   'wave 1.1': { lines: ['Wait until one leans out, Stamps.'], tip: true },
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
@@ -36,6 +36,9 @@ export const LINES = {
   'wave 3.1': { lines: ['Two hats, one elf. One never blinks.'], tip: true },
   'wave 3.2': { lines: ['Stackers. Any hit brings the lot down.'], tip: true },
   mailboxes: { lines: ['Count the mailboxes. I always do.'], who: 'Button', urgent: true, silence: 8 },
+  'wave 3.3': { lines: ['All the crews at once. Take your time.'], tip: true },
+  flinch: { lines: ['They duck when you miss, Stamps.'], tip: true },
+  enough: { lines: ['Haven’t you people taken enough?'], who: 'Thimble', urgent: true, silence: 12 },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },
   pines: { lines: ['Nothing gets delivered through a pine, Stamps.'], tip: true },
   reloadKey: { lines: ['Press R while they’re hiding, Stamps.'], tip: true },
