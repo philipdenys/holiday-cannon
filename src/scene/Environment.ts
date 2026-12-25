@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
+  BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, PointLight, Quaternion, Scene, Vector3,
 } from 'three';
 import { Belt, Building, clearOfHatches, createBridge, createHall, createHeapGeometry, createLoudspeakers, createMailboxRow } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
@@ -10,7 +10,7 @@ import { ahead, type Perch, type Pose, type Route } from '../game/route';
 import { StreetLight } from '../game/StreetLight';
 import { Lantern, NAMES, Signpost } from '../entities/Street';
 import { flat } from './materials';
-import { LOOKS } from './palette';
+import { COLORS, LOOKS } from './palette';
 import { Aurora } from './Aurora';
 import { Dawn } from './Dawn';
 import { Weather } from './Weather';
@@ -59,6 +59,8 @@ export class Environment {
   readonly lights: StreetLight[] = [];
   private lanterns: Lantern[] = [];
   private signs: Signpost[] = [];
+  /** What a swinging lantern lights up when the power is out. Always there, since adding a light later makes the game stutter. */
+  private beam: PointLight | null = null;
   private shake: number[];
   private weather: Weather;
   private aurora: Aurora | null = null;
@@ -216,6 +218,10 @@ export class Environment {
       }
     });
 
+    if (this.lights.length) {
+      this.beam = new PointLight(COLORS.lantern, 0, 16, 1);
+      scene.add(this.beam);
+    }
     this.weather = new Weather(look, rnd);
     scene.add(this.weather.root);
     if (look.aurora) {
@@ -275,6 +281,28 @@ export class Environment {
     const horizon = new Color(this.look.sky).lerp(new Color(this.look.gold[0]), k);
     (this.world.background as Color).copy(horizon);
     this.world.fog!.color.copy(horizon);
+  }
+
+  /** The power is out. */
+  set dark(on: boolean) {
+    const { sky, brightness, glow } = CONFIG.dark;
+    this.weather.brightness = on ? brightness : 1;
+    for (const l of this.lanterns) l.dark = on;
+    this.strength = on ? glow : 0;
+    if (!on) return;
+    (this.world.background as Color).set(sky);
+    this.world.fog!.color.set(sky);
+  }
+  private strength = 0;
+
+  private swing() {
+    if (!this.beam) return;
+    const light = this.lights.find((l) => l.reach > 0 && l.target);
+    this.beam.intensity = light ? light.reach * this.strength : 0;
+    if (!light) return;
+    // Between the hiding place and the sledge, so it falls on the front of whatever stands there.
+    const { x, z } = light.target!;
+    this.beam.position.set(x + (light.stop.x - x) * 0.22, 2.6, z + (light.stop.z - z) * 0.22);
   }
 
   set snowing(on: boolean) {
@@ -338,6 +366,7 @@ export class Environment {
   update(dt: number, time: number, pose: Pose) {
     this.weather.update(dt, time, pose, ahead(pose, 0, 15));
     for (const l of this.lanterns) l.update(time);
+    this.swing();
     this.aurora?.update(time, pose);
     this.dawn?.update(pose);
     for (const b of this.belts) b.update(time);

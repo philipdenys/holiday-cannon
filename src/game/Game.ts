@@ -18,7 +18,7 @@ import { Barn } from '../scene/Barn';
 import { Environment } from '../scene/Environment';
 import { Road } from '../scene/Road';
 import { COLORS } from '../scene/palette';
-import { setOutlineResolution, setOutlineStrength } from '../scene/outline';
+import { addOutline, setOutlineResolution, setOutlineStrength } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
 import { inSight, resolveBossShot, resolveFrankerShot, resolveRunShot, resolveShot, resolveThimbleShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
@@ -28,7 +28,7 @@ import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
 import { BarnRide } from './BarnRide';
 import { BossBrain, type BossState } from './BossBrain';
-import { CONFIG, type ElfKind, type Level } from './config';
+import { CONFIG, WAVES, type ElfKind, type Level, type Wave } from './config';
 import { Conversation, HeardTalks } from './Conversation';
 import { TALKS, type Talk } from './conversations';
 import { Progress } from './Progress';
@@ -40,6 +40,7 @@ import type { StreetLight } from './StreetLight';
 import { ThimbleBrain, type Hat, type ThimbleState } from './ThimbleBrain';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
+import { HatTurns, type FalseHat } from './HatTurns';
 import { FrankBrain, type FrankState } from './FrankBrain';
 import { FrankerBrain, type FrankerState } from './FrankerBrain';
 import { Scene as EndingScene, SCRIPTS, type SceneId } from './Ending';
@@ -63,6 +64,15 @@ export class Game {
   readonly elves: Elf[] = [];
   /** The animal crossing right now, if any. */
   critter: { brain: CritterBrain; view: CritterView } | null = null;
+  /** The turns in Hats off, and the hats on sticks that show them. */
+  hats: HatTurns | null = null;
+  private sticks = Array.from({ length: CONFIG.hatTurns.hats }, () => {
+    const root = createDecoy();
+    root.scale.setScalar(CONFIG.elf.scale);
+    // The same line as around the elf, or it would give him away.
+    addOutline(root)(true);
+    return { root, hat: null as FalseHat | null };
+  });
   /** Hobb's stamping machines, from wave 4.2. */
   franks: { brain: FrankBrain; view: FrankView; last: FrankState; steps: number }[] = [];
   boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
@@ -93,8 +103,8 @@ export class Game {
   private cannon = new Cannon();
   private hud = new HUD();
   private sheet = new Sheet();
-  /** `?wave=2.1`, `?boss`, `?boss=2`, `?boss=3` or `?boss=4` in the address picks that wave and opens everything for the visit, without saving. */
-  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3', '4': 'Boss 4' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
+  /** `?wave=2.1`, `?challenge=1`, `?boss`, `?boss=2`, `?boss=3` or `?boss=4` in the address picks that wave and opens everything for the visit, without saving. */
+  private jump = new URLSearchParams(location.search).get('wave') ?? CONFIG.challenges[Number(new URLSearchParams(location.search).get('challenge')) - 1]?.name ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3', '4': 'Boss 4' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   /** `?talk=spotter` opens that conversation at the start of its wave. */
   private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
   /** `?talk=twist` skips the fight. */
@@ -285,6 +295,8 @@ export class Game {
     for (const l of this.environment.lights) l.reset();
     this.hud.hush();
     this.captions.clear();
+    this.hats = null;
+    for (const s of this.sticks) this.scene.remove(s.root);
     this.ring.hide();
     this.queued = false;
     this.holding = null;
@@ -343,13 +355,13 @@ export class Game {
     this.button.boarding = 0.7;
   }
 
-  /** `arriving` from the barn, the view stays exactly as it is. */
+  /** `wave` counts through `WAVES`. `arriving` from the barn, the view stays exactly as it is. */
   start(wave = this.waveIndex, arriving = false, opening = wave === 0 && !this.jumpTalk && !this.heard.has(SCRIPTS.opening)) {
     this.sound.unlock();
-    this.enter(CONFIG.waves[wave].region, CONFIG.waves[wave].chase);
+    this.enter(WAVES[wave].region, WAVES[wave].chase);
     this.clearField(arriving);
     this.waveIndex = wave;
-    this.round.start(CONFIG.waves[wave], this.settings.difficulty);
+    this.round.start(WAVES[wave], this.settings.difficulty);
     this.layClues();
     this.lastDashDone = false;
     this.finished = false;
@@ -367,7 +379,9 @@ export class Game {
     this.button.keepsake = !!this.round.wave.keepsake;
     this.radio.startRound();
     // The lights on the machine have to be read.
-    if (!this.round.wave.franker && !opening) this.say(this.round.wave.title);
+    const { challenge } = this.round.wave;
+    if (challenge) this.openChallenge(challenge);
+    else if (!this.round.wave.franker && !opening) this.say(this.round.wave.title);
     if (this.round.wave.chase) this.addChase();
     else if (this.round.wave.thimble) this.addThimble();
     else if (this.round.wave.franker) this.addFranker();
@@ -393,6 +407,16 @@ export class Game {
     }
   }
 
+  /** One line, and off we go. Nobody says anything else on the way. */
+  private openChallenge({ line, who, hats }: NonNullable<Wave['challenge']>) {
+    this.say(line, who);
+    const words = line.split(' ').length;
+    if (who === 'Odile') this.sound.radio(words);
+    else this.sound.chatter(words, who);
+    this.called = this.hatMourned = true;
+    if (hats) this.hats = new HatTurns(Math.random);
+  }
+
   update(dt: number) {
     // Only the playing itself: scenes and conversations wait for the player as it is.
     if (this.round.state === 'playing') dt *= this.settings.speed;
@@ -412,7 +436,8 @@ export class Game {
       else if (this.franker) this.updateFranker(dt);
       else if (this.chase) this.updateChase(dt);
       else {
-        if (this.round.state === 'playing' && !this.ride && !this.nextTalk) this.updateSpawning(dt);
+        if (this.hats) this.updateHats(this.hats, dt);
+        else if (this.round.state === 'playing' && !this.ride && !this.nextTalk) this.updateSpawning(dt);
         this.updateCritter(dt);
         this.updateFranks(dt);
       }
@@ -426,6 +451,8 @@ export class Game {
       this.updateRadio(dt);
       this.button.update(dt);
       this.cannon.update(dt, this.aimPoint, this.twist || this.ending ? this.ending?.view.ammo ?? CONFIG.cannon.magazine : this.round.ammo, this.round.reloadLeft);
+      // Without a reload it is over once the last one has landed.
+      if (this.round.state === 'playing' && this.round.wave.challenge?.parcels && this.round.ammo === 0 && !this.effects.busy) this.round.finish();
       // The last parcel may still be in the air when the clock runs out.
       if (this.round.state === 'over' && this.ride) this.leaveBarn();
       else if (this.round.state === 'over' && !this.finished) this.finish(dt);
@@ -521,6 +548,7 @@ export class Game {
 
   /** Someone on Tove's side speaks, if this is a good moment. */
   private radioCue(cue: Cue) {
+    if (this.round.wave.challenge) return;
     // Odile stays off the air in the barn.
     if (this.ride) return;
     // Whatever happens, the wave's introduction goes first.
@@ -588,7 +616,7 @@ export class Game {
       this.critter?.brain.flee();
       for (const f of this.franks) f.brain.leave();
       // Before a conversation nobody races along, so the snow is empty when it starts.
-      if (!leaving && !this.talkAt(stop)) {
+      if (!leaving && !this.talkAt(stop) && !this.hats) {
         this.addRunner(this.route.runnerPath(stop), stop);
         this.radioCue('race');
       }
@@ -600,7 +628,7 @@ export class Game {
       this.frankIn = CONFIG.frank.first;
       this.respawn = CONFIG.elf.respawnDelay;
       this.nextTalk = this.talkAt(stop);
-    } else if (stop === stops.length - 1 && !gliding && left < CONFIG.lastDash && !this.lastDashDone) {
+    } else if (stop === stops.length - 1 && !gliding && left < CONFIG.lastDash && !this.lastDashDone && !this.hats) {
       this.lastDashDone = true;
       this.addRunner(this.route.lastDashPath(), stop);
     }
@@ -668,6 +696,7 @@ export class Game {
       levels: this.round.wave.levels,
       afraid: frightened,
       willing,
+      delight: this.round.wave.delight,
       difficulty: this.round.difficulty,
     });
     this.lastLevel = brain.level;
@@ -679,7 +708,7 @@ export class Game {
     const target =
       this.round.state === 'playing' && !this.ride &&
       this.elves
-        .filter((e) => e.brain.hittable && e.brain.state !== 'cornered' && inSight(this.camera.position, this.blocks, e.brain))
+        .filter((e) => e.brain.hittable && e.brain.state !== 'cornered' && (!e.brain.turn || e.brain.ringLeft < e.brain.ringTotal * CONFIG.hatTurns.ring) && inSight(this.camera.position, this.blocks, e.brain))
         .sort((a, b) => a.brain.ringLeft - b.brain.ringLeft)[0];
     // A raised stamp is as urgent as a closing ring, and counts down in seconds of its own.
     const frank = this.round.state === 'playing' && this.franks.map((f) => f.brain).filter((f) => f.threatens).sort((a, b) => a.left - b.left)[0];
@@ -716,21 +745,26 @@ export class Game {
 
   /** The player pressed the button. */
   private shoot() {
-    this.holding = CONFIG.cannon.hold;
+    this.holding = this.holdTime;
     this.fire();
+  }
+
+  private get holdTime() {
+    return this.round.wave.challenge?.endless ? CONFIG.cannon.rush : CONFIG.cannon.hold;
   }
 
   /** More parcels for as long as the button stays down, if the player wants that. */
   private keepFiring(dt: number) {
     if (this.holding === null) return;
-    if (!this.input.held || this.settings.values.hold === 'off' || this.round.state !== 'playing' || this.round.single) {
+    const wanted = this.settings.values.hold === 'on' || this.round.wave.challenge?.endless;
+    if (!this.input.held || !wanted || this.round.state !== 'playing' || this.round.single) {
       this.holding = null;
       return;
     }
     this.holding -= dt;
     // An empty cannon stays quiet; she goes on when she is loaded.
     if (this.holding > 0 || this.round.reloadLeft > 0 || this.nextTalk) return;
-    this.holding = CONFIG.cannon.hold;
+    this.holding = this.holdTime;
     this.fire();
   }
 
@@ -758,9 +792,9 @@ export class Game {
       ? resolveThimbleShot(this.caster.ray, trees, this.thimble.brain, loads, help)
       : this.franker
       ? resolveFrankerShot(this.caster.ray, trees, this.franker.brain, help)
-      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights, this.franks.map((f) => f.brain));
+      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights, this.franks.map((f) => f.brain), this.hats?.hats);
     this.cannon.fire();
-    this.sound.fire(this.round.ammo);
+    this.sound.fire(Math.min(CONFIG.cannon.magazine, this.round.ammo));
     if (this.round.reloadLeft > 0) {
       this.sound.reload(this.settings.speed);
       this.emptied++;
@@ -806,6 +840,7 @@ export class Game {
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
       if (shot.hat) return this.hitHat(shot.hat, shot.point);
+      if (shot.falseHat) return this.hitFalseHat(shot.falseHat, shot.point);
       if (shot.surface === 'decoy') return this.hitDecoy(shot.elf!, shot.point);
       if (shot.elf) {
         this.blocked = 0;
@@ -815,7 +850,7 @@ export class Game {
         this.sound.hit(this.round.streak + 1);
         this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.12);
         if (shot.elf.kind === 'stacker') this.topple(shot.elf, at);
-        if (first && !this.ride) this.toveDue = true;
+        if (first && !this.ride && !this.round.wave.challenge) this.toveDue = true;
         if (this.button.root.visible && this.round.streak === 5) {
           // Not while his friends are afraid.
           if (!this.round.wave.frightened) {
@@ -880,6 +915,46 @@ export class Game {
     this.sound.recover();
     this.hud.popup(`Recovered +${this.round.recover()}`, at.x, at.y + 0.12);
     this.effects.fly(createStolenParcel(kind), from, this.camera.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
+  }
+
+  /** Keeps the turns going in Hats off, and the sticks where the hats are. */
+  private updateHats(turns: HatTurns, dt: number) {
+    const { stop, gliding, left } = this.pose;
+    const here = this.round.state === 'playing' && !gliding && left > CONFIG.hatTurns.up ? this.route.stops[stop] : null;
+    const playing = this.elves.filter((e) => e.brain.hittable || e.brain.state === 'hidden' || e.brain.state === 'startled' || e.brain.state === 'retreating');
+    if (!here && !gliding && this.round.state === 'playing' && playing.length) {
+      // Who is out already gets to finish.
+      turns.update(dt, this.route.stops[stop], true, 1, () => true);
+    } else {
+      const pace = this.round.wave.pace[stop];
+      const place = turns.update(dt, here, playing.length > 0, pace, (x, z) => this.occupied(x, z));
+      if (place) {
+        const { difficulty, wave } = this.round;
+        this.addElf(new ElfBrain(Math.random, this.route.stops[stop], { kind: 'hatstand', pace, difficulty, delight: wave.delight, turn: { ...place, up: CONFIG.hatTurns.up } }));
+      }
+    }
+    this.sticks.forEach((s, i) => {
+      const hat = (s.hat = turns.hats[i] ?? null);
+      if (!hat) return void this.scene.remove(s.root);
+      if (!s.root.parent) this.scene.add(s.root);
+      s.root.position.set(hat.x, Math.sin(this.time * 5 + i * 2) * 0.03, hat.z);
+      s.root.rotation.set(0, Math.atan2(this.pose.x - hat.x, this.pose.z - hat.z), Math.sin(this.time * 3 + i) * 0.05);
+    });
+  }
+
+  /** Nobody under it. Everybody has a good laugh, and the next turn has to wait. */
+  private hitFalseHat(hat: FalseHat, point: Vector3) {
+    const at = this.onScreen(point.clone());
+    this.round.miss();
+    this.sound.miss();
+    if (!this.hats?.fooled(hat)) return this.hud.popup('Missed', at.x, at.y + 0.05, 'miss');
+    for (const e of this.elves) e.brain.withdraw();
+    const flying = createDecoy();
+    flying.scale.setScalar(CONFIG.elf.scale);
+    this.effects.fly(flying, point.clone().setY(0.2), point.clone().add(new Vector3(0, -1.5, 0)), 0.8, 2.4, () => {});
+    this.effects.snow(point, 14);
+    this.sound.giggle(at.x);
+    this.hud.popup(`Just a hat! -${CONFIG.hatTurns.laugh} s`, at.x, at.y + 0.1, 'away');
   }
 
   /** It was the hat on the stick. The parcel is wasted, and he minds. */
@@ -979,6 +1054,7 @@ export class Game {
   }
 
   private layClues() {
+    if (this.environment instanceof Environment) this.environment.dark = !!this.round.wave.challenge?.dark;
     if (this.environment instanceof Environment) this.environment.cleared = !!this.round.wave.franker;
     if (this.environment instanceof Environment) this.environment.mailboxes = !!this.round.wave.mailboxes;
     if (this.environment instanceof Environment) this.environment.oldNames = !!this.round.wave.oldNames;
@@ -1634,7 +1710,7 @@ export class Game {
       this.critterIn -= dt;
       // An animal in front of a Frank's slot would be bad luck, not a challenge.
       const clear = !this.round.wave.franks?.[this.pose.stop];
-      if (clear && !this.ride && !this.nextTalk && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
+      if (clear && !this.round.wave.noAnimals && !this.ride && !this.nextTalk && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
     }
     if (!this.critter) return;
     const { brain, view } = this.critter;
@@ -1676,12 +1752,12 @@ export class Game {
     if (about >= crew[this.pose.stop]) return;
     this.respawn -= dt;
     if (this.respawn > 0) return;
-    this.respawn = CONFIG.elf.respawnDelay;
+    this.respawn = this.round.wave.respawn ?? CONFIG.elf.respawnDelay;
     // The first elf of a wave keeps it simple.
     this.addElf(this.createBrain(this.pose.stop, this.spawned > 0 && Math.random() < stolen));
   }
 
-  private occupied = (x: number, z: number, self: ElfBrain) =>
+  private occupied = (x: number, z: number, self?: ElfBrain) =>
     this.elves.some((e) => e.brain !== self && ['delivered', 'leaving', 'startled', 'snowed', 'peeking', 'exposed', 'resting', 'dazzled', 'cornered'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
 
   private addElf(brain: ElfBrain) {
@@ -1738,7 +1814,7 @@ export class Game {
           else if (e.brain.willing) this.sound.hail(at.x);
           else this.sound.giggle(at.x);
           // Button falls for the hat every time.
-          this.button.point(this.panOf(e.brain.decoy ?? e.brain.spot));
+          this.button.point(this.panOf(this.hats?.hats[0] ?? e.brain.decoy ?? e.brain.spot));
         }
         if (state === 'escaping' && e.brain.gotAway) {
           this.round.escape();

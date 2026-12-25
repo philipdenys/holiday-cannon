@@ -7,13 +7,14 @@ export type RoundState = 'ready' | 'playing' | 'talking' | 'paused' | 'over';
 export class Round {
   constructor(public wave: Wave = CONFIG.waves[0], public difficulty: Difficulty = CONFIG.difficulty.normal) {
     this.timeLeft = this.duration;
+    this.ammo = wave.challenge?.parcels ?? this.ammo;
   }
 
   state: RoundState = 'ready';
   timeLeft: number;
   /** The boss of this wave is beaten. */
   won = false;
-  ammo = CONFIG.cannon.magazine;
+  ammo: number = CONFIG.cannon.magazine;
   /** Seconds of reload left; 0 when the cannon is loaded. */
   reloadLeft = 0;
   /** The clock stands still for as long as this is set. */
@@ -57,6 +58,8 @@ export class Round {
   }
 
   get failed() {
+    // Nobody counts escapes here. It is lost without a single star.
+    if (this.wave.challenge) return this.state === 'over' && this.hits < this.wave.stars[0];
     if (this.wave.boss) return this.state === 'over' && !this.won;
     return this.escapes >= this.difficulty.escapes;
   }
@@ -64,6 +67,7 @@ export class Round {
   /** One star for finishing the wave, more for deliveries, or for beating a boss sooner. */
   get stars() {
     if (this.failed) return 0;
+    if (this.wave.challenge) return this.wave.stars.filter((n) => this.hits >= n).length;
     const [two, three] = this.wave.stars;
     // Stars go by how long the fight took, whatever is on the clock.
     const left = (this.wave.duration ?? 0) - this.elapsed;
@@ -92,10 +96,10 @@ export class Round {
   /** Spends a parcel. Returns false when the cannon cannot fire. */
   fire(): boolean {
     if (this.state !== 'playing' || this.reloadLeft > 0 || this.cooldown > 0 || this.ammo === 0) return false;
-    this.ammo--;
+    if (!this.wave.challenge?.endless) this.ammo--;
     this.shots++;
     this.cooldown = CONFIG.cannon.cooldown;
-    if (this.ammo === 0 && !this.single) this.reload();
+    if (this.ammo === 0 && this.reloads) this.reload();
     return true;
   }
 
@@ -110,8 +114,18 @@ export class Round {
     this.ammo = 1;
   }
 
+  /** The last of the parcels has landed. */
+  finish() {
+    this.state = 'over';
+  }
+
+  /** False when what is in the cannon is all there is, or never runs out. */
+  get reloads() {
+    return !this.single && !this.wave.challenge?.parcels && !this.wave.challenge?.endless;
+  }
+
   reload(): boolean {
-    if (this.single || this.state !== 'playing' || this.reloadLeft > 0 || this.ammo === CONFIG.cannon.magazine) return false;
+    if (!this.reloads || this.state !== 'playing' || this.reloadLeft > 0 || this.ammo === CONFIG.cannon.magazine) return false;
     this.reloadLeft = CONFIG.cannon.reload;
     return true;
   }

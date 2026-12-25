@@ -1,4 +1,4 @@
-import { CONFIG, type Wave } from '../game/config';
+import { CONFIG, WAVES, type Wave } from '../game/config';
 import type { Progress } from '../game/Progress';
 import type { Round } from '../game/Round';
 import type { Setting, Settings, Values } from '../game/Settings';
@@ -35,9 +35,9 @@ export class HUD {
     $('hud').hidden = !playing && !talking;
     if (!playing && !talking) return;
     $('score').textContent = String(round.score);
-    $('wave').textContent = round.wave.boss || round.wave.ride ? round.wave.title : `Wave ${round.wave.name}`;
+    $('wave').textContent = round.wave.boss || round.wave.ride || round.wave.challenge ? round.wave.title : `Wave ${round.wave.name}`;
     this.showButtons(boss);
-    $('escapes').hidden = !!round.wave.boss || !!round.wave.ride;
+    $('escapes').hidden = !!round.wave.boss || !!round.wave.ride || !!round.wave.challenge;
     $('time').parentElement!.hidden = !!round.wave.ride;
     $('time').textContent = clock(round.timeLeft);
     const combo = round.multiplier;
@@ -51,6 +51,9 @@ export class HUD {
       $('escapes').ariaLabel = `${round.escapes} of ${escapes} got away`;
     }
     this.slots.forEach((s, i) => s.classList.toggle('empty', i >= round.ammo));
+    const { parcels, endless } = round.wave.challenge ?? {};
+    $('supply').hidden = !parcels && !endless;
+    $('supply').textContent = endless ? '∞' : String(round.ammo);
     const reloading = round.reloadLeft > 0;
     $('reload').hidden = !reloading;
     $('reload-bar').style.width = `${(1 - round.reloadLeft / CONFIG.cannon.reload) * 100}%`;
@@ -114,7 +117,7 @@ export class HUD {
   }
 }
 
-const label = (w: Wave) => (w.ride ? w.title : w.boss ? `Boss: ${w.title}` : `${w.name} ${w.title}`);
+const label = (w: Wave) => (w.ride || w.challenge ? w.title : w.boss ? `Boss: ${w.title}` : `${w.name} ${w.title}`);
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.8L18.2 22 12 18l-6.2 4 1.6-7.6L2 9.6 9 9z"/></svg>';
 
 type Entry = { [K in Setting]: { name: K; title: string; note: string; words: Record<Values[K], string> } }[Setting];
@@ -181,17 +184,18 @@ export class Sheet {
   start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}, settings = () => {}, escapes = 3, opening?: () => void) {
     const { barn } = CONFIG;
     const after = CONFIG.waves.findIndex((w) => w.name === barn.before);
-    const names = CONFIG.waves.map((w) => w.name);
-    const waves = CONFIG.waves.map((w, i) => {
+    const names = WAVES.map((w) => w.name);
+    const waves = WAVES.map((w, i) => {
       const open = progress.isOpen(i);
       const { stars } = progress.best[i];
       const right = open ? `<span class="got" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => (n <= stars ? STAR : STAR.replace('<svg', '<svg class="off"'))).join('')}</span>` : '<span>Locked</span>';
       return `<button ${open ? '' : 'disabled'}><span>${label(w)}</span>${right}</button>`;
     });
+    const challenges = waves.splice(CONFIG.waves.length);
     // The barn has no stars of its own and opens together with the wave behind it.
     waves[after] = `<button ${progress.isOpen(after) ? '' : 'disabled'}><span>${label(barn.wave)}</span><span>${progress.isOpen(after) ? 'Bonus' : 'Locked'}</span></button>${waves[after]}`;
     names.splice(after, 0, barn.wave.name);
-    const actions = CONFIG.waves.map((_, i) => () => play(i));
+    const actions = WAVES.map((_, i) => () => play(i));
     actions.splice(after, 0, ride);
     const regions = CONFIG.regions.map((r, i) => `<section><h2>${r.name}</h2>${waves.filter((_, w) => CONFIG.waves[w].region === i).join('')}</section>`);
     this.show(
@@ -200,9 +204,11 @@ export class Sheet {
       <p>Get him before the postmark ring closes. ${COUNT[escapes]} escapes end the wave. Shoot stolen gifts out of their arms for a bonus, or shoot a snowy branch to bury whoever is below.</p>
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
-      <div class="waves">${regions.join('')}</div><div class="actions"><button class="plain small">Settings</button>${opening ? '<button class="plain small">Opening</button>' : ''}</div>`,
+      <div class="waves">${regions.join('')}</div>
+      <section class="challenges"><h2>Challenges</h2><div>${challenges.join('')}</div></section><div class="actions extra"><button class="plain small">Settings</button>${opening ? '<button class="plain small">Opening</button>' : ''}</div>`,
       opening ? [...actions, settings, opening] : [...actions, settings],
-      names.indexOf(pick ?? ''),
+      // Otherwise the newest wave of the story, never a challenge.
+      names.indexOf(pick ?? CONFIG.waves.filter((_, i) => progress.isOpen(i)).at(-1)!.name),
       true,
     );
   }
@@ -236,14 +242,17 @@ export class Sheet {
 
   results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void; morning?: () => void }) {
     const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? STAR : ''}</span>`).join('');
+    const further = round.wave.challenge && round.wave.stars.find((n) => n > round.hits);
     const rows = [
       ['Delivered', round.hits],
-      ...(round.wave.boss ? [['Time left', clock(round.timeLeft)]] : round.wave.willing ? [['Went without', round.escapes], ...(round.wave.franks ? [['Franks jammed', round.jams]] : [])] : [['Mail recovered', round.recovered], ['Got away', round.escapes]]),
+      ...(round.wave.challenge ? (further ? [['Next star at', further]] : []) : round.wave.boss ? [['Time left', clock(round.timeLeft)]] : round.wave.willing ? [['Went without', round.escapes], ...(round.wave.franks ? [['Franks jammed', round.jams]] : [])] : [['Mail recovered', round.recovered], ['Got away', round.escapes]]),
       ['Accuracy', `${Math.round(round.accuracy * 100)}%`],
       ['Best streak', round.bestStreak],
       [newBest ? 'Score, your best yet' : 'Score', round.score],
     ];
-    const title = round.wave.boss
+    const title = round.wave.challenge
+      ? round.failed ? round.wave.lost : `${round.wave.title}: done`
+      : round.wave.boss
       ? round.failed ? round.wave.lost : `${round.wave.title} delivered`
       : round.failed ? (round.wave.lost ?? 'Three got away').replace('Three', COUNT[round.difficulty.escapes]) : `Wave ${round.wave.name} delivered`;
     const buttons = round.failed

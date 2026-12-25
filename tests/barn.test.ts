@@ -127,7 +127,7 @@ describe('Sorting barn', () => {
     expect(CONFIG.waves.some((w) => w.name === barn.wave.name)).toBe(false);
     const saved = CONFIG.waves.map((_, i) => ({ stars: 1 + (i % 3), score: i * 100 }));
     const progress = new Progress({ getItem: () => JSON.stringify(saved), setItem: () => {} });
-    expect(progress.best).toEqual(saved);
+    expect(progress.best.slice(0, saved.length)).toEqual(saved);
     expect(CONFIG.waves[4].name).toBe(barn.before);
   });
 });

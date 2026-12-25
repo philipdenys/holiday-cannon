@@ -52,6 +52,26 @@ export type Wave = {
   hobb?: 'recording' | 'myself';
   /** Button keeps the oldest parcel beside him on the sledge. The one with the double bow. */
   keepsake?: boolean;
+  /** An optional wave with a rule of its own. Nobody counts escapes, and `stars` are the deliveries for one, two and three stars. */
+  challenge?: {
+    /** Said as it starts. */
+    line: string;
+    who: 'Odile' | 'Button';
+    /** All there is: no reload brings more. */
+    parcels?: number;
+    /** The cannon never needs loading. */
+    endless?: boolean;
+    /** No lights but those the elves carry, and a street lantern that swings. */
+    dark?: boolean;
+    /** Three hats at a time, one elf. */
+    hats?: boolean;
+  };
+  /** Seconds before someone new turns up, when it is not `respawnDelay`. */
+  respawn?: number;
+  /** Seconds they stay with their present, when it is not `delightTime`. */
+  delight?: number;
+  /** No raccoon and no hare. */
+  noAnimals?: boolean;
   /** Tove's remark in the ledger after finishing it. */
   note?: string;
 };
@@ -119,7 +139,7 @@ export const CONFIG = {
   /** Phone as controller: degrees from the middle to the edge of the screen, and smoothing in seconds. */
   phone: { x: 20, y: 12, smoothing: 0.03 },
   round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5 },
-  cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, /** Seconds between parcels while the mouse button is held, if that is switched on. */ hold: 0.5, parcelSpeed: 52 },
+  cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, /** Seconds between parcels while the mouse button is held, if that is switched on. */ hold: 0.5, /** The same in the Christmas rush, where it is always on. */ rush: 0.32, parcelSpeed: 52 },
   elf: ELF,
   /** Chosen on the settings page. `ring` stretches the time before an elf gets away and `clock` that of a boss fight;
    *  `reach` is added to every elf's and boss's `forgiveness`; `escapes` end a wave. Normal is what everything here is tuned for. */
@@ -674,7 +694,26 @@ export const CONFIG = {
     { name: '4.3', title: 'Double shift', region: 3, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.2, wicks: 0.15, levels: ['ground', 'ground', 'crates', 'tree'], stars: [13, 19], willing: true, franks: [2, 2, 2], hobb: 'myself', keepsake: true, lost: 'Three went without', note: 'Button won’t let me fire the oldest one.' },
     { name: 'Boss 4', title: 'The Great Franker', region: 3, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [22, 37], boss: true, franker: true, keepsake: true, duration: 80, lost: 'He voided everything', note: 'The oldest one was for him.' },
   ] as Wave[],
+  /** One per region, open once its boss is beaten. The story never needs them. */
+  challenges: [
+    { name: 'Challenge 1', title: 'Last rack', region: 0, pace: [0.9, 0.95, 1], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, levels: ['ground', 'crates', 'tree'], stars: [8, 12, 16], lost: 'The rack is empty', note: 'Counted them all. Twice.',
+      challenge: { parcels: 20, who: 'Odile', line: 'Twenty parcels, Stamps. Then the rack’s empty.' } },
+    { name: 'Challenge 2', title: 'Blown fuse', region: 1, pace: [0.85, 0.9, 0.95], dash: 0.9, crew: [2, 2, 2], stolen: 0, wicks: 0.55, levels: ['ground', 'crates'], stars: [7, 11, 15], noAnimals: true, lost: 'Lost in the dark', note: 'Changed the fuse. Took my time.',
+      challenge: { dark: true, who: 'Odile', line: 'Fuse blew. Aim for whatever glows.' } },
+    { name: 'Challenge 3', title: 'Hats off', region: 2, pace: [0.9, 1, 1.1], dash: 1, crew: [1, 1, 1], stolen: 0, delight: 2.6, stars: [8, 13, 18], noAnimals: true, lost: 'Fooled by the hats', note: 'Button was fooled every time.',
+      challenge: { hats: true, who: 'Button', line: 'It’s a game now. Find the real one.' } },
+    { name: 'Challenge 4', title: 'Christmas rush', region: 3, pace: [1, 1.05, 1.1], dash: 1, crew: [4, 4, 4], stolen: 0, skitters: 0.3, wicks: 0.1, levels: ['ground', 'crates', 'tree', 'tree'], respawn: 0.3, delight: 3, stars: [18, 27, 35], willing: true, noAnimals: true, lost: 'The night ran out', note: 'Ran out of night before parcels.',
+      challenge: { endless: true, who: 'Odile', line: 'Everyone’s awake. Don’t stop to load.' } },
+  ] as Wave[],
+  /** Blown fuse: the colour of the sky, how much of the normal light is left, and the strength of a swinging lantern. */
+  dark: { sky: '#0C1126', brightness: 0.24, glow: 26 },
+  /** Hats off. `hats` come up at once, `apart` from each other, and the elf stays `up` at most. `pause` comes between two turns; a wrong hat costs `laugh`.
+   *  The ring only shows for the last `ring` of his time, or it would give him away. */
+  hatTurns: { hats: 3, apart: 2.2, up: 2.4, pause: 0.55, laugh: 3, ring: 0.4 },
 };
+
+/** The story waves, and after them the challenges. */
+export const WAVES = [...CONFIG.waves, ...CONFIG.challenges];
 
 export type ElfKind = 'pincher' | 'skitter' | 'wick' | 'hatstand' | 'stacker';
 export type Random = () => number;

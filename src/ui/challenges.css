@@ -1,0 +1,15 @@
+/* The row of challenges on the start page */
+.challenges { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4em; }
+.card .challenges h2 { font-size: 1.7em; }
+.challenges div { display: grid; grid-template-columns: repeat(auto-fit, minmax(17em, 1fr)); gap: 0.5em 1.2em; }
+.card .challenges button { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; width: 100%; font-size: 1.3em; padding: 0.3em 0.7em; white-space: nowrap; }
+.card .challenges button:disabled { background: none; color: var(--navy); opacity: 0.5; box-shadow: inset 0 0 0 2px var(--navy); cursor: default; }
+.challenges .got { display: flex; gap: 0.15em; }
+.challenges svg { width: 1em; height: 1em; }
+.challenges .off { opacity: 0.25; }
+/* Beside the title, so the page still fits without scrolling. */
+.card.wide { position: relative; }
+.extra { position: absolute; right: 2.2em; top: 1.9em; }
+
+/* How many are left when there is no reload */
+#supply { font: 700 1.25em/1 Inter, sans-serif; align-self: center; min-width: 1.3em; text-align: right; font-variant-numeric: tabular-nums; }

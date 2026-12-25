@@ -47,6 +47,10 @@ export type ElfOptions = {
   /** Wants to be hit: longer in view, and he gives up when his ring closes. */
   willing?: boolean;
   difficulty?: Difficulty;
+  /** Seconds he stays with his present. */
+  delight?: number;
+  /** Comes up once, here, for `up` seconds at most. */
+  turn?: { cover: number; side: 1 | -1; up: number };
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -100,6 +104,8 @@ export class ElfBrain {
   /** On top of the crates rather than behind them. */
   private standing = false;
   /** Cover a belt has just carried him to. */
+  /** He plays along in Hats off. */
+  readonly turn: boolean = false;
   private arrival: number | null = null;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
@@ -111,6 +117,13 @@ export class ElfBrain {
     if (options.difficulty) {
       this.tuning.ringTime *= options.difficulty.ring;
       this.tuning.forgiveness += options.difficulty.reach;
+    }
+    this.tuning.delightTime = options.delight ?? this.tuning.delightTime;
+    if (options.turn) {
+      this.turn = this.once = true;
+      this.tuning.decoy = this.tuning.dashChance = 0;
+      this.tuning.ringTime = options.turn.up * (options.difficulty?.ring ?? 1);
+      this.tuning.exposed = [Infinity, Infinity];
     }
     if (stop.reach) {
       const more = Math.max(0, stop.reach - this.tuning.peekReach);
@@ -144,6 +157,10 @@ export class ElfBrain {
     const free = all.filter((i) => !options.avoid?.includes(i));
     const choices = free.length ? free : all;
     this.cover = choices[Math.floor(random() * choices.length)];
+    if (options.turn) {
+      ({ cover: this.cover, side: this.side } = options.turn);
+      this.duration = 0;
+    }
     this.x = this.stop.frames[this.cover].ax;
     this.z = this.stop.frames[this.cover].az;
     this.levels = options.levels ?? [];
@@ -478,6 +495,11 @@ export class ElfBrain {
     this.flee();
   }
 
+  /** The turn is over: back he goes, unless a parcel is on its way to him. */
+  withdraw() {
+    if (this.state === 'peeking' || this.state === 'exposed') this.duck();
+  }
+
   /** Takes time off his ring, but never closes it. Returns false when he is out of play. */
   loseTime(seconds: number) {
     if (!this.hittable && this.state !== 'hidden') return false;
@@ -558,7 +580,7 @@ export class ElfBrain {
       const s = (Math.sign(lateral) || this.side) * this.tuning.seatReach;
       this.to = { x: f.ax + f.rx * s, z: f.az + f.rz * s };
     }
-    this.enter('delivered', CONFIG.elf.delightTime);
+    this.enter('delivered', this.tuning.delightTime);
   }
 
   /** Hit up high: down he comes, to open his parcel in the snow in front of the tree. */
@@ -576,7 +598,7 @@ export class ElfBrain {
     this.drop = Math.max(0.3, this.high);
     this.high = 0;
     this.settle = this.level === 'tree' ? CONFIG.treetop.slide : 0.6;
-    this.enter('delivered', CONFIG.elf.delightTime);
+    this.enter('delivered', this.tuning.delightTime);
   }
 
   /** The belt moves him along, standing still. */
@@ -634,6 +656,7 @@ export class ElfBrain {
 
   private beginPeek() {
     this.dashTo = null;
+    if (this.turn) return this.enter('peeking', this.tuning.peek / this.pace);
     if (this.aloft) {
       this.side = this.random() < 0.5 ? 1 : -1;
       return this.enter('peeking', this.tuning.peek / this.pace);

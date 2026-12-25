@@ -222,7 +222,7 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 5. [x] **The opening:** a scene before wave 1.1 instead of the first conversation. Script: number 1 in [conversations.md](conversations.md).
 6. [x] **The ending:** Hobb's mittens, dawn at the depot, the title card and the map. Script: numbers 18 to 20 in [conversations.md](conversations.md).
 
-**Next:** what is left in the list below, such as challenge waves and cannon skins.
+**Next:** what is left in the list below, such as cannon skins.
 
 Full scope of V3:
 
@@ -230,7 +230,7 @@ Full scope of V3:
 - **The sorting barn (built)**, a 12-second drive-through between the Clearing and Lantern Row. Its hay bales and hayloft use the same levels.
 - New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. All four regions now have theirs.
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
-- Challenge waves.
+- Challenge waves. **Built:** four, see [challenge-waves.md](challenge-waves.md).
 - Unlockable cannon skins and cosmetic rewards.
 - Difficulty and accessibility settings. **Built:** eight settings, listed in the README.
 

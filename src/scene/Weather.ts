@@ -8,7 +8,8 @@ const LIGHT = new Vector3(-9, 13, 8);
 export class Weather {
   readonly root = new Group();
   private moon: DirectionalLight;
-  private flakes: Points;
+  private flakes: Points<BufferGeometry, PointsMaterial>;
+  private air: HemisphereLight;
 
   constructor(private look: RegionLook, random: () => number) {
     this.moon = new DirectionalLight(look.moon, look.moonlight);
@@ -23,13 +24,21 @@ export class Weather {
     const g = new BufferGeometry().setAttribute('position', new BufferAttribute(flakes, 3));
     this.flakes = new Points(g, new PointsMaterial({ color: look.snow, size: 0.07 }));
     this.flakes.frustumCulled = false;
-    this.root.add(new HemisphereLight(look.above, look.below, look.ambient), moon, moon.target, this.flakes);
+    this.air = new HemisphereLight(look.above, look.below, look.ambient);
+    this.root.add(this.air, moon, moon.target, this.flakes);
   }
 
   /** Moonlight turns into morning. */
   warm(k: number) {
     this.moon.color.set(this.look.moon).lerp(new Color('#FFDDA0'), k);
     this.moon.intensity = this.look.moonlight + 0.7 * k;
+  }
+
+  /** 1 is a normal night, 0 is pitch dark. */
+  set brightness(k: number) {
+    this.moon.intensity = this.look.moonlight * k;
+    this.air.intensity = this.look.ambient * k;
+    this.flakes.material.color.set(this.look.snow).multiplyScalar(k);
   }
 
   set snowing(on: boolean) {

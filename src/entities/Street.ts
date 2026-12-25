@@ -5,6 +5,7 @@ import { COLORS } from '../scene/palette';
 import { box, mesh } from './parts';
 
 export const glow = new MeshBasicMaterial({ color: COLORS.lantern, fog: false });
+const unlit = new MeshBasicMaterial({ color: '#2A3048' });
 const pools = [0.26, 0.34].map((opacity) => new MeshBasicMaterial({ color: COLORS.lantern, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 const disc = new CircleGeometry(1, 14).rotateX(-Math.PI / 2);
 const ARM = CONFIG.streetLight.arm;
@@ -31,6 +32,9 @@ export class Lantern {
   private lamp = new Group();
   private pool = createPool(2.5, 1.5);
   private phase = Math.random() * 6;
+  private shine = new Mesh(glass, glow);
+  /** The power is out: it only burns while it swings. */
+  dark = false;
 
   constructor(readonly light: StreetLight) {
     this.root.position.set(light.foot.x, 0, light.foot.z);
@@ -42,7 +46,7 @@ export class Lantern {
     // Snow on the arm and the lamp.
     this.root.add(brace, mesh(box, COLORS.snow, 0.34, 3.47, 0, 0.7, 0.06, 0.12));
     this.lamp.position.set(ARM, 3.36, 0);
-    const shine = new Mesh(glass, glow);
+    const { shine } = this;
     shine.position.y = -0.5;
     this.lamp.add(mesh(box, COLORS.iron, 0, -0.1, 0, 0.02, 0.2, 0.02), mesh(roof, COLORS.brass, 0, -0.22, 0), shine, mesh(box, COLORS.brass, 0, -0.72, 0, 0.3, 0.05, 0.3));
     this.root.add(this.lamp, this.pool);
@@ -50,6 +54,9 @@ export class Lantern {
 
   update(time: number) {
     const { t, reach, target } = this.light;
+    const lit = !this.dark || reach > 0;
+    this.shine.material = lit ? glow : unlit;
+    this.pool.visible = lit;
     // A hit sends it swinging hard, dying down until it can be hit again.
     const kick = t < CONFIG.streetLight.rest ? Math.sin(t * 6) * 0.95 * Math.exp(-t * 0.7) : 0;
     const sway = Math.sin(time * 1.3 + this.phase) * 0.07 + kick;

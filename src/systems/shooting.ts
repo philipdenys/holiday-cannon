@@ -2,6 +2,7 @@ import { Box3, Raycaster, Sphere, Vector3, type Mesh, type Ray } from 'three';
 import { CONFIG } from '../game/config';
 import type { CritterBrain, CritterKind } from '../game/CritterBrain';
 import type { BossBrain } from '../game/BossBrain';
+import type { FalseHat } from '../game/HatTurns';
 import type { FrankBrain } from '../game/FrankBrain';
 import type { FrankerBrain } from '../game/FrankerBrain';
 import type { ElfBrain } from '../game/ElfBrain';
@@ -10,7 +11,7 @@ import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
 import type { Hat, ThimbleBrain } from '../game/ThimbleBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; frank?: FrankBrain; sailor?: Weak['who']; hat?: Hat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'brass' | 'helper' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; frank?: FrankBrain; sailor?: Weak['who']; hat?: Hat; falseHat?: FalseHat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'brass' | 'helper' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -28,7 +29,7 @@ const VOLUMES = [
 const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38] };
 
 /** What the shot meets first. A tree in front of the elf always wins. */
-export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = [], lights: StreetLight[] = [], franks: FrankBrain[] = []): Shot {
+export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = [], lights: StreetLight[] = [], franks: FrankBrain[] = [], hats: FalseHat[] = []): Shot {
   caster.set(ray.origin, ray.direction);
   caster.far = FAR;
   const tree = caster.intersectObjects(trees, false)[0];
@@ -134,6 +135,15 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     if (d >= distance) continue;
     distance = d;
     shot = { point: sphere.center.clone(), elf, surface: 'decoy' };
+  }
+  for (const hat of hats) {
+    sphere.center.set(hat.x, 1.1 * CONFIG.elf.scale, hat.z);
+    sphere.radius = 0.5 * CONFIG.elf.scale;
+    if (!ray.intersectSphere(sphere, tmp)) continue;
+    const d = tmp.distanceTo(ray.origin);
+    if (d >= distance) continue;
+    distance = d;
+    shot = { point: sphere.center.clone(), elf: null, falseHat: hat, surface: 'decoy' };
   }
   for (const critter of critters) {
     if (!critter.hittable) continue;
