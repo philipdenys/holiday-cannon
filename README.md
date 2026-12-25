@@ -11,7 +11,7 @@ npm run dev
 
 Open the address it prints. `npm test` runs the rule tests, `npm run build` type-checks and builds.
 
-**Controls:** mouse to aim, click to fire, `R` reload, `P` or `Esc` pause, `M` mute.
+**Controls:** mouse to aim, click to fire, `R` reload, `P` or `Esc` pause, `M` mute. In a conversation, click for the next line, aim and click to pick a reply (or press `1` or `2`), and press `P`, `Esc` or **Skip** to end it.
 
 ### Aim with an iPhone
 
@@ -23,14 +23,17 @@ npm run dev:phone
 2. Click **Use your iPhone** and scan the code. Safari warns that the connection is not private, because the computer made its own certificate: choose Show Details, then visit this website.
 3. Press Start, allow motion, point the top of the phone at the middle of the screen and tap.
 
-Tap to fire. Reload, Centre and Pause are at the bottom; Centre puts the aim back in the middle when it has drifted. On a page such as the results, tapping presses the highlighted button. The mouse keeps working. How far you have to turn is set by `phone` in `src/game/config.ts`.
+Tap to fire. Reload, Centre and Pause are at the bottom; Centre puts the aim back in the middle when it has drifted. In a conversation, tap for the next line or the reply you aim at; Pause skips the rest. On a page such as the results, tapping presses the highlighted button. The mouse keeps working. How far you have to turn is set by `phone` in `src/game/config.ts`.
 
 While this runs, other devices on your Wi-Fi can load the game's files from port 5174. Plain `npm run dev` opens nothing to the network.
 
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts` and `route.ts`
+- `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
+- `src/ui/`: score labels, pages, postmark ring, the conversation box and its portraits
+- `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
 - `src/entities/`: elves, boss, animals, Button, cannon, trees, lanterns and effects
 - `src/scene/`: palette, lighting, forest and the elf outline
 - `src/systems/`: input, shooting and sound
@@ -46,7 +49,9 @@ Every cover tree has one branch heavy with snow. Shoot it and the snow buries wh
 
 Odile, the depot mechanic, talks to you over the radio. She explains something the first two times it matters, then leaves it, and calls out when the cannon is empty. Her lines are in `src/game/Radio.ts`.
 
-The story so far is told in passing: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
+Conversations break up the shooting. Every wave and boss has one: before 1.1 and the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait. Two drawn portraits face each other, and in three talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved.
+
+The scenery tells the story too: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
 
 After 1.3 comes the first boss, the Tall Order: three elves in one coat, 90 seconds on the clock and no escape limit. Hit whichever elf sticks out; three parcels shake one loose. To go straight to it, add `?boss` to the address. That opens every wave for the visit and saves nothing.
 
@@ -58,7 +63,7 @@ In Lantern Row elves hide in and behind empty cottages, closed market stalls and
 
 Wave 2.2 brings Wicks: slow elves in wide lilac hats who hide for a long time, but whose lantern glows behind their hiding place and flares up before they look out. The street lanterns can be shot too. One that is hit swings its light behind the buildings beside it, and an elf hiding there stumbles out and stands blinking. The old signposts can be read here for the first time.
 
-In wave 2.3 elves run the whole row of buildings and stop halfway across one of the gaps, in either one. Tove asks about the red stamp on the blank parcels; Odile changes the subject and then says little for a while.
+In wave 2.3 elves run the whole row of buildings and stop halfway across one of the gaps, in either one. In its conversation Tove asks about the red stamp on the blank parcels; Odile changes the subject and then says little for a while.
 
 After 2.3 comes the second boss, the Label Run: Captain Brindle's long sledge races yours downhill while rows of trees rush by in between. Two of her crew pop up in a fixed order, then all four in a changing one, and at the end she steers alone and can only be caught between the trees. Add `?boss=2` to the address to go straight there.
 

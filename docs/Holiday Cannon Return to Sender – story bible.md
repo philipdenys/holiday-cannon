@@ -178,7 +178,7 @@ Tove is the right lead because she shares the elves’ problem without knowing i
 | --- | --- |
 | Nickname | “Stamps”, given by Odile |
 | Age | 24 |
-| On screen | Two mustard mittens, one mended with red string, and a navy courier sleeve. Her full figure appears only in the opening and ending |
+| On screen | Two mustard mittens, one mended with red string, and a navy courier sleeve. In conversations she appears as a drawn portrait, on the right. Her full figure appears only in the opening and ending |
 | Personality | Deadpan, stubborn, finishes what she starts |
 | Background | Moved house eleven times growing up; forwarded mail always arrived after she had left |
 | Wants | To finish one job and be paid |
@@ -358,12 +358,13 @@ Each region opens with a five-second sledge ride and closes on its boss’s cons
 
 ## Art direction
 
-The world is flat-shaded low-poly with visible facets; only the mail looks like paper. The Tove model sheet is the finish target, and this section wins wherever an image disagrees with it.
+The world is flat-shaded low-poly with visible facets; only the mail looks like paper, and only the portraits in conversations are drawn. The Tove model sheet is the finish target for the world, and this section wins wherever an image disagrees with it.
 
 ### Finish
 
 - **World and characters:** one flat colour per facet. No gradients, painted texture, outlines drawn in ink or glossy highlights.
 - **Mail:** parcels, labels, stamps and confetti look like paper, with creased edges, flat card and a slight curl.
+- **Portraits:** the one exception to low-poly. In conversations the characters are drawn in ink and soft colour, like illustrations in a storybook. The drawings never appear in the world itself.
 - **Recurring detail:** string and stamps.
 
 ### Region palette
@@ -424,6 +425,7 @@ The interface looks like post office stationery, and it stays at the screen edge
 - **Escapes:** three blank stamp boxes; each escape prints a red postmark in one.
 - **Crosshair:** a small open cross in cream with a navy edge.
 - **Results:** a page of Tove’s delivery ledger.
+- **Conversations:** a sheet of paper at the bottom with a navy name plate, and two large portraits above it. The speaker is bright and the listener dimmed. Tove’s replies are parcel labels.
 - **Type:** Patrick Hand for titles and ledger entries, Inter for numbers and small text. Both have an open licence.
 
 **Interface mockup: the target for the HUD, postmark ring, crosshair and plain brown parcels.** The scene behind them is not a target.
@@ -446,9 +448,41 @@ The interface looks like post office stationery, and it stays at the screen edge
 
 ## Dialogue and cinematics
 
-No line during a wave runs longer than eight words. Scenes use the game camera, last under 30 seconds and can be skipped.
+There are three ways to tell the story:
+
+- **Radio lines** during play: eight words at most, because the player is busy aiming.
+- **Conversations** interrupt the shooting: three to six lines, fourteen words per line, with drawn portraits.
+- **Scenes** use the game camera, last under 30 seconds and can be skipped.
+
+### Conversations
+
+The player gets a breather and the characters get to talk. The full script is in [conversations.md](conversations.md).
+
+- **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has its talk before play starts, so learning to shoot is never interrupted.
+- **Nothing is lost:** the clock, combo, score and parcels wait, and nobody is in view.
+- **One job each:** a joke, a relationship or one clue. No talk before Boss 3 hints that the parcels belong to the elves.
+- **Replies:** in three of the ten talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
+- **Once only:** a talk that has been heard is skipped when the wave is replayed, and any talk can be skipped at once.
+- **Portraits:** Tove stands on the right, whoever she talks to on the left. Each of the seven has three expressions: neutral, happy and puzzled. These carry character: Odile’s *puzzled* is guilty, and Thimble’s *happy* is a taunt.
+
+| Moment | With | Job |
+| --- | --- | --- |
+| Before 1.1 | Hobb, then Odile | The opening |
+| 1.2 | Odile | Clue: opened, but nothing taken |
+| 1.3 | Odile | Clue: only the labels are missing |
+| Before Boss 1 | Inspector of Snow | Joke, with a reply |
+| 2.1 | Button | He appoints himself spotter, with a reply |
+| 2.2 | Thimble | First meeting; points to the signposts |
+| 2.3 | Odile | Clue: she avoids the stamp |
+| Before Boss 2 | Captain Brindle | Joke, with a reply |
+| 3.1 | Button | Clue: no label carries an elf’s name |
+| 3.2 | Button | Clue: eleven empty mailboxes |
+
+Wave 3.3 and Thimble’s boss fight get theirs when they are built.
 
 ### Opening (25 seconds)
+
+**In the game now:** a conversation before wave 1.1 with these lines, slightly extended, in which the lights go out and something giggles. The staged version below is still to be built.
 
 1. Snow. A depot sign with the 9 hanging upside down.
 2. Hobb hands Tove a ledger. **Hobb:** “One night. One route. Ignore the shed.”
@@ -465,7 +499,6 @@ No line during a wave runs longer than eight words. Scenes use the game camera, 
 | Five hits in a row | Button | “Five! That’s all my fingers!” |
 | Miss | Pincher | “Wrong address!” |
 | Decoy hit | Hatstand | “That was my good hat.” |
-| Region 2, about the stamp | Odile | “Old ink. Watch the road.” |
 | Region 3, final wave | Thimble | “Haven’t you people taken enough?” |
 | Region 4 | Elf | “Over here! I live here!” |
 | Region 4 | Hobb | “Those parcels do not exist.” |
@@ -501,7 +534,7 @@ The V1 prototype needs almost none of this: one Pincher, two stops in the Cleari
 | --- | --- |
 | V1 | Pincher, two stops and one glide, postmark ring, escape rule, stolen-parcel shot, sit-and-open reaction |
 | V2 | Region 1 complete with three-stop waves, raccoon and hare, reactive scenery, Odile’s lines, the Tall Order |
-| V3 | Three levels, the sorting barn, new cover per region, regions 2–4, remaining crews, Franks, bosses 2–4, all scenes |
+| V3 | Three levels, the sorting barn, new cover per region, regions 2–4, remaining crews, Franks, bosses 2–4, conversations, all scenes |
 | V4 | No new story; phone controller only |
 
 ### Biggest risks
@@ -512,6 +545,7 @@ The V1 prototype needs almost none of this: one Pincher, two stops in the Cleari
 
 ### Decisions
 
+- [x] Portraits: drawn, not low-poly. A low-poly version was tried and dropped.
 - [x] Sorting barn: a ride of its own between the Tall Order and wave 2.1, without a results page in between. Hits earn bonus points that carry over; escapes do not count. It can be replayed from the start page.
 - [ ] Escape limit: is three per wave the right number? It is the starting value; tune it in playtests.
 - [ ] Holiday name: keep the invented Long Night, or call it Christmas? Long Night sells beyond December; Christmas is easier to market.
