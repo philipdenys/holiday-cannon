@@ -1,5 +1,5 @@
 import { Mesh } from 'three';
-import { createBridgeGeometry, createBuildingGeometry } from '../src/entities/Buildings';
+import { createBeltGeometry, createBridgeGeometry, createBuildingGeometry } from '../src/entities/Buildings';
 import { createTreeGeometry } from '../src/entities/tree';
 import type { Route } from '../src/game/route';
 
@@ -20,4 +20,5 @@ export const coversOf = (route: Route) =>
       return m;
     }),
     ...(s.bridges ?? []).map((ends) => new Mesh(createBridgeGeometry(ends))),
+    ...(s.belts ?? []).map((ends) => new Mesh(createBeltGeometry(ends))),
   ]);

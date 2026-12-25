@@ -97,6 +97,8 @@ export class Game {
   private toveDue = false;
   /** Tove has asked about the stamp. */
   private asked = false;
+  /** An elf has called out that he lives here. */
+  private called = false;
   private waveIndex = 0;
   private lastDashDone = false;
   /** Someone behind a hat on a stick has spoken up. */
@@ -306,7 +308,7 @@ export class Game {
     this.sheet.hide();
     this.blocked = this.emptied = 0;
     this.toveDue = false;
-    this.asked = false;
+    this.asked = this.called = false;
     this.button.reset();
     this.radio.startRound();
     this.say(this.round.wave.title);
@@ -476,7 +478,7 @@ export class Game {
     }
     if (this.toveDue && !this.radio.busy) {
       this.toveDue = false;
-      this.say('Delivered. I think.', 'Tove');
+      this.say(round.wave.willing ? 'Delivered. Definitely.' : 'Delivered. I think.', 'Tove');
     }
     if (round.elapsed < CONFIG.radio.intro[1]) this.radioCue(`wave ${round.wave.name}` as Cue);
     if (round.wave.mailboxes && this.pose.stop === 1 && !this.pose.gliding) this.radioCue('mailboxes');
@@ -492,6 +494,10 @@ export class Game {
       if (round.wave.wicks && brain.state === 'hidden' && this.environment.lights.some((l) => l.ready && l.stop === brain.stop && l.beside.some((b) => b.cover === brain.cover))) this.radioCue('lantern');
       if (brain.state !== 'exposed') continue;
       if (brain.carrying) this.radioCue('stolen');
+      if (brain.willing && !this.called && !this.radio.busy && round.elapsed > CONFIG.radio.intro[1]) {
+        this.called = true;
+        this.say('Over here! I live here!', 'Elf');
+      }
       if (this.waveIndex > 0 && this.loads.some(({ load }) => load.ready && load.stop === brain.stop && load.covers(brain))) this.radioCue('branch');
     }
   }
@@ -531,6 +537,7 @@ export class Game {
 
   /** Whoever is new in a wave comes out first. A Wick is too slow to race the sledge. */
   private pickKind(running: boolean): ElfKind {
+    if (this.round.wave.willing && this.spawned === 0) return 'pincher';
     if (!this.round.wave.frightened) return this.rollKind(running);
     // The first is the one everybody knows, so his fear stands out. After that a crew of different types.
     if (this.spawned === 0) return 'pincher';
@@ -561,27 +568,29 @@ export class Game {
     // A lantern, a hat on a stick or a tower of parcels needs the side of a tree.
     if (running || !handsFree(kind)) return 'ground';
     // Where a new type is introduced, the ground shows best what he does.
-    const { skitters, wicks, crossings, frightened } = this.round.wave;
-    if (this.spawned === 0) return skitters || wicks || crossings || frightened ? 'ground' : levels.at(-1)!;
+    const { skitters, wicks, crossings, frightened, willing } = this.round.wave;
+    if (this.spawned === 0) return skitters || wicks || crossings || frightened || willing ? 'ground' : levels.at(-1)!;
     const others = levels.filter((l) => l !== this.lastLevel);
     const choices = others.length && Math.random() < CONFIG.levels.change ? others : levels;
     return choices[Math.floor(Math.random() * choices.length)];
   }
 
   private createBrain(stop: number, carrying: boolean, running = false) {
-    const { pace, dash, crossings, frightened } = this.round.wave;
+    const { pace, dash, crossings, frightened, willing } = this.round.wave;
     const kind = this.pickKind(running);
     const brain = new ElfBrain(Math.random, this.route.stops[stop], {
       kind,
       occupied: this.occupied,
       avoid: this.elves.filter((e) => e.brain.stop === this.route.stops[stop]).map((e) => e.brain.cover),
-      carrying: carrying && handsFree(kind),
+      // Nobody steals any more.
+      carrying: carrying && !willing && handsFree(kind),
       pace: pace[stop],
       dashPace: dash,
       crossings,
       level: this.pickLevel(kind, running),
       levels: this.round.wave.levels,
       afraid: frightened,
+      willing,
     });
     this.lastLevel = brain.level;
     return brain;
@@ -1254,11 +1263,12 @@ export class Game {
           const pan = this.panOf(e.brain);
           if (e.brain.kind === 'skitter') this.sound.jingle(pan);
           else if (e.brain.afraid) this.sound.gasp(pan);
+          else if (e.brain.willing) this.sound.hail(pan);
           else this.sound.giggle(pan);
           this.button.point(pan);
         }
       }
-      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(!e.brain.perchAt ? 'crates' : this.round.wave.region === 1 ? 'windows' : 'hatches');
+      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(!e.brain.perchAt ? 'crates' : (['crates', 'windows', 'hatches', 'gaps'] as const)[this.round.wave.region]);
       // His lantern squeaks as it flares up, well before he shows himself.
       if (e.brain.flaring && !e.warned) {
         e.warned = true;
@@ -1274,16 +1284,17 @@ export class Game {
           else if (e.brain.kind === 'stacker') this.sound.cardboard(at.x);
           else if (e.brain.kind === 'skitter') this.sound.jingle(at.x);
           else if (e.brain.afraid) this.sound.gasp(at.x);
+          else if (e.brain.willing) this.sound.hail(at.x);
           else this.sound.giggle(at.x);
           // Button falls for the hat every time.
           this.button.point(this.panOf(e.brain.decoy ?? e.brain.spot));
         }
         if (state === 'escaping' && e.brain.gotAway) {
           this.round.escape();
-          if (this.round.state === 'playing') this.radioCue(this.round.escapes === CONFIG.round.maxEscapes - 1 ? 'lastChance' : 'escape');
+          if (this.round.state === 'playing') this.radioCue(this.round.escapes === CONFIG.round.maxEscapes - 1 ? 'lastChance' : e.brain.willing ? 'gave up' : 'escape');
           this.ring.stampShut();
           this.sound.stamp();
-          this.hud.popup('Got away!', at.x, at.y + 0.15, 'away');
+          this.hud.popup(e.brain.willing ? 'Too late!' : 'Got away!', at.x, at.y + 0.15, 'away');
         }
       }
       if (state !== e.last && state === 'resting' && e.brain.kind === 'stacker') this.sound.cardboard(this.panOf(e.brain));

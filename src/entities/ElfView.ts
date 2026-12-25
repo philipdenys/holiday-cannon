@@ -7,7 +7,7 @@ import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
 import { ball, box, clamp, mesh, pop } from './parts';
 import { createPile } from './SnowLoadView';
-import { createPool, glass, glow, roof } from './Street';
+import { createNameSign, createPool, glass, glow, NAMES, roof } from './Street';
 
 const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
 const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
@@ -57,6 +57,31 @@ export function createGift(kind: number) {
   }
   return g;
 }
+
+const shawl = new CylinderGeometry(0.25, 0.29, 0.15, 8);
+/** Something to wear, put on straight away: a scarf, earmuffs or mittens. */
+function wear(kind: number, body: Group, head: Group, arms: Group[]) {
+  const parts: Mesh[] = [];
+  const put = (on: Group, m: Mesh) => {
+    parts.push(m);
+    on.add(m);
+  };
+  if (kind === 0) {
+    put(body, mesh(shawl, COLORS.blue, 0, 0.6, 0));
+    const end = mesh(box, COLORS.blue, 0.13, 0.42, 0.27, 0.14, 0.34, 0.05);
+    end.rotation.x = -0.25;
+    put(body, end);
+    put(body, mesh(box, COLORS.cream, 0.13, 0.3, 0.305, 0.145, 0.06, 0.052));
+  } else if (kind === 1) for (const s of [-1, 1]) put(head, mesh(ball, COLORS.yellow, s * 0.36, 0.02, 0.02, 0.13, 0.17, 0.17));
+  else for (const arm of arms) {
+    put(arm, mesh(ball, COLORS.mitten, 0, -0.32, 0, 0.14, 0.15, 0.14));
+    put(arm, mesh(ball, COLORS.cream, 0, -0.2, 0, 0.11, 0.05, 0.11));
+  }
+  return parts.map((part) => ({ part, size: part.scale.clone() }));
+}
+
+/** Who is next to hold up his name. */
+let turnOf = 0;
 
 /** Stolen mail: bright gift wrap, unlike the cannon's plain brown parcels. */
 export function createStolenParcel(kind: number) {
@@ -213,6 +238,9 @@ export class ElfView {
   private lamp = new Group();
   private light = new Group();
   private clump = mesh(ball, COLORS.snow, 0.04, 0.3, 0.12, 0.3, 0.12, 0.28);
+  /** His name on a stick, for as long as he waits for his mail, and what he puts on afterwards. */
+  private sign: Group | null = null;
+  private clothes: ReturnType<typeof wear> = [];
   /** Set when he tears the wrapping, once per delivery. */
   private torn = false;
   onTear: (at: Vector3) => void = () => {};
@@ -282,6 +310,11 @@ export class ElfView {
     this.parcel.position.set(0, 0.16, 0.4);
     this.parcel.visible = this.gift.visible = false;
 
+    if (brain.willing) {
+      this.sign = createNameSign(NAMES.flat()[turnOf++ % 9]);
+      body.add(this.sign);
+      this.clothes = wear(giftKind, body, head, this.arms);
+    }
     // Added after the outline, which follows the elf and not the snow on him.
     head.add(this.clump);
     this.figure.add(body, this.parcel, this.gift, this.pile);
@@ -506,6 +539,58 @@ export class ElfView {
       sad = brain.state === 'exposed' || brain.state === 'resting';
       open = sad ? 0 : 0.4;
       tongue = false;
+    }
+
+    const { sign } = this;
+    if (sign) {
+      sign.visible = ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'startled'].includes(brain.state);
+      if (sign.visible) {
+        // The name goes up on the open side, and the other arm waves. A Wick has his pole on that side.
+        const s = (brain.heading || brain.side) * (careful ? -1 : 1);
+        const [held, free] = s > 0 ? [1, 0] : [0, 1];
+        const wave = Math.sin(c * 11);
+        tongue = false;
+        armOut[held] = 2.45;
+        armOut[free] = 2.35 + wave * 0.5;
+        armForward = [0, 0];
+        headTilt = wave * 0.07;
+        headNod = -0.08;
+        wide = 1.15;
+        droop = 0.4;
+        if (brain.state === 'exposed' || brain.state === 'resting') {
+          // On his toes, calling out now and then.
+          lift = Math.abs(Math.sin(c * 5.5)) * 0.08;
+          open = Math.sin(c * 5.5) > -0.2 ? 0.75 : 0;
+          squash = 1;
+        }
+        if (brain.state === 'startled') {
+          // It is coming. It is really coming.
+          open = 1.2;
+          wide = 1.4;
+          armOut[free] = 2.6;
+        }
+        // Clear of a Wick's wide brim.
+        sign.position.set(s * (careful ? 0.74 : 0.52), careful ? 0.7 : 0.86, 0.06);
+        sign.rotation.z = -s * 0.2 + wave * 0.03;
+      }
+      if (brain.state === 'escaping') {
+        // Nobody came. He walks home.
+        sad = true;
+        tongue = false;
+        open = 0;
+        wide = 1;
+        headNod = 0.35;
+        armOut = [0.1, 0.1];
+        droop = 1;
+      }
+      const worn = brain.state === 'leaving' ? 1 : brain.state === 'delivered' ? pop((brain.t - 1.2) / 0.3) * (brain.t > 1.2 ? 1 : 0) : 0;
+      this.gift.visible = false;
+      for (const { part, size } of this.clothes) {
+        part.visible = worn > 0;
+        part.scale.copy(size).multiplyScalar(Math.max(0.01, worn));
+      }
+      // Both hands free to wave goodbye.
+      if (brain.state === 'leaving') armOut = [0.35 + Math.sin(c * 9) * 0.35, 0.35 - Math.sin(c * 9) * 0.35];
     }
 
     this.pile.visible = this.clump.visible = brain.state === 'snowed';

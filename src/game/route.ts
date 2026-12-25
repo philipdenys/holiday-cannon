@@ -3,7 +3,7 @@ import { CONFIG, type Level, type Region } from './config';
 type Point = { x: number; z: number };
 /** Hiding spot (a) behind a tree as seen from the stop, and the player's right (r) there. */
 type Frame = { ax: number; az: number; rx: number; rz: number };
-export type BuildingKind = 'cottage' | 'stall' | 'cart' | 'hollow' | 'post';
+export type BuildingKind = 'cottage' | 'stall' | 'cart' | 'hollow' | 'post' | 'wall' | 'machine';
 type Spot = Point & { y: number };
 /** A place in or on a building where an elf shows himself. */
 export type Perch = {
@@ -17,8 +17,10 @@ export type Perch = {
   over?: boolean;
   /** Where he sits after a hit. */
   land: Point;
+  /** A belt carries him from `show` to `out` while he is in view, and then into another cover. */
+  ride?: { out: Spot; hide: Spot; cover: number; time: number };
 };
-export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: BuildingKind[]; perches?: Perch[][]; /** Ends of each rope bridge. */ bridges?: [Point, Point][]; /** How far elves lean out here, if more than usual. */ reach?: number };
+export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: BuildingKind[]; perches?: Perch[][]; /** Ends of each rope bridge. */ bridges?: [Point, Point][]; /** Ends of each conveyor belt, in the direction it runs. */ belts?: [Point, Point][]; /** How far elves lean out here, if more than usual. */ reach?: number };
 export type Pose = {
   x: number;
   z: number;
@@ -54,7 +56,7 @@ function frame(tree: Point, eye: Point): Frame {
 function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
   // (-rz, rx) points back towards the player.
   const spot = (x: number, z: number) => ({ x: at.x + rx * x - rz * z, z: at.z + rz * x + rx * z });
-  const { cottage, stall, cart, hollow, post } = CONFIG.buildings;
+  const { cottage, stall, cart, hollow, post, wall, machine } = CONFIG.buildings;
   if (kind === 'cottage') {
     const { deep, door, window, chimney } = cottage;
     return [
@@ -79,6 +81,14 @@ function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
       { name: 'mailbox', level: 'crates', hide: { ...spot(0, behind), y: CONFIG.crates.crouch }, show: { ...spot(0, behind), y: 0 }, edge: post.edge, land: spot(0.2, post.front + 1.2) },
       // Clear of the mailboxes.
       { ...high, land: spot(0.2, post.front + 1.2) },
+    ];
+  }
+  if (kind === 'wall' || kind === 'machine') {
+    const { deep, top } = CONFIG.buildings[kind];
+    const [name, x, edge] = kind === 'wall' ? (['gap', wall.gap.x, wall.gap.edge] as const) : (['shutter', 0, machine.shutter.edge] as const);
+    return [
+      { name, level: 'crates', hide: { ...spot(x, 0.2), y: edge - 1 }, show: { ...spot(x, deep + 0.42), y: 0 }, edge, land: spot(x, 3.2) },
+      { name: 'top', level: 'tree', hide: { ...spot(0, 0), y: top - 2.6 }, show: { ...spot(0, 0), y: 0 }, edge: top + 0.1, land: spot(0.3, 3.2) },
     ];
   }
   const { side, heap } = cart;
@@ -110,6 +120,15 @@ function bridgePerch(from: Point, to: Point, { rx, rz }: Frame): Perch {
   return { name: 'bridge', level: 'tree', hide: { ...from, y: CONFIG.bridge.height }, show: { ...at, y: bridgeHeight(k) + 0.05 }, land: { x: at.x - rz * 1.6, z: at.z + rx * 1.6 } };
 }
 
+/** He rolls out of one cover, across the gap and into the next. */
+function beltPerch(from: Point, to: Point, cover: number, { rx, rz }: Frame): Perch {
+  const { height, out, speed } = CONFIG.belt;
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  const at = (d: number) => ({ x: from.x + ((to.x - from.x) * d) / length, z: from.z + ((to.z - from.z) * d) / length, y: height });
+  const show = at(out);
+  return { name: 'belt', level: 'tree', hide: at(0), show, land: { x: show.x - rz * 1.6, z: show.z + rx * 1.6 }, ride: { out: at(length - out), hide: at(length), cover, time: (length - 2 * out) / speed } };
+}
+
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export type Run = { from: Point; to: Point; cover: number; time: number };
@@ -131,7 +150,13 @@ export class Route {
         perches?.[from].push(bridgePerch(trees[from], trees[to], frames[from]));
         return [trees[from], trees[to]];
       });
-      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates, buildings, perches, bridges, reach: region.reach };
+      const belts = region.belts?.[i].map(([from, to]): [Point, Point] => {
+        // (rz, -rx) points away from the player.
+        const [a, b] = [from, to].map((c) => ({ x: trees[c].x + frames[c].rz * CONFIG.belt.back, z: trees[c].z - frames[c].rx * CONFIG.belt.back }));
+        perches?.[from].push(beltPerch(a, b, to, frames[from]));
+        return [a, b];
+      });
+      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates, buildings, perches, bridges, belts, reach: region.reach };
     });
   }
 

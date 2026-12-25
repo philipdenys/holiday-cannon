@@ -33,7 +33,7 @@ const everywhere = (route: Route, check: (e: ElfBrain, at: string) => void) => {
   expect(seen.size).toBe(2 * route.stops.flatMap((s) => s.perches!.flat()).length);
 };
 
-describe.each([['Lantern Row', ROUTES[1]], ['the Sorting Pines', ROUTES[2]]] as const)('cover in %s', (_, route) => {
+describe.each([['Lantern Row', ROUTES[1]], ['the Sorting Pines', ROUTES[2]], ['Dead Letters', ROUTES[3]]] as const)('cover in %s', (_, route) => {
   const blocks = coversOf(route);
 
   it('hide an elf completely, warn, and then show him clearly', () => {

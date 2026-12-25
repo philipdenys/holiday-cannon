@@ -1,6 +1,6 @@
 # Holiday Cannon — Game Plan
 
-**Status:** V1 and V2 finished, V3 in progress: playable up to wave 3.3  
+**Status:** V1 and V2 finished, V3 in progress: playable up to wave 4.1  
 **Engine:** Three.js  
 **Initial input:** Mouse + keyboard  
 **Future input:** Phone as a motion/aiming controller  
@@ -206,18 +206,25 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 - Audio, UI polish and stronger hit reactions.
 
 ### V3 — Content and replayability
-**Goal now:** finish the story up to the twist, without a deadline. In this order:
+**Goal reached:** the story up to the twist. In this order:
 
 1. [x] **Conversations** that interrupt the shooting, one for every wave and boss so far. Script in [conversations.md](conversations.md), rules in the bible.
 2. [x] **Wave 3.3:** mixed crews and frightened elves, with its own talk.
 3. [x] **Boss 3:** Thimble, with her own talk before the fight.
 4. [x] **The twist:** her name appears on the label. Script: number 13 in [conversations.md](conversations.md).
 
+**Now:** region 4, Dead Letters.
+
+1. [x] **Wave 4.1:** the depot yard, elves who want their mail, and Odile's confession before it starts.
+2. [ ] **Wave 4.2:** the Franks.
+3. [ ] **Wave 4.3**
+4. [ ] **Boss 4:** Hobb, and the ending.
+
 Full scope of V3:
 
 - **Three levels (built).** Elves also pop up over stacks of crates and burst out of the upper branches of pines. Start with waves 1.2 and 1.3; wave 1.1 stays on the ground. See "Three levels" in the bible. Elf position, hit detection, the postmark ring and the fall after a hit all need a height.
 - **The sorting barn (built)**, a 12-second drive-through between the Clearing and Lantern Row. Its hay bales and hayloft use the same levels.
-- New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. Lantern Row and the Sorting Pines have theirs; the depot yard of region 4 is still to do.
+- New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. All four regions now have theirs.
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
 - Challenge waves.
 - Unlockable cannon skins and cosmetic rewards.

@@ -179,4 +179,22 @@ export const TALKS: Talk[] = [
       { who: 'Thimble', text: 'Then be sure of the address.', mood: 'puzzled' },
     ],
   },
+  {
+    id: 'eleven-years',
+    wave: '4.1',
+    stop: 0,
+    lines: [
+      { who: 'Tove', text: 'The stamp says NO SUCH ADDRESS, Odile. You knew.' },
+      {
+        who: 'Odile', text: 'Eleven years. Hobb had too many parcels, so he stamped out a village.', mood: 'puzzled',
+        replies: [
+          { text: 'People live there.', then: [{ who: 'Odile', text: 'I know. I used to wave at them.', mood: 'puzzled' }] },
+          { text: 'You said nothing.', then: [{ who: 'Odile', text: 'I fix what’s broken. That, I walked past.', mood: 'puzzled' }] },
+        ],
+      },
+      { who: 'Odile', text: 'The shed’s still full. Every parcel in it is theirs.' },
+      { who: 'Tove', text: 'Then load the cannon.' },
+      { who: 'Odile', text: 'Already did. Go and be polite to them, Stamps.', mood: 'happy' },
+    ],
+  },
 ];

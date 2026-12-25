@@ -39,8 +39,9 @@ describe('Talks', () => {
     for (const t of TALKS) for (const l of every(t)) expect(files).toContain(`../src/assets/portraits/${l.who.toLowerCase()}-${l.mood ?? 'neutral'}.webp`);
   });
 
-  it('never give away whose parcels they are', () => {
-    for (const t of TALKS) for (const l of every(t)) expect(l.text).not.toMatch(/(your|their|our|elves’|elf’s) (own )?(parcel|mail|name)|theirs|yours|belongs? to/i);
+  it('never give away whose parcels they are before the label does', () => {
+    const twist = CONFIG.waves.findIndex((w) => w.thimble);
+    for (const t of TALKS.filter((t) => CONFIG.waves.findIndex((w) => w.name === t.wave) <= twist)) for (const l of every(t)) expect(l.text).not.toMatch(/(your|their|our|elves’|elf’s) (own )?(parcel|mail|name)|theirs|yours|belongs? to/i);
   });
 });
 

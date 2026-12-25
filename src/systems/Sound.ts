@@ -5,7 +5,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, hail: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -79,6 +79,15 @@ export class Sound {
       s.noise(out, 0, 0.2, { freq: [1700, 3000], q: 1.1, vol: 0.6, attack: 0.09 });
       s.voice(out, 0.06, 0.16, { pitch: [p, p * 1.5], vowel: eh, to: ah, size: 1.2, vol: 0.6, breath: 0.6, attack: 0.06 });
       s.voice(out, 0.3, 0.12, { pitch: [p * 1.25, p * 0.9], vowel: oo, size: 1.2, vol: 0.55, breath: 0.4, vibrato: 0.05 });
+    });
+  }
+
+  /** "Yoo-hoo!" The same warning, from someone who wants to be seen. */
+  hail(pan: number) {
+    this.play('hail', pan, 0.35, (s, out) => {
+      const p = 470 * vary(0.12);
+      s.voice(out, 0, 0.17, { pitch: [p, p * 1.35], vowel: ee, to: oo, size: 1.2, vol: 0.95, breath: 0.15, attack: 0.02 });
+      s.voice(out, 0.2, 0.32, { pitch: [p * 1.5, p * 1.55, p * 1.12], vowel: oo, to: oh, size: 1.2, vol: 1, breath: 0.15, attack: 0.03, vibrato: 0.03 });
     });
   }
 

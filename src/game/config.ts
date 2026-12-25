@@ -27,7 +27,7 @@ export type Wave = {
   chase?: boolean;
   /** This boss is Thimble. */
   thimble?: boolean;
-  /** Title of the ledger page when the boss wins. */
+  /** Title of the ledger page when it is lost. */
   lost?: string;
   duration?: number;
   /** A ride for bonus points: no clock, no escapes, no results page. */
@@ -42,6 +42,8 @@ export type Wave = {
   oldNames?: boolean;
   /** Every crew at once, and all of them afraid: no taunts, no giggles, and a near miss makes them duck. */
   frightened?: boolean;
+  /** After the twist: they want their mail. They wave and hold up their names, and one whose ring closes has given up. */
+  willing?: boolean;
   /** Tove's remark in the ledger after finishing it. */
   note?: string;
 };
@@ -60,9 +62,13 @@ export type Region = {
   /** Trees with a stack of crates in front, per stop. Only there in waves that use them. */
   crates?: number[][];
   /** Buildings on the spots of the trees, per stop. */
-  buildings?: ('cottage' | 'stall' | 'cart' | 'hollow' | 'post')[][];
+  buildings?: ('cottage' | 'stall' | 'cart' | 'hollow' | 'post' | 'wall' | 'machine')[][];
   /** Rope bridges per stop, each as [tree an elf comes from, tree it leads to]. */
   bridges?: number[][][];
+  /** Conveyor belts per stop, each as [cover an elf rides from, cover it carries him to]. */
+  belts?: number[][][];
+  /** Heaps of stamped parcels and depot halls in the background, between fewer pines. */
+  yard?: boolean;
   /** How far elves lean out beside them: a wall hides more than a pine. */
   reach?: number;
   /** Stolen labels hang on every tree. */
@@ -156,6 +162,8 @@ export const CONFIG = {
   } as Record<ElfKind, Partial<ElfTuning>>,
   /** Frightened elves hide `hidden` times as long, and duck when a parcel misses them by less than `flinch`. */
   fear: { hidden: 1.25, flinch: 3 },
+  /** Elves who want their mail stay in view `exposed` times as long and run about `dash` times as often. Who gives up walks off at speed `leave`. */
+  willing: { exposed: 1.4, dash: 0.45, leave: 3 },
   /** What a Stacker drops: `parcels` heights from the bottom up, and the points for bringing them down. */
   tower: { base: 1.18, parcels: [0.42, 0.4, 0.36, 0.34], bonus: 150 },
   /** The long way round, from 2.3: `pause` is the stop halfway across one of the gaps, `chance` how often an elf runs at all.
@@ -386,12 +394,18 @@ export const CONFIG = {
     hollow: { wide: 1.08, tall: 1.4, half: 0.58, opening: 1.2, low: { edge: 0.95, front: 2 }, high: { edge: 3.2, front: 1.7 }, load: 5 },
     /** The same pine, with a row of mailboxes instead of the low hatch. */
     post: { front: 3.3, edge: 1.42, load: 5 },
+    /** The depot yard. Both are `top` high and hide an elf on a belt. */
+    wall: { half: 1.6, deep: 0.9, top: 3.9, gap: { x: 0.5, wide: 1.05, edge: 1.3, tall: 1.4 }, load: 4.15 },
+    machine: { half: 1.6, deep: 0.9, top: 3.9, shutter: { wide: 1.3, edge: 1.2, tall: 1.4 }, load: 4.15 },
   },
   /** The eleven of wave 3.2, in a curve `radius` from the second stop: how many, between which angles. Low enough to hide nobody.
    *  The cannon would cover the gap, and they have to be counted. */
   mailboxRow: { radius: 7.6, groups: [{ count: 6, from: -0.62, to: -0.03 }, { count: 5, from: 0.23, to: 0.63 }] },
   /** Rope bridges: height at the trees, how far they sag, and how far out an elf runs. */
   bridge: { height: 3.3, sag: 0.35, half: 0.42, out: 2.75 },
+  /** Conveyor belts: height, speed, how far from the middle of each cover an elf comes into view, and how likely he is to choose a cover with one, and then to take it.
+   *  It runs `back` behind the middle of the covers, or it would cut through their fronts. */
+  belt: { height: 2.4, half: 0.45, out: 2.3, speed: 1.4, chance: 0.6, back: 0.55 },
   levels: {
     /** Chance that the next elf picks a different level from the last one. */
     change: 0.85,
@@ -483,6 +497,22 @@ export const CONFIG = {
       reach: 2.8,
       labels: true,
     },
+    {
+      // The yard behind the depot, where eleven years of mail is piled up.
+      name: 'Dead Letters',
+      bend: -1,
+      stops: [
+        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.4, 14.8], [0.3, 16], [6.5, 14.5]] },
+        { x: -15, z: 1, yaw: 1.15, time: 16, trees: [[-6.1, 13.8], [0, 15.4], [6.1, 14.2]] },
+        { x: -25.7, z: 12.65, yaw: 2.3, time: 16, trees: [[-6.5, 15.4], [-0.2, 14.5], [6.4, 15.6]] },
+      ],
+      lanterns: [[], [], []],
+      signs: [[], [], []],
+      buildings: [['wall', 'machine', 'wall'], ['machine', 'wall', 'machine'], ['wall', 'machine', 'wall']],
+      belts: [[[0, 1]], [[2, 1]], [[0, 1], [1, 2]]],
+      reach: 2.8,
+      yard: true,
+    },
   ] as Region[],
   glide: { time: 4 },
   /** The sledge pulls away at the end of a wave. */
@@ -505,6 +535,7 @@ export const CONFIG = {
     { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
     { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
     { name: 'Boss 3', title: 'Thimble', region: 2, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [20, 40], boss: true, thimble: true, duration: 90, lost: 'She led you in circles', note: 'They were theirs. Every single one.' },
+    { name: '4.1', title: 'Special delivery', region: 3, pace: [0.95, 1.05, 1.1], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.3, wicks: 0.15, levels: ['ground', 'crates', 'tree', 'tree'], stars: [16, 23], willing: true, lost: 'Three went without', note: 'Same cannon. They wave now.' },
   ] as Wave[],
 };
 

@@ -247,6 +247,12 @@ They are former sorters struck from the register. Shared look: oversized hat, ro
 - **Hiding in earnest:** they stay hidden a little longer, and duck when a parcel lands close by. Only a Stacker cannot, under his tower.
 - **Still delighted:** a hit elf opens his parcel as happily as ever.
 
+**Willing elves (from wave 4.1).** They know who the mail is for, and want to be hit.
+
+- **Easy to read:** they wave with both arms and hold up a sign with their name. They call “Yoo-hoo!” where they used to giggle, and stay in view longer. There is no stolen mail any more.
+- **What makes it hard:** more of them at once, so the question is who to help first. If the ring closes, the elf gives up and walks off slowly with his head down. The third one ends the wave; the results count who “went without”.
+- **Their gifts are for wearing:** scarves, earmuffs and mittens. They keep them on.
+
 ### The Franks (machines)
 
 | Type | Silhouette | Origin and personality | Behaviour | Sound cue | Difficulty | Weak moment |
@@ -345,6 +351,7 @@ Pines alone get dull: they all have the same shape and the same left-or-right pe
 | **4. Dead Letters** | Depot yard: walls of stamped parcels, conveyor belts, machine shutters | Through gaps, or riding past on a belt |
 
 - All cover blocks shots, exactly as trees do.
+- In Dead Letters an elf stands still while a belt carries him from one cover to the next at a steady speed, so the shot is about leading him. The Clearing's trees remain only in the background.
 - Lantern Row's cottages stand empty. Faded elf names appear there from wave 2.2, together with the signposts.
 - The Sorting Pines stays a forest on purpose. After a village it feels special again.
 
@@ -468,7 +475,7 @@ The player gets a breather and the characters get to talk. The full script is in
 - **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has its talk before play starts, so learning to shoot is never interrupted.
 - **Nothing is lost:** the clock, combo, score and parcels wait, and nobody is in view.
 - **One job each:** a joke, a relationship or one clue. No talk before Boss 3 hints that the parcels belong to the elves.
-- **Replies:** in four of the twelve talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
+- **Replies:** in five of the thirteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
 - **Once only:** a talk that has been heard is skipped when the wave is replayed, and any talk can be skipped at once.
 - **Portraits:** Tove stands on the right, whoever she talks to on the left. Each of the seven has three expressions: neutral, happy and puzzled. These carry character: Odile’s *puzzled* is guilty, and Thimble’s *happy* is a taunt.
 
@@ -486,6 +493,7 @@ The player gets a breather and the characters get to talk. The full script is in
 | 3.2 | Button | Clue: eleven empty mailboxes |
 | 3.3 | Button | The mood turns: the elves are afraid of Tove |
 | Before Boss 3 | Thimble | She protects the village from someone who is only here for one night, with a reply |
+| Before 4.1 | Odile | She admits she knew about the stamp; Tove now delivers on purpose, with a reply |
 
 ### Opening (25 seconds)
 

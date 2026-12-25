@@ -40,6 +40,8 @@ export type ElfOptions = {
   nook?: Nook;
   /** Hides in earnest: longer, and at once when a parcel lands close by. */
   afraid?: boolean;
+  /** Wants to be hit: longer in view, and he gives up when his ring closes. */
+  willing?: boolean;
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -61,6 +63,7 @@ export class ElfBrain {
   readonly kind: ElfKind;
   readonly tuning: ElfTuning;
   readonly afraid: boolean;
+  readonly willing: boolean;
   private pace: number;
   private dashPace: number;
   private occupied: (x: number, z: number, self: ElfBrain) => boolean;
@@ -87,6 +90,8 @@ export class ElfBrain {
   private toHigh = 0;
   /** On top of the crates rather than behind them. */
   private standing = false;
+  /** Cover a belt has just carried him to. */
+  private arrival: number | null = null;
   private dashTo: number | null = null;
   private from = { x: 0, z: 0 };
   private to = { x: 0, z: 0 };
@@ -101,6 +106,11 @@ export class ElfBrain {
     }
     this.afraid = options.afraid ?? false;
     if (this.afraid) this.tuning.hidden = this.tuning.hidden.map((t) => t * CONFIG.fear.hidden);
+    this.willing = options.willing ?? false;
+    if (this.willing) {
+      this.tuning.exposed = this.tuning.exposed.map((t) => t * CONFIG.willing.exposed);
+      this.tuning.dashChance *= CONFIG.willing.dash;
+    }
     this.crossings = options.crossings || this.kind === 'stacker';
     if (this.crossings) {
       const { pause, chance, ring } = CONFIG.crossing;
@@ -128,7 +138,10 @@ export class ElfBrain {
     if (this.aloft && (stop.perches || this.level === 'crates')) {
       const stacks = all.filter((i) => this.offers(i, this.level));
       const open = stacks.filter((i) => free.includes(i));
-      if (open.length) this.cover = open[Math.floor(random() * open.length)];
+      // A ride is worth seeing, so covers with a belt go first.
+      const belts = open.filter((i) => stop.perches?.[i].some((p) => p.ride && p.level === this.level));
+      const from = belts.length && random() < CONFIG.belt.chance ? belts : open;
+      if (open.length) this.cover = from[Math.floor(random() * from.length)];
       else this.level = 'ground';
     }
     const { nook } = options;
@@ -176,7 +189,8 @@ export class ElfBrain {
   private crouch() {
     if (this.stop.perches && !this.once) {
       const here = this.stop.perches[this.cover].filter((p) => p.level === this.level);
-      this.perchAt = here[Math.floor(this.random() * here.length)];
+      const belt = here.find((p) => p.ride);
+      this.perchAt = belt && this.random() < CONFIG.belt.chance ? belt : here[Math.floor(this.random() * here.length)];
     }
     this.standing = !this.perchAt && (this.carrying || this.random() < CONFIG.crates.stand);
     const { x, z, y } = this.perch(false);
@@ -314,9 +328,10 @@ export class ElfBrain {
       case 'peeking':
         if (this.aloft) this.rise(this.progress);
         else this.placeBeside(f, this.tuning.peekReach * smooth(this.progress));
-        if (done) this.enter('exposed', this.range(this.tuning.exposed) / this.pace);
+        if (done) this.enter('exposed', (this.perchAt?.ride?.time ?? this.range(this.tuning.exposed)) / this.pace);
         break;
       case 'exposed':
+        if (this.perchAt?.ride) this.roll(this.perchAt, this.progress);
         if (done) {
           if (this.dashTo === null) this.duck();
           else this.beginDash(this.dashTo);
@@ -430,7 +445,7 @@ export class ElfBrain {
     if (this.state === 'hidden') return this.enter('gone', 0);
     if (this.aloft) return this.dive('escaping', 0.32);
     this.cover = this.nearestCover();
-    this.runTo(this.cover, 'escaping', CONFIG.elf.escapeSpeed);
+    this.runTo(this.cover, 'escaping', this.willing ? CONFIG.willing.leave : CONFIG.elf.escapeSpeed);
   }
 
   /** A parcel lands close by. Someone who is afraid drops out of sight; a tower does not allow that. Returns true if he ducks. */
@@ -511,15 +526,25 @@ export class ElfBrain {
     const { ax, az } = this.stop.frames[this.cover];
     this.to = { x: ax + rx * this.side * 0.6 - rz * near, z: az + rz * this.side * 0.6 + rx * near };
     if (this.perchAt) this.to = { ...this.perchAt.land };
+    // The belt has carried him on.
+    if (this.perchAt?.ride) this.to = { x: this.x + this.perchAt.land.x - this.perchAt.show.x, z: this.z + this.perchAt.land.z - this.perchAt.show.z };
     this.drop = Math.max(0.3, this.high);
     this.high = 0;
     this.settle = this.level === 'tree' ? CONFIG.treetop.slide : 0.6;
     this.enter('delivered', CONFIG.elf.delightTime);
   }
 
-  /** Back into his hiding place up here. */
+  /** The belt moves him along, standing still. */
+  private roll({ show, ride }: Perch, k: number) {
+    this.x = show.x + (ride!.out.x - show.x) * k;
+    this.z = show.z + (ride!.out.z - show.z) * k;
+  }
+
+  /** Back into his hiding place up here, or into the cover a belt has carried him to. */
   private dive(state: ElfState, time: number) {
-    const { x, z, y } = this.perch(false);
+    const ride = this.state === 'exposed' && this.progress > 0.5 ? this.perchAt?.ride : undefined;
+    this.arrival = ride?.cover ?? null;
+    const { x, z, y } = ride?.hide ?? this.perch(false);
     this.from = { x: this.x, z: this.z };
     this.to = { x, z };
     this.fromHigh = this.high;
@@ -556,6 +581,8 @@ export class ElfBrain {
     }
     this.enter('hidden', this.range(this.tuning.hidden));
     if (!this.aloft) return;
+    this.cover = this.arrival ?? this.cover;
+    this.arrival = null;
     this.climb();
     this.crouch();
   }

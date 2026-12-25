@@ -49,7 +49,7 @@ Every cover tree has one branch heavy with snow. Shoot it and the snow buries wh
 
 Odile, the depot mechanic, talks to you over the radio. She explains something the first two times it matters, then leaves it, and calls out when the cannon is empty. Her lines are in `src/game/Radio.ts`.
 
-Conversations break up the shooting. Every wave and boss has one: before 1.1 and the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait. Two drawn portraits face each other, and in three talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved. The last hit on Thimble leads into a 30-second scene without portraits; it plays after the first win, any press skips it, and `?talk=twist` opens it without the fight.
+Conversations break up the shooting. Every wave and boss has one: before 1.1 and the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait. Two drawn portraits face each other, and in five talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved. The last hit on Thimble leads into a 30-second scene without portraits; it plays after the first win, any press skips it, and `?talk=twist` opens it without the fight.
 
 The scenery tells the story too: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
 
@@ -76,5 +76,9 @@ Wave 3.2 brings Stackers in flat yellow caps, each with a tower of stolen parcel
 Wave 3.3 mixes all five crews, and none of them is playing any more. They gasp instead of giggling, tremble instead of pulling faces, and duck when a parcel lands close by. Near the end Thimble calls out from the dark. Add `?wave=3.3` to the address to go straight there.
 
 After 3.3 comes the third boss, Thimble, who leads the raids. She peeks fast, never taunts, and shakes her tree so that falling labels hide which side she leaves from. Then her village holds up hats on sticks to draw your parcels: only the one with the patches and a face under it is hers. At the end she steps into the open, stands still, and the clock stops. The last parcel is up to you. Add `?boss=3` to the address to go straight there.
+
+Region 4, Dead Letters, has begun: the depot yard under a red dawn. In wave 4.1 the elves want to be hit. They wave, hold up a sign with their name and call out, and wear the scarf, earmuffs or mittens you send them. There are up to three at once, so follow the ring: whoever waits too long walks off without his mail, and three of those end the wave. Add `?wave=4.1` to the address to go straight there.
+
+The yard has walls of stamped parcels with a gap to look through, sorting machines with a shutter that rolls up, and conveyor belts between them. An elf on a belt stands still but keeps moving, so aim ahead of him. The belts are set per stop in `belts` in `src/game/config.ts`.
 
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

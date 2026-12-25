@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** the first twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`. Number thirteen, the twist, is a scene: `twist`. Number fourteen is a draft and is not in the game yet.
+**Status:** all fourteen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -181,7 +181,7 @@ Then the ledger opens. Its note: **“They were theirs. Every single one.”**
 
 **Compared with the story bible:** its three spoken lines are unchanged. New are Thimble’s second line, because nobody can tell the age of a postmark from a picture, and the stamp that becomes readable, which answers the question Tove asked in 2.3. It takes 30 seconds instead of 20.
 
-## 14. Eleven years (draft, not in the game)
+## 14. Eleven years
 
 Before wave 4.1 · **reply choice** · *Odile answers the question she dodged in 2.3. The shooting gets a new reason: from here on, Tove is delivering.*
 

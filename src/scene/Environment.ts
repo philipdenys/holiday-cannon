@@ -1,21 +1,19 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
-import { Building, clearOfHatches, createBridge, createMailboxRow } from '../entities/Buildings';
+import { Belt, Building, clearOfHatches, createBridge, createHall, createHeapGeometry, createMailboxRow } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
 import { createCrates } from '../entities/Crates';
 import { CONFIG } from '../game/config';
 import { createTreeGeometry } from '../entities/tree';
 import { ahead, type Perch, type Pose, type Route } from '../game/route';
 import { StreetLight } from '../game/StreetLight';
-import { Lantern, Signpost } from '../entities/Street';
+import { Lantern, NAMES, Signpost } from '../entities/Street';
 import { flat } from './materials';
 import { LOOKS } from './palette';
 import { Aurora } from './Aurora';
+import { Dawn } from './Dawn';
 import { Weather } from './Weather';
-
-/** Elves who once lived along Lantern Row. */
-const NAMES = [['Bramble', 'Tansy', 'Pip'], ['Nutmeg', 'Clove', 'Fern'], ['Sorrel', 'Figgy', 'Juniper']];
 
 type Glimpse = { x: number; z: number; rx: number; rz: number };
 
@@ -50,6 +48,8 @@ export class Environment {
   private row: Mesh | null = null;
   /** Planks of the rope bridges. */
   private bridges: Mesh[] = [];
+  private belts: Belt[] = [];
+  private dawn: Dawn | null = null;
   /** Cottages and hollow pines, where the Clearing has plain pines. */
   private buildings: { building: Building; perches: Perch[] }[] = [];
   /** Stacks of crates, out of the way in waves that do not use them. */
@@ -125,32 +125,59 @@ export class Environment {
       this.bridges.push(planks);
       scene.add(planks, ropes);
     }
+    for (const ends of route.stops.flatMap((s) => s.belts ?? [])) {
+      const belt = new Belt(ends);
+      this.belts.push(belt);
+      scene.add(belt.root);
+    }
     this.crates = false;
 
     // Backdrop pines, placed by a fixed sequence so the view never changes.
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const spots: Matrix4[] = [];
-    const add = (x: number, z: number, s: number) =>
-      !this.inPlay(x, z) &&
+    const heaps: Matrix4[] = [];
+    const add = (x: number, z: number, s: number, stop: { x: number; z: number }) => {
+      if (this.inPlay(x, z)) return;
+      // In the depot yard most of what stands about is mail, turned towards whoever passes.
+      if (route.region.yard && rnd() < 0.55) {
+        const turn = Math.atan2(stop.x - x, stop.z - z) + (rnd() - 0.5) * 0.5;
+        const size = s * (0.9 + rnd() * 0.5);
+        heaps.push(new Matrix4().compose(new Vector3(x, this.height(x, z) - 0.1, z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn), new Vector3(size, size, size)));
+        return;
+      }
       spots.push(new Matrix4().compose(new Vector3(x, this.height(x, z) - 0.25, z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), rnd() * 6), new Vector3(s, s, s)));
+    };
     for (const stop of route.stops) {
       for (let i = 0; i < 80; i++) {
         const forward = 27 + rnd() * 28;
         const { x, z } = ahead(stop, (rnd() - 0.5) * (30 + forward * 1.2), forward);
-        add(x, z, 0.75 + rnd() * 0.6);
+        add(x, z, 0.75 + rnd() * 0.6, stop);
       }
       for (const side of [-1, 1]) {
         for (let i = 0; i < 5; i++) {
           const forward = 9 + i * 3.4;
           const { x, z } = ahead(stop, side * (6.5 + forward * 0.68 + rnd() * 3), forward);
-          add(x, z, 1 + rnd() * 0.3);
+          add(x, z, 1 + rnd() * 0.3, stop);
         }
       }
     }
     const forest = new InstancedMesh(geometry, material, spots.length);
     spots.forEach((m, i) => forest.setMatrixAt(i, m));
     scene.add(forest);
+    if (route.region.yard) {
+      const mail = new InstancedMesh(createHeapGeometry(look.snow), material, heaps.length);
+      heaps.forEach((m, i) => mail.setMatrixAt(i, m));
+      scene.add(mail);
+      // The depot closes the yard in on every side.
+      route.stops.forEach((stop, i) => {
+        const at = ahead(stop, [9, -10, 7][i], 46);
+        const hall = createHall(look.snow);
+        hall.position.set(at.x, 0, at.z);
+        hall.rotation.y = stop.yaw + [-0.2, 0.2, -0.15][i];
+        scene.add(hall);
+      });
+    }
 
     const mounds = new Group();
     // The two tracks mirror each other, so the same snow drifts fit both.
@@ -188,6 +215,10 @@ export class Environment {
       this.aurora = new Aurora(look.aurora);
       scene.add(this.aurora.root);
     }
+    if (look.dawn) {
+      this.dawn = new Dawn(look.dawn);
+      scene.add(this.dawn.root);
+    }
     if (route.region.labels) {
       this.row = createMailboxRow(route.stops[1], look.snow);
       scene.add(this.row);
@@ -209,7 +240,7 @@ export class Environment {
 
   /** Everything that stops a parcel. */
   get blocks() {
-    return [...this.trees, ...this.bridges, ...(this.stacks[0]?.visible ? this.stacks : [])];
+    return [...this.trees, ...this.bridges, ...this.belts.map((b) => b.deck), ...(this.stacks[0]?.visible ? this.stacks : [])];
   }
 
   /** Eleven empty mailboxes at the second stop. */
@@ -278,6 +309,8 @@ export class Environment {
     this.weather.update(dt, time, pose, ahead(pose, 0, 15));
     for (const l of this.lanterns) l.update(time);
     this.aurora?.update(time, pose);
+    this.dawn?.update(pose);
+    for (const b of this.belts) b.update(time);
     // Only the trees at this stop are close enough to see the paper move.
     this.labels.forEach((l, i) => {
       if (Math.floor(i / 3) === pose.stop) l.flutter(time, this.shake[i]);

@@ -43,7 +43,7 @@ class Kit {
 }
 
 type Tints = { tree: string; snow: string };
-const { cottage, stall, cart, hollow, post } = CONFIG.buildings;
+const { cottage, stall, cart, hollow, post, wall, machine } = CONFIG.buildings;
 
 /** A small elf cottage, gable to the street: door on the left, window on the right, and a chimney wide enough for an elf. */
 function cottageGeometry(snow: string) {
@@ -173,6 +173,103 @@ function postGeometry(snow: string, tree: string) {
   return k.geometry();
 }
 
+/** One parcel seen from the front: brown paper, a label that went blank, and the red stamp that kept it here. */
+function stamped(k: Kit, [x, y, z]: V3, [w, h, d]: V3, n: number) {
+  const paper = [COLORS.parcel, COLORS.crate, '#BE8E5C'][n % 3];
+  // `z` is the front; every other one sticks out a little.
+  const front = z + (n % 4) * 0.025;
+  k.box(paper, [x, y, front - d / 2], [w - 0.03, h - 0.03, d]);
+  k.box(COLORS.label, [x - w * 0.14, y - h * 0.08, front + 0.005], [w * 0.44, h * 0.42, 0.02]);
+  k.wheel(COLORS.red, [x + w * 0.27, y + h * 0.12, front + 0.004], 0.1, 0.02).wheel(paper, [x + w * 0.27, y + h * 0.12, front + 0.009], 0.066, 0.02);
+}
+
+/** Rows of parcels between two edges, `skip` leaving room for a gap. */
+function pile(k: Kit, from: number, to: number, [bottom, top]: number[], z: number, seed: number) {
+  const high = 0.65;
+  for (let row = 0; bottom + row * high < top - 0.05; row++) {
+    const h = Math.min(high, top - bottom - row * high);
+    const count = Math.max(1, Math.round((to - from) / 0.78) + ((row + seed) % 2 && to - from > 1.4 ? -1 : 0));
+    const w = (to - from) / count;
+    for (let i = 0; i < count; i++) stamped(k, [from + (i + 0.5) * w, bottom + row * high + h / 2, z], [w, h, 0.5], row * 7 + i * 5 + seed);
+  }
+}
+
+/** Where a belt runs in or out, on either side. */
+function belthole(k: Kit, w: number, top: number) {
+  for (const s of [-1, 1]) {
+    k.box(COLORS.barnHole, [s * w, (CONFIG.belt.height + top) / 2 - 0.12, -0.3], [0.06, top - CONFIG.belt.height + 0.02, 1.1]);
+  }
+}
+
+/** Eleven years of mail in a wall as high as a house, with one gap where somebody has pulled some out. */
+function wallGeometry(snow: string) {
+  const k = new Kit();
+  const { half: w, deep: d, top, gap } = wall;
+  k.box(COLORS.woodDark, [0, top / 2, -0.06], [w * 2, top, d * 2 - 0.12]);
+  belthole(k, w, top);
+  const [left, right, over] = [gap.x - gap.wide / 2, gap.x + gap.wide / 2, gap.edge + gap.tall];
+  pile(k, -w, left, [0, top], d, 0);
+  pile(k, right, w, [0, top], d, 3);
+  pile(k, left, right, [over, top], d, 5);
+  k.box(COLORS.barnHole, [gap.x, gap.edge + gap.tall / 2, d - 0.03], [gap.wide, gap.tall, 0.06]);
+  // What was pulled out stands in front and hides whatever of an elf is below the edge.
+  pile(k, gap.x - 0.72, gap.x + 0.72, [0, gap.edge], d + 0.8, 1);
+  k.box(COLORS.woodDark, [gap.x, gap.edge / 2 - 0.02, d + 0.2], [1.36, gap.edge - 0.06, 0.5]);
+  for (const s of [-1, 1]) k.box(snow, [s * 1.12, top + 0.05, 0], [0.96, 0.16, d * 2 + 0.1]);
+  k.box(snow, [0, top + 0.02, 0], [w * 2, 0.08, d * 2]);
+  return k.geometry();
+}
+
+/** A sorting machine: square, brass and symmetrical, with a shutter in front and a hopper on top. */
+function machineGeometry(snow: string) {
+  const k = new Kit();
+  const { half: w, deep: d, top, shutter } = machine;
+  k.box(COLORS.mail, [0, top / 2, 0], [w * 2, top, d * 2]);
+  belthole(k, w, top);
+  k.box(COLORS.iron, [0, 0.12, 0], [w * 2 + 0.16, 0.24, d * 2 + 0.16]);
+  for (const s of [-1, 1]) {
+    k.box(COLORS.brass, [s * (w - 0.06), top / 2, d], [0.16, top, 0.14]);
+    // Drawers that nobody has emptied, one label each.
+    for (let i = 0; i < 4; i++) {
+      const y = 0.62 + i * 0.52;
+      k.box(COLORS.stoneDark, [s * 1.1, y, d + 0.03], [0.62, 0.44, 0.08]).box(COLORS.label, [s * 1.1, y + 0.08, d + 0.075], [0.26, 0.13, 0.02]).box(COLORS.brass, [s * 1.1, y - 0.1, d + 0.09], [0.2, 0.05, 0.06]);
+    }
+    k.wheel(COLORS.brass, [s * 1.02, 3.2, d + 0.03], 0.36, 0.1).wheel(COLORS.cream, [s * 1.02, 3.2, d + 0.06], 0.29, 0.1).box(COLORS.navy, [s * 1.02, 3.28, d + 0.115], [0.04, 0.2, 0.02]);
+  }
+  k.box(COLORS.brass, [0, top - 0.06, d], [w * 2 + 0.1, 0.14, 0.18]).box(COLORS.brass, [0, shutter.edge + shutter.tall + 0.09, d + 0.06], [shutter.wide + 0.24, 0.18, 0.2]);
+  k.box(COLORS.barnHole, [0, shutter.edge + shutter.tall / 2, d + 0.01], [shutter.wide, shutter.tall, 0.06]);
+  // The tray under the shutter hides whatever of an elf is below the edge.
+  k.box(COLORS.stoneDark, [0, shutter.edge / 2, d + 0.4], [shutter.wide + 0.1, shutter.edge, 0.78]).box(COLORS.brass, [0, shutter.edge - 0.04, d + 0.78], [shutter.wide + 0.18, 0.09, 0.08]);
+  k.wheel(COLORS.red, [0, 0.62, d + 0.78], 0.3, 0.04).wheel(COLORS.stoneDark, [0, 0.62, d + 0.79], 0.22, 0.04).box(COLORS.red, [0, 0.62, d + 0.81], [0.66, 0.1, 0.02], [0, 0, 0.16]);
+  // The hopper: four brass lips around a dark mouth.
+  k.box(COLORS.barnHole, [0, top + 0.01, 0], [1.3, 0.04, 1.2]);
+  for (const s of [-1, 1]) k.box(COLORS.brass, [s * 0.7, top + 0.05, 0], [0.12, 0.2, 1.4]).box(COLORS.brass, [0, top + 0.05, s * 0.64], [1.4, 0.2, 0.12]).box(snow, [s * 1.2, top + 0.07, 0], [0.78, 0.14, d * 2]);
+  return k.geometry();
+}
+
+/** A heap of undelivered mail for the background. Seen from the front only. */
+export function createHeapGeometry(snow: string) {
+  const k = new Kit();
+  [[2.4, 0], [1.7, 1], [0.9, 2]].forEach(([half, row]) => {
+    pile(k, -half, half, [row * 0.65, row * 0.65 + 0.65], 0.6 - row * 0.12, row);
+    k.box(COLORS.woodDark, [0, row * 0.65 + 0.3, -0.2], [half * 2 - 0.06, 0.6, 1]).box(snow, [0, row * 0.65 + 0.66, 0], [half * 2, 0.1, 1.1]);
+  });
+  return k.geometry();
+}
+
+/** A depot hall far behind the yard: brick-dark, with a sawtooth roof, lit windows and a chimney. */
+export function createHall(snow: string) {
+  const k = new Kit();
+  k.box('#4A4244', [0, 3, 0], [22, 6, 5]);
+  for (let i = 0; i < 4; i++) {
+    const x = -8.25 + i * 5.5;
+    k.box('#3E3739', [x, 6.3, 0], [5.3, 1.7, 4.9], [0, 0, 0.26]).box(snow, [x - 0.1, 7.2, 0], [5.3, 0.22, 5], [0, 0, 0.26]);
+    for (const s of [-1, 1]) k.box(COLORS.lantern, [x + s * 1.2, 3.6, 2.52], [1.3, 1.6, 0.06]).box('#4A4244', [x + s * 1.2, 3.6, 2.57], [0.1, 1.6, 0.06]).box('#4A4244', [x + s * 1.2, 3.6, 2.57], [1.3, 0.1, 0.06]);
+  }
+  k.box('#4A4244', [9.2, 7.5, -0.6], [1.5, 9, 1.5]).box(COLORS.brass, [9.2, 11.8, -0.6], [1.8, 0.3, 1.8]);
+  return new Mesh(k.geometry(), material);
+}
+
 /** Eleven mailboxes in a curve around a stop, one for every year without mail: the first grey and deep in the snow, the last nearly new. */
 export function createMailboxRow(stop: { x: number; z: number; yaw: number }, snow: string) {
   const k = new Kit();
@@ -244,6 +341,45 @@ export function createBridge(ends: [{ x: number; z: number }, { x: number; z: nu
   return { planks, ropes };
 }
 
+/** The deck an elf rides on, in world coordinates; it stops a parcel. */
+export function createBeltGeometry([a, b]: [{ x: number; z: number }, { x: number; z: number }]) {
+  const { height, half } = CONFIG.belt;
+  const length = Math.hypot(b.x - a.x, b.z - a.z);
+  const k = new Kit().box(COLORS.iron, [0, height - 0.1, 0], [length, 0.2, half * 2]);
+  for (const s of [-1, 1]) k.box(COLORS.brass, [0, height - 0.2, s * half], [length, 0.08, 0.1]);
+  return k.geometry().rotateY(Math.atan2(-(b.z - a.z), b.x - a.x)).translate((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
+}
+
+/** A conveyor belt between two covers, still running after all these years. */
+export class Belt {
+  readonly root = new Group();
+  readonly deck: Mesh;
+  private slats: Mesh[] = [];
+  private length: number;
+
+  constructor(ends: [{ x: number; z: number }, { x: number; z: number }]) {
+    const [a, b] = ends;
+    this.length = Math.hypot(b.x - a.x, b.z - a.z);
+    this.deck = new Mesh(createBeltGeometry(ends), material);
+    this.deck.castShadow = this.deck.receiveShadow = true;
+    this.deck.userData.crates = true;
+    const slat = new Mesh(new Kit().box(COLORS.cream, [0, CONFIG.belt.height - 0.06, 0], [0.16, 0.1, CONFIG.belt.half * 2 + 0.06]).geometry(), material);
+    const run = new Group();
+    run.position.set(a.x, 0, a.z);
+    run.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
+    for (let i = 0; i < Math.floor(this.length / 0.62); i++) {
+      const s = slat.clone();
+      this.slats.push(s);
+      run.add(s);
+    }
+    this.root.add(this.deck, run);
+  }
+
+  update(time: number) {
+    this.slats.forEach((s, i) => (s.position.x = (i * 0.62 + time * CONFIG.belt.speed) % (this.slats.length * 0.62)));
+  }
+}
+
 /** Whether a label can hang at this point of a giant pine without covering a hatch. */
 export const clearOfHatches = (kind: BuildingKind) => {
   const hatches = kind === 'hollow' ? [hollow.low, hollow.high] : [hollow.high];
@@ -251,7 +387,7 @@ export const clearOfHatches = (kind: BuildingKind) => {
     z < 0 || Math.abs(x) * hollow.wide > hollow.half + 0.35 || hatches.every(({ edge }) => y * hollow.tall < edge - 0.6 || y * hollow.tall > edge + hollow.opening + 0.55);
 };
 
-const make = { cottage: cottageGeometry, stall: stallGeometry, cart: cartGeometry, hollow: hollowGeometry, post: postGeometry };
+const make = { cottage: cottageGeometry, stall: stallGeometry, cart: cartGeometry, hollow: hollowGeometry, post: postGeometry, wall: wallGeometry, machine: machineGeometry };
 
 /** What a parcel and the eye meet; the same shape on screen and in the rules. */
 export const createBuildingGeometry = (kind: BuildingKind, { snow, tree }: Tints = COLORS) => make[kind](snow, tree);
@@ -261,7 +397,7 @@ const cache = new Map<string, BufferGeometry>();
 /** One building with whatever opens in it. */
 export class Building {
   readonly mesh: Mesh;
-  private leaves: { leaf: Group; perch: string; turn: number; at: number; up?: boolean }[] = [];
+  private leaves: { leaf: Group; perch: string; turn: number; at: number; up?: boolean; rolls?: boolean }[] = [];
   private name: Mesh | null = null;
 
   constructor(kind: BuildingKind, tints: Tints, name: string) {
@@ -276,6 +412,7 @@ export class Building {
       if (kind === 'hollow') this.flap('low hatch', hollow.low);
       this.flap('high hatch', hollow.high);
     }
+    if (kind === 'machine') this.shutter();
     if (kind !== 'cottage') return;
     const { deep, door, window } = cottage;
     this.hinge('door', [door.x - 0.45, 1.02, deep + 0.09], 0.9, 1.98, 1, -1.9, COLORS.wood);
@@ -322,12 +459,27 @@ export class Building {
     this.leaves.push({ leaf, perch, turn: -2.5, at: 0, up: true });
   }
 
+  /** Iron slats that roll up out of the way. */
+  private shutter() {
+    const { edge, tall, wide } = machine.shutter;
+    const kit = new Kit();
+    for (let i = 0; i < 6; i++) kit.box(i % 2 ? COLORS.stone : COLORS.stoneDark, [0, -(i + 0.5) * (tall / 6), 0], [wide - 0.04, tall / 6 - 0.02, 0.06]);
+    kit.box(COLORS.brass, [0, -tall + 0.05, 0.04], [wide - 0.04, 0.1, 0.06]);
+    const m = new Mesh(kit.geometry(), material);
+    const leaf = new Group();
+    leaf.position.set(0, edge + tall, machine.deep + 0.08);
+    leaf.add(m);
+    this.mesh.add(leaf);
+    this.leaves.push({ leaf, perch: 'shutter', turn: 0, at: 0, rolls: true });
+  }
+
   /** Doors and shutters swing open where someone is about to show himself. */
   update(dt: number, stirring: (Perch | undefined)[], cover: Perch[]) {
     for (const l of this.leaves) {
       const open = stirring.some((p) => p && p.name === l.perch && cover.includes(p));
       l.at = Math.min(1, Math.max(0, l.at + (open ? dt / 0.22 : -dt / 0.35)));
-      l.leaf.rotation[l.up ? 'x' : 'y'] = l.turn * l.at * (2 - l.at);
+      if (l.rolls) l.leaf.scale.y = 1 - 0.93 * l.at * (2 - l.at);
+      else l.leaf.rotation[l.up ? 'x' : 'y'] = l.turn * l.at * (2 - l.at);
     }
   }
 }

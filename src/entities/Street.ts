@@ -1,4 +1,4 @@
-import { CanvasTexture, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { CONFIG } from '../game/config';
 import type { StreetLight } from '../game/StreetLight';
 import { COLORS } from '../scene/palette';
@@ -65,8 +65,26 @@ export class Lantern {
   }
 }
 
+/** Elves who once lived along Lantern Row, three to a stop. */
+export const NAMES = [['Bramble', 'Tansy', 'Pip'], ['Nutmeg', 'Clove', 'Fern'], ['Sorrel', 'Figgy', 'Juniper']];
+
+const board = new BoxGeometry(0.84, 0.36, 0.035);
+const stick = new CylinderGeometry(0.02, 0.024, 0.6, 6);
+/** A sign with a name on it, held up by its stick: this is who I am, and I live here. */
+export function createNameSign(name: string) {
+  const g = new Group();
+  const ink = fadedName(name, COLORS.navy, 1);
+  ink.position.set(0, 0.42, 0.024);
+  g.add(mesh(stick, COLORS.woodDark, 0, 0.05, 0), mesh(board, COLORS.label, 0, 0.42, 0), ink);
+  return g;
+}
+
+const inked = new Map<string, MeshBasicMaterial>();
 /** What was painted on a board, as far as it can still be read. */
-export function fadedName(name: string) {
+export function fadedName(name: string, color = COLORS.cream, opacity = 0.62) {
+  const plane = new PlaneGeometry(0.88, 0.22);
+  const known = inked.get(name + color);
+  if (known) return new Mesh(plane, known);
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;
@@ -79,13 +97,15 @@ export function fadedName(name: string) {
     g.font = font;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = COLORS.cream;
+    g.fillStyle = color;
     g.fillText(name, 128, 34, 244);
     texture.needsUpdate = true;
   };
   draw();
   document.fonts.load(font).then(draw);
-  return new Mesh(new PlaneGeometry(0.88, 0.22), new MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.62, depthWrite: false }));
+  const material = new MeshBasicMaterial({ map: texture, transparent: true, opacity, depthWrite: false });
+  inked.set(name + color, material);
+  return new Mesh(plane, material);
 }
 
 /** A worn signpost. Most have weathered to a scratch; on the oldest ones the names of elves still show. */
