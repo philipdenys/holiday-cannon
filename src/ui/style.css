@@ -116,8 +116,10 @@ body.talking #cross path { stroke: var(--navy); filter: drop-shadow(1px 0 0 var(
 body.talking #ammo, body.talking #reload, body.talking #buttons, body.talking #ring { display: none; }
 #talk .bust { position: absolute; bottom: 10.3em; height: 66vh; transition: filter 0.2s, transform 0.2s; animation: from-left 0.35s ease-out; }
 #talk .bust img { height: 100%; display: block; }
-/* The smallest of the elves. */
-#talk .bust.button { height: 58vh; }
+/* Elves stand well below Tove, hat and all. The Inspector is three of them in one coat, so he keeps his height. Any smaller and the answers cover a chin. */
+#talk .bust.button { height: 44vh; }
+#talk .bust.brindle { height: 48vh; }
+#talk .bust.thimble { height: 52vh; }
 #talk .bust.left { left: calc(50% - min(30em, 44vw)); transform-origin: bottom left; }
 #talk .bust.right { right: calc(50% - min(30em, 44vw)); transform-origin: bottom right; animation-name: from-right; }
 #talk .bust.quiet { filter: brightness(0.62) saturate(0.75); transform: scale(0.94); }
