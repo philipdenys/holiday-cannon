@@ -210,7 +210,7 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 
 1. [x] **Conversations** that interrupt the shooting, one for every wave and boss so far. Script in [conversations.md](conversations.md), rules in the bible.
 2. [x] **Wave 3.3:** mixed crews and frightened elves, with its own talk.
-3. [ ] **Boss 3:** Thimble. The fight is built; her talk before it is a draft.
+3. [x] **Boss 3:** Thimble, with her own talk before the fight.
 4. [ ] **The twist:** her name appears on the label.
 
 Full scope of V3:

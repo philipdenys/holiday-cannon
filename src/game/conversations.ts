@@ -162,4 +162,21 @@ export const TALKS: Talk[] = [
       { who: 'Button', text: 'I was first. You gave me a scarf.', mood: 'happy' },
     ],
   },
+  {
+    id: 'whole-entry',
+    wave: 'Boss 3',
+    stop: 0,
+    lines: [
+      {
+        who: 'Thimble', text: '“Night Courier, Outer Route. Temporary.” That’s the whole entry.',
+        replies: [
+          { text: 'You looked me up?', then: [{ who: 'Thimble', text: 'I look everyone up. It’s what a register is for.' }] },
+          { text: 'Your crews are scared of me.', then: [{ who: 'Thimble', text: 'They’re scared of the coat. I’m not.', mood: 'happy' }] },
+        ],
+      },
+      { who: 'Thimble', text: 'There’s a village behind me. Turn the sledge around.' },
+      { who: 'Tove', text: 'I have a parcel to deliver.' },
+      { who: 'Thimble', text: 'Then be sure of the address.', mood: 'puzzled' },
+    ],
+  },
 ];

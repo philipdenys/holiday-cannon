@@ -13,7 +13,7 @@ Loose ideas and requests, one line each. Once we decide to build something, it m
 - [ ] more angles; the gamescene layout starts to look the same with all the pines, 
 - [ ] introscreen
 - [x] intro story: the conversation before wave 1.1
-- [x] conversation with image of the characters: ten talks with drawn portraits, see `conversations.md`
+- [x] conversation with image of the characters: twelve talks with drawn portraits, see `conversations.md`
 - [ ] check that three stars stay within reach: a talk in the middle of a wave means one elf fewer
 - [ ] 
 ## Nice to have

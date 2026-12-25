@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all eleven are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`. Number twelve is a draft and is not in the game yet.
+**Status:** all twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `whole-entry`.
 
 ## 1. One night, one route
 
@@ -124,7 +124,7 @@ Wave 3.3, stop 2 · *The mood turns: the elves are afraid of Tove. No joke until
 
 Later in the wave, at stop 3, Thimble calls one short line from the dark: “Haven’t you people taken enough?”
 
-## 12. The whole entry (draft)
+## 12. The whole entry
 
 Before Boss 3, Thimble · **reply choice** · *She has looked Tove up, and is not impressed. Not a joke: two stubborn people who both mean it.*
 
@@ -135,7 +135,7 @@ Before Boss 3, Thimble · **reply choice** · *She has looked Tove up, and is no
 - **Tove** (neutral): I have a parcel to deliver.
 - **Thimble** (puzzled): Then be sure of the address.
 
-Short lines during the fight, already in the game:
+Short lines during the fight:
 
 | When | Who | Line |
 |---|---|---|
