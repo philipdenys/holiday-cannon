@@ -6,7 +6,7 @@ const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
   doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, clunk: 1.6, jam: 1.1, squeal: 0.5, announce: 0.44, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, hail: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
-  tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
+  tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85, hum: 0.5, power: 1.6, title: 0.6,
 };
 
 const GLOCKENSPIEL = [[1, 1], [2.76, 0.35], [5.4, 0.12]];
@@ -347,6 +347,30 @@ export class Sound {
       s.noise(out, 0, 0.3, { freq: [700, 3200], vol: 0.25, attack: 0.15 });
       [2, 3, 5].forEach((n, i) => s.ring(out, i * 0.07, SCALE[n], GLOCKENSPIEL, 0.4, 0.45));
     });
+  }
+
+  /** A big machine that is still on. */
+  hum(seconds: number, vol = 1) {
+    this.play('hum', 0, 0.2, (s, out) => {
+      s.tone(out, 0, seconds, [55, 56], 0.3 * vol, 'triangle', 0.4, 0.01);
+      s.tone(out, 0, seconds, [110, 111], 0.09 * vol, 'sawtooth', 0.4, 0.01);
+    });
+  }
+
+  /** The lever goes down, and everything in there comes to rest. */
+  powerDown() {
+    this.play('power', 0, 0.5, (s, out) => {
+      s.tone(out, 0, 0.3, [120, 40], 1, 'sine', 0.002);
+      s.ring(out, 0, 190, WOOD, 0.25, 0.9);
+      s.noise(out, 0, 0.08, { type: 'lowpass', freq: 1200, vol: 0.8 });
+      s.tone(out, 0.1, 2.2, [56, 22], 0.45, 'triangle', 0.02);
+      s.tone(out, 0.1, 1.9, [112, 30], 0.12, 'sawtooth', 0.02);
+    });
+  }
+
+  /** Four notes on the glockenspiel, for the title. The last one is home. */
+  title() {
+    this.play('title', 0, 0.6, (s, out) => [784, 988, 1175, 1568].forEach((f, i) => s.ring(out, i * 0.28, f, GLOCKENSPIEL, 1.6, 0.8)));
   }
 
   /** The ring stamps shut: wood, brass and a full stop. */

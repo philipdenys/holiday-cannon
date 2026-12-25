@@ -6,6 +6,7 @@ import { BossView } from '../entities/BossView';
 import { RunView } from '../entities/RunView';
 import { createHat, ThimbleView } from '../entities/ThimbleView';
 import { TwistView } from '../entities/TwistView';
+import { MapView, MittensView, MorningView, TitleView, type EndingView } from '../entities/EndingViews';
 import { FrankView } from '../entities/FrankView';
 import { FrankerView } from '../entities/FrankerView';
 import { CritterView } from '../entities/CritterView';
@@ -38,6 +39,7 @@ import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { FrankBrain, type FrankState } from './FrankBrain';
 import { FrankerBrain, type FrankerState } from './FrankerBrain';
+import { Scene as EndingScene, SCRIPTS, type SceneId } from './Ending';
 import { Twist } from './Twist';
 import { Round } from './Round';
 import { ROUTES, type Pose, type Run, type Stop } from './route';
@@ -66,6 +68,8 @@ export class Game {
   franker: { brain: FrankerBrain; view: FrankerView; last: FrankerState; fetched: number | null; loaded: boolean } | null = null;
   /** The scene after Thimble's last hit. It stays once it is over, so she keeps standing there. */
   twist: { scene: Twist; view: TwistView } | null = null;
+  /** The scene of the ending on now. The one with the mittens stays once it is over, behind the ledger. */
+  ending: { scene: EndingScene; view: EndingView } | null = null;
   /** Branches with snow that a parcel can bring down. */
   loads: { load: SnowLoad; view: SnowLoadView }[] = [];
   /** Opened gifts in the snow, the story clue of some waves. */
@@ -90,7 +94,9 @@ export class Game {
   private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
   /** `?talk=twist` skips the fight. */
   private jumpTwist = new URLSearchParams(location.search).get('talk') === Twist.id;
-  private preview = this.jump !== null || !!this.jumpTalk || this.jumpTwist;
+  /** `?talk=mittens`, `?talk=morning` or `?talk=map` starts there. */
+  private jumpEnding = Object.values(SCRIPTS).find((s) => s.id === new URLSearchParams(location.search).get('talk'))?.id;
+  private preview = this.jump !== null || !!this.jumpTalk || this.jumpTwist || !!this.jumpEnding;
   private progress = new Progress(undefined, this.preview);
   private radio = this.preview ? new Radio(null) : new Radio();
   private heard = this.preview ? new HeardTalks(null) : new HeardTalks();
@@ -131,13 +137,13 @@ export class Game {
     this.camera.add(this.button.root);
     this.scene.add(this.camera);
     // On an open page a phone presses the main button; the mouse never gets here then.
-    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.fire();
+    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.skipEnding() || this.fire();
     input.onReload = () => {
       if (!this.round.reload()) return;
       this.sound.reload();
       this.radio.learned('reloadKey');
     };
-    input.onPause = () => (this.talk ? this.talk.skip() : this.skipTwist() || this.togglePause());
+    input.onPause = () => (this.talk ? this.talk.skip() : this.skipTwist() || this.skipEnding() || this.togglePause());
     input.onChoose = (reply) => this.talk?.press(reply);
     input.onMute = () => this.sound.toggleMute();
     input.onLost = () => this.round.state === 'playing' && this.togglePause();
@@ -213,7 +219,7 @@ export class Game {
     this.round.state = 'ready';
     this.enter(0);
     this.clearField();
-    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : null), () => this.startBarn());
+    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : this.jumpEnding ? 'Boss 4' : null), () => this.startBarn());
   }
 
   /** Everything that stops a parcel. */
@@ -235,6 +241,7 @@ export class Game {
     if (this.boss) this.scene.remove(this.boss.view.root);
     this.boss = null;
     this.leaveTwist();
+    this.leaveEnding();
     if (this.thimble) this.scene.remove(this.thimble.view.root);
     this.thimble?.view.dispose();
     this.thimble = null;
@@ -341,6 +348,14 @@ export class Game {
       this.thimble.brain.giveUp();
       this.hitThimble(new Vector3(this.thimble.brain.x, 1.2, this.thimble.brain.z));
     }
+    if (this.jumpEnding && this.franker) {
+      this.nextTalk = null;
+      this.franker.brain.spend();
+      this.round.win();
+      // Only the first of them is followed by the ledger.
+      this.finished = this.jumpEnding !== 'mittens';
+      this.startEnding(this.jumpEnding);
+    }
   }
 
   update(dt: number) {
@@ -353,6 +368,7 @@ export class Game {
       else if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
       if (this.twist) this.updateTwist(dt);
+      if (this.ending) this.updateEnding(dt);
       if (this.boss) this.updateBoss(dt);
       else if (this.thimble) this.updateThimble(dt);
       else if (this.franker) this.updateFranker(dt);
@@ -371,7 +387,7 @@ export class Game {
       this.effects.update(dt);
       this.updateRadio(dt);
       this.button.update(dt);
-      this.cannon.update(dt, this.aimPoint, this.twist ? CONFIG.cannon.magazine : this.round.ammo, this.round.reloadLeft);
+      this.cannon.update(dt, this.aimPoint, this.twist || this.ending ? CONFIG.cannon.magazine : this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
       if (this.round.state === 'over' && this.ride) this.leaveBarn();
       else if (this.round.state === 'over' && !this.finished) this.finish(dt);
@@ -379,6 +395,7 @@ export class Game {
     this.environment.update(dt, this.time, this.pose);
     this.aim();
     this.twist?.view.aim(this.camera);
+    this.ending?.view.aim(this.camera);
     this.updateRing();
     this.hud.update(dt, this.round, this.input.aim, this.bossHits());
     this.renderer.render(this.scene, this.camera);
@@ -451,8 +468,8 @@ export class Game {
   private finished = false;
   private finish(dt: number) {
     this.endDelay += dt;
-    if (this.twist && !this.twist.scene.done) return;
-    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.twist ? 0 : this.round.won ? (this.franker ? CONFIG.franker : CONFIG.boss).farewell : 0.7)) return;
+    if ((this.twist && !this.twist.scene.done) || (this.ending && !this.ending.scene.done)) return;
+    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.twist || this.ending ? 0 : this.round.won ? (this.franker ? CONFIG.franker : CONFIG.boss).farewell : 0.7)) return;
     this.finished = true;
     this.hud.hush();
     const { round, waveIndex: wave } = this;
@@ -464,6 +481,7 @@ export class Game {
       next: () => (barn ? this.startBarn() : this.start(wave + 1)),
       again: () => this.start(wave),
       menu: () => this.menu(),
+      morning: this.franker && round.won ? () => this.startEnding('morning') : undefined,
     });
   }
 
@@ -1139,6 +1157,7 @@ export class Game {
       // No confetti, and nobody says a thing. He looks at the label.
       this.hud.hush();
       this.round.win();
+      if (!this.heard.has(SCRIPTS.mittens)) this.startEnding('mittens');
       return;
     }
     this.sound.jam(at.x);
@@ -1228,6 +1247,122 @@ export class Game {
     this.leaveScene();
     this.scene.remove(this.twist.view.root);
     this.twist = null;
+  }
+
+  private startEnding(id: SceneId) {
+    this.leaveEnding();
+    const { brain, view: machine } = this.franker!;
+    const scene = new EndingScene(SCRIPTS[id], calm.matches);
+    if (id !== 'mittens' && !brain.spent) brain.spend();
+    this.sheet.hide();
+    this.hud.hush();
+    this.aim();
+    const view =
+      id === 'mittens' ? new MittensView(scene, machine, brain, this.camera)
+      : id === 'morning' ? new MorningView(scene, machine, brain.stop)
+      : id === 'title' ? new TitleView()
+      : new MapView(scene);
+    if (this.environment instanceof Environment) {
+      this.environment.sunrise = id === 'mittens' ? 0 : 1;
+      this.environment.snowing = id !== 'map';
+    }
+    this.scene.add(view.root);
+    this.ending = { scene, view };
+    this.hud.skippable = true;
+    this.hud.title = id === 'title' ? 'told' : 'off';
+    this.sound.wind(id === 'mittens' ? 1 : id === 'morning' ? 0.3 : 0);
+    if (id === 'morning') this.sound.bells(1);
+    if (id === 'title') this.sound.title();
+    this.updateEnding(0);
+  }
+
+  private updateEnding(dt: number) {
+    const { scene, view } = this.ending!;
+    view.update(dt);
+    if (scene.done) return;
+    const { t, letters, line } = scene;
+    scene.update(dt);
+    const now = scene.line;
+    if (now && now.text !== line?.text) this.hud.say(now.text, readingTime(now.text), now.who);
+    if (now && (now.text !== line?.text || now.words > line.words)) this.sound.syllable(now.who);
+    if (scene.letters > letters) this.sound.scratch();
+    this.endingSounds(scene, (at) => t < at && scene.t >= at);
+    this.cannon.root.visible = this.button.root.visible = view.aboard;
+    if (scene.done) this.nextScene();
+  }
+
+  /** `passed` tells whether a moment has just gone by. */
+  private endingSounds(scene: EndingScene, passed: (at: number) => boolean) {
+    const { mittens, morning, map } = CONFIG.ending;
+    const every = (from: number, to: number, gap: number) => {
+      for (let at = from; at < to; at += gap) if (passed(at)) return true;
+      return false;
+    };
+    if (scene.script.id === 'mittens') {
+      if (every(0.05, mittens.lever, 0.5)) this.sound.hum(1.6, scene.t < mittens.shots[1].from ? 1 : 0.5);
+      if (passed(mittens.untie)) this.sound.rustle(0);
+      if (passed(mittens.open)) this.sound.cardboard(0);
+      if (passed(mittens.lever)) {
+        this.sound.powerDown();
+        this.franker!.view.bump(0.35);
+      }
+      if (passed(mittens.nosuch) || passed(mittens.address)) this.sound.dry();
+      if (this.environment instanceof Environment) this.environment.sunrise = scene.from(mittens.gold, 2.4);
+    }
+    if (scene.script.id === 'morning') {
+      if (every(0.4, 3, 0.45) || every(4.3, 5.4, 0.45) || every(8.8, 11.8, 0.45)) this.sound.scratch();
+      if (passed(morning.offer)) this.sound.rustle(0);
+      if (passed(morning.sit)) this.sound.flump(0);
+      if (passed(morning.join)) this.sound.flump(0.3);
+      if (passed(morning.pull)) this.sound.rustle(0);
+      if (passed(morning.tear)) {
+        // Cut, before anybody sees what is in it.
+        this.sound.tear();
+        this.sound.wind(0);
+        this.hud.title = 'dark';
+      }
+    }
+    if (scene.script.id === 'map' && passed(map.drop)) this.sound.flump(0);
+  }
+
+  /** Mittens, then the ledger; the sledge, the title and the map; then the start page. */
+  private nextScene() {
+    const { scene, view } = this.ending!;
+    const { id } = scene.script;
+    if (id === 'morning') return this.startEnding('title');
+    if (id === 'title') return this.startEnding('map');
+    if (id === 'map') return this.menu();
+    // Everything as it is at the end: dark, with the sun coming up behind it.
+    this.heard.add(scene.script);
+    if (this.environment instanceof Environment) this.environment.sunrise = 1;
+    view.update(0);
+    this.stepBack();
+  }
+
+  /** False when there is nothing to skip, so the press is a shot. */
+  private skipEnding() {
+    if (!this.ending || this.ending.scene.done) return false;
+    this.ending.scene.skip();
+    if (this.ending.scene.done) this.nextScene();
+    return true;
+  }
+
+  private stepBack() {
+    this.cannon.root.visible = true;
+    // The next wave may have been entered already.
+    this.button.root.visible = this.route !== ROUTES[0];
+    this.sound.wind(1);
+    this.hud.skippable = false;
+    this.hud.title = 'off';
+    this.hud.hush();
+  }
+
+  private leaveEnding() {
+    if (!this.ending) return;
+    this.scene.remove(this.ending.view.root);
+    this.ending.view.dispose();
+    this.ending = null;
+    this.stepBack();
   }
 
   /** Somebody held up a hat to draw the parcel, and it worked. */

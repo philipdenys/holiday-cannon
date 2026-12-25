@@ -223,7 +223,7 @@ export class Environment {
       scene.add(this.aurora.root);
     }
     if (look.dawn) {
-      this.dawn = new Dawn(look.dawn);
+      this.dawn = new Dawn(look.dawn, look.gold);
       scene.add(this.dawn.root);
     }
     if (route.region.labels) {
@@ -267,6 +267,16 @@ export class Environment {
     if (this.row) this.row.visible = on;
   }
 
+  /** The sun comes up, from 0 to 1. Only over the depot. */
+  set sunrise(k: number) {
+    if (!this.dawn || !this.look.gold) return;
+    this.dawn.warm(k);
+    this.weather.warm(k);
+    const horizon = new Color(this.look.sky).lerp(new Color(this.look.gold[0]), k);
+    (this.world.background as Color).copy(horizon);
+    this.world.fog!.color.copy(horizon);
+  }
+
   set snowing(on: boolean) {
     this.weather.snowing = on;
   }
@@ -282,6 +292,7 @@ export class Environment {
     for (const o of others) o.root.visible = o === this;
     this.world.background = new Color(this.look.sky);
     this.world.fog = new Fog(this.look.sky, ...this.look.fog);
+    this.sunrise = 0;
   }
 
   /** True where a backdrop tree would get in the way of play. */

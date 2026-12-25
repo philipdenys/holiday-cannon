@@ -356,6 +356,35 @@ export const CONFIG = {
       { hits: 1, raise: 0, open: 0, bluffs: 0 },
     ],
   },
+  /** The ending: three scenes and a title card, in seconds from the start of each. */
+  ending: {
+    /** Presses are ignored this long. */
+    guard: 1,
+    mittens: {
+      end: 26,
+      shots: [
+        { shot: 'window', from: 0 }, { shot: 'label', from: 3 }, { shot: 'present', from: 9.5 }, { shot: 'face', from: 14 },
+        { shot: 'outside', from: 16.8 }, { shot: 'lever', from: 19.5 }, { shot: 'sign', from: 22 },
+      ],
+      ink: { from: 5.6, each: 0.12 },
+      /** The bow comes undone, his spectacles come off, the mitten goes on, the lever goes down. */
+      untie: 10.1, open: 11.2, spectacles: 15.4, mitten: 19.9, lever: 21,
+      /** NO SUCH goes out, then ADDRESS, and the sky turns gold. */
+      nosuch: 22.5, address: 23.9, gold: 23.2,
+    },
+    morning: {
+      end: 30,
+      shots: [
+        { shot: 'desk', from: 0 }, { shot: 'register', from: 3 }, { shot: 'queue', from: 9 }, { shot: 'thimble', from: 12 },
+        { shot: 'label', from: 16 }, { shot: 'snow', from: 22 },
+      ],
+      ink: { from: 17.7, each: 0.09 },
+      /** Button points at the sledge; Thimble holds out the parcel; Tove sits down, Button too, and she pulls the string. */
+      point: 7.2, offer: 12.5, sit: 22.7, join: 23.8, pull: 27.6, tear: 29.1,
+    },
+    title: { end: 4.5, shots: [{ shot: 'title', from: 0 }] },
+    map: { end: 8, shots: [{ shot: 'sheet', from: 0 }, { shot: 'pin', from: 3.6 }], drop: 1.3 },
+  },
   /** The twist, in seconds after the last hit on Thimble. */
   twist: {
     end: 30,

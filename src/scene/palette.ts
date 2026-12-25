@@ -9,6 +9,7 @@ export const COLORS = {
   skin: '#EAC19B',
   coat: '#353E50',
   mitten: '#C79A41',
+  hairTove: '#D6B77D',
   leather: '#7D533B',
   wood: '#906A4B',
   woodDark: '#6E4F38',
@@ -46,10 +47,10 @@ export const COLORS = {
 };
 
 /** What changes from region to region. */
-export type RegionLook = { sky: string; snow: string; tree: string; moon: string; moonlight: number; above: string; below: string; ambient: number; fog: [near: number, far: number]; /** Colours of the northern lights. */ aurora?: string[]; /** Flat bands of sky, from the horizon up. */ dawn?: string[] };
+export type RegionLook = { sky: string; snow: string; tree: string; moon: string; moonlight: number; above: string; below: string; ambient: number; fog: [near: number, far: number]; /** Colours of the northern lights. */ aurora?: string[]; /** Flat bands of sky, from the horizon up. */ dawn?: string[]; /** The same bands when the sun comes up. */ gold?: string[] };
 export const LOOKS: RegionLook[] = [
   { sky: COLORS.sky, snow: COLORS.snow, tree: COLORS.tree, moon: '#FFF1DC', moonlight: 2.1, above: '#C9D8F5', below: '#8E9CC0', ambient: 1.9, fog: [18, 62] },
   { sky: '#1D2747', snow: '#A9B8D6', tree: '#1F3D3A', moon: '#FFF4E4', moonlight: 1.7, above: '#D6DAE6', below: '#A39C9C', ambient: 1.9, fog: [20, 58] },
   { sky: '#123B3F', snow: '#BFE3D6', tree: '#24524A', moon: '#F2FFE9', moonlight: 1.7, above: '#CFEBDD', below: '#8FA79F', ambient: 1.8, fog: [20, 60], aurora: ['#5FE0A0', '#3FB8A8'] },
-  { sky: '#D29A66', snow: '#F1E4DC', tree: '#3B3A38', moon: '#FFE6CC', moonlight: 1.7, above: '#E6DCE4', below: '#9C8A90', ambient: 1.8, fog: [22, 70], dawn: ['#D29A66', '#C98558', '#B96C4C', '#A25341', '#8B3F36', '#7A2E2A', '#642830'] },
+  { sky: '#D29A66', snow: '#F1E4DC', tree: '#3B3A38', moon: '#FFE6CC', moonlight: 1.7, above: '#E6DCE4', below: '#9C8A90', ambient: 1.8, fog: [22, 70], dawn: ['#D29A66', '#C98558', '#B96C4C', '#A25341', '#8B3F36', '#7A2E2A', '#642830'], gold: ['#F6C667', '#F4B960', '#EEA85B', '#E2965C', '#CF8566', '#B27A76', '#8F7186'] },
 ];

@@ -21,7 +21,7 @@ const puddle = new SphereGeometry(1, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2);
 const curl = new TorusGeometry(0.1, 0.032, 5, 7, Math.PI * 1.2);
 
 /** Two swirls of paint that fool nobody. */
-function moustache() {
+export function moustache() {
   const g = new Group();
   for (const s of [-1, 1]) {
     const half = new Group();

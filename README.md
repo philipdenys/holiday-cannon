@@ -30,7 +30,7 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts` and `route.ts`
 - `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
 - `src/ui/`: score labels, pages, postmark ring, the conversation box and its portraits
 - `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
@@ -86,5 +86,7 @@ Wave 4.2 brings the Franks, Hobb's stamping machines. From the second stop on, o
 Wave 4.3 has two Franks at work from the start, one from each end. Button keeps the oldest parcel beside him on the sledge, the one with the double bow. Add `?wave=4.3` to the address to go straight there.
 
 After 4.3 comes the last boss, the Great Franker: Hobb has locked himself in a sorting machine three storeys high. When its stamp arms have fallen, a hatch opens behind them; jam all eight. Halfway, Franks queue up in front, several hatches rattle, and an elf points out the real one. For the last shot there is one parcel, and Button fetches it back if you miss. Add `?boss=4` to the address to go straight there.
+
+The last hit leads into the ending. A 26-second scene in Hobb's window plays after the first win. Then the results page offers “Morning”: dawn at the depot, the title card and a look at a map. “Morning” is there after every win. A press ends each scene and moves on to the next. `?talk=mittens`, `?talk=morning` and `?talk=map` open them without the fight.
 
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

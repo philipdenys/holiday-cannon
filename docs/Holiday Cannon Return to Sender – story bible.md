@@ -333,7 +333,7 @@ Every boss is beaten with the normal cannon and the normal rule: hit what is exp
 - **Phase 2:** five more hatches. Franks cross in front and hide the lowest ones, several hatches rattle, and an elf in a drawer points out the one that will open.
 - **Phase 3:** the magazine holds one parcel. Hobb’s window opens slowly. A miss is handed back by Button, so nobody fails the last shot.
 - **Entrance and defeat:** the yard lights spell NO SUCH ADDRESS; after the hit, he switches the machine off himself.
-- **In the game now:** the whole fight, 80 seconds on the clock, which stops for the last parcel. After the last hit he looks at the parcel and the lights go out one by one. The scene with the mittens and the lever is still to be built.
+- **In the game now:** the whole fight, 80 seconds on the clock, which stops for the last parcel. After the last hit he looks at the parcel and the lights go out one by one. After the first win the scene with the mittens and the lever follows; see below.
 - **Consequence:** the register is restored and the final parcel is found.
 
 ## Regions
@@ -540,7 +540,9 @@ The player gets a breather and the characters get to talk. The full script is in
 5. Tove looks at the sledge, stacked with blank parcels.
 6. **Tove:** “Get in. We’re behind schedule.”
 
-### Hobb’s defeat (20 seconds)
+### Hobb’s defeat (26 seconds)
+
+**In the game now:** the full script is number 18 in [conversations.md](conversations.md). NO SUCH goes out before ADDRESS, and the sky turns gold.
 
 1. The parcel lands in his lap. His name appears.
 2. He opens it: mittens, with a card reading *For the cold mornings.*
@@ -548,6 +550,8 @@ The player gets a breather and the characters get to talk. The full script is in
 4. He pulls the lever down.
 
 ### Ending (30 seconds)
+
+**In the game now:** numbers 19 and 20 in [conversations.md](conversations.md), with the title card between them and the map of the sequel hook after it. It opens with “Morning” on the results page of Boss 4.
 
 1. Hobb writes names into the register while a queue of elves spells them out for him.
 2. Thimble hands Tove the last parcel. **Thimble:** “This one’s been looking for you.”

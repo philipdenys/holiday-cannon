@@ -22,7 +22,7 @@ const PATCH = '#8E3A3C';
 const HIP = 0.54;
 
 /** The old sorting register, `open` in her hands or shut on her back. */
-function createRegister(open: boolean) {
+export function createRegister(open: boolean) {
   const g = new Group();
   if (open) {
     for (const s of [-1, 1]) {
@@ -72,7 +72,8 @@ export class ThimbleView {
   private twist: Twist | null = null;
   private label: TwistLabel | null = null;
 
-  constructor(private brain: ThimbleBrain) {
+  /** Without `home` she has left her clearing, and the old mailbox with it. */
+  constructor(private brain: ThimbleBrain, home = true) {
     const { body, face, figure } = this;
     body.add(mesh(torso, COLORS.elfCoat, 0, 0.85, 0), mesh(collar, COLORS.elfCoat, 0, 1.24, 0));
     body.add(mesh(new CylinderGeometry(0.285, 0.295, 0.07, 8), COLORS.leather, 0, 0.66, 0), mesh(box, COLORS.brass, 0, 0.66, 0.285, 0.1, 0.08, 0.03));
@@ -125,7 +126,8 @@ export class ThimbleView {
     const { x, z } = brain.mailbox;
     mailbox.position.set(x, 0, z);
     mailbox.rotation.y = Math.atan2(brain.stop.x - x, brain.stop.z - z) - 0.35;
-    this.root.add(figure, mailbox);
+    this.root.add(figure);
+    if (home) this.root.add(mailbox);
   }
 
   /** From here on she follows the scene. */
@@ -134,6 +136,29 @@ export class ThimbleView {
     this.label = new TwistLabel();
     this.label.mesh.position.y = 0.149;
     this.parcel.add(this.label.mesh);
+  }
+
+  /** On the driver's seat, holding a parcel out, `k` of the way. */
+  offer(k: number, dt: number) {
+    const { brain, figure, body, face } = this;
+    this.update(dt, { x: brain.x, z: brain.z + 5 });
+    // She sits on something as high as the seat of the sledge.
+    figure.position.y = 1.03 - (HIP - 0.1) * CONFIG.elf.scale;
+    figure.rotation.y = 0;
+    this.legs.forEach((l, i) => l.rotation.set(-1.3, (i ? 1 : -1) * 0.12, 0, 'YXZ'));
+    this.back.visible = false;
+    this.arms[0].rotation.set(-0.75 - 0.6 * k, 0, -0.1);
+    this.arms[1].rotation.set(-0.75 - 0.6 * k, 0, 0.1);
+    this.parcel.visible = true;
+    this.parcel.scale.setScalar(0.9);
+    this.parcel.position.set(0, 0.78 + 0.28 * k, 0.45 + 0.17 * k);
+    this.parcel.rotation.set(0.25, 0, 0);
+    body.position.y = 0;
+    face.head.rotation.set(0.3 - 0.26 * k, 0, 0.08 * k);
+    this.brows.forEach((b, i) => (b.rotation.z = (i ? 1 : -1) * (0.05 - 0.15 * k)));
+    // The first time anybody sees it.
+    face.smile.visible = k > 0.8;
+    this.lips.visible = k <= 0.8;
   }
 
   dispose() {

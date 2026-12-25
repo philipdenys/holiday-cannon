@@ -157,13 +157,15 @@ class Caller {
 }
 
 /** Postmaster Hobb, from the chest up: cap, spectacles, buttoned to the chin. */
-function createHobb() {
+export function createHobb() {
   const root = new Group();
   const head = new Group();
   head.position.y = 0.72;
   head.add(mesh(ball, COLORS.skin, 0, 0, 0, 0.23, 0.33, 0.25), mesh(box, '#DDAE8A', 0, -0.03, 0.27, 0.07, 0.18, 0.12));
   head.add(mesh(tube, COLORS.navy, 0, 0.29, 0, 0.29, 0.17, 0.29), mesh(tube, COLORS.navy, 0, 0.4, -0.01, 0.35, 0.09, 0.35), mesh(box, '#141A2E', 0, 0.21, 0.27, 0.42, 0.04, 0.2), mesh(ball, COLORS.brass, 0, 0.32, 0.29, 0.06, 0.07, 0.03));
   const eyes: Mesh[] = [];
+  const glasses = new Group();
+  head.add(glasses);
   const brows: Mesh[] = [];
   for (const s of [-1, 1]) {
     const eye = mesh(ball, COLORS.navy, s * 0.105, 0.04, 0.225, 0.032, 0.042, 0.02);
@@ -171,7 +173,8 @@ function createHobb() {
     brow.rotation.z = -s * 0.35;
     eyes.push(eye);
     brows.push(brow);
-    head.add(mesh(ball, COLORS.label, s * 0.105, 0.04, 0.2, 0.075, 0.075, 0.03), eye, brow, mesh(spectacle, COLORS.brass, s * 0.105, 0.04, 0.25), mesh(ball, COLORS.stone, s * 0.23, 0.04, -0.05, 0.05, 0.12, 0.12));
+    glasses.add(mesh(spectacle, COLORS.brass, s * 0.105, 0.04, 0.25));
+    head.add(mesh(ball, COLORS.label, s * 0.105, 0.04, 0.2, 0.075, 0.075, 0.03), eye, brow, mesh(ball, COLORS.stone, s * 0.23, 0.04, -0.05, 0.05, 0.12, 0.12));
   }
   const mouth = mesh(box, '#6B3A34', 0, -0.2, 0.215, 0.12, 0.03, 0.03);
   head.add(mouth);
@@ -183,7 +186,7 @@ function createHobb() {
     root.add(hand);
     return hand;
   });
-  return { root, head, eyes, brows, mouth, hands };
+  return { root, head, eyes, brows, mouth, hands, glasses };
 }
 
 /** The Great Franker, with Hobb in it. Reads its brain, never changes it. */
@@ -202,8 +205,13 @@ export class FrankerView {
   private shown = -1;
   private blind = new Group();
   private raised = 0;
-  private hobb = createHobb();
-  private window = new Group();
+  readonly hobb = createHobb();
+  readonly window = new Group();
+  /** A scene of the ending decides what Hobb and the lights do. `droop`: how far the arms have sunk. */
+  staged = false;
+  lights: 'all' | 'address' | 'none' = 'all';
+  lamp = true;
+  droop = 0;
   private outline: (on: boolean) => void;
   private gift = createKeepsake();
   private porters = new Map<Porter, FrankView>();
@@ -309,19 +317,42 @@ export class FrankerView {
     );
     this.callers.forEach((caller, i) => caller.update(dt, c, brain.caller === i));
     this.arms.forEach((arm, i) => {
-      const k = brain.arm(i);
+      const k = this.staged ? F.rest * (1 - this.droop) : brain.arm(i);
       arm.rotation.x = 2.2 * (1 - k) - 0.12 + (state === 'raising' ? Math.sin(c * 40 + i) * 0.03 : 0);
     });
 
-    const lit = brain.lit;
+    const word = this.staged ? { all: 1, address: 2, none: 0 }[this.lights] : 0;
+    const lit = this.staged ? word : brain.lit;
     if (lit !== this.shown) {
       this.shown = lit;
-      this.along.forEach((a, i) => this.bulbs.setColorAt(i, a < lit ? LIT : UNLIT));
+      this.along.forEach((a, i) => this.bulbs.setColorAt(i, (lit === 2 ? a > 0.5 : a < lit) ? LIT : UNLIT));
       this.bulbs.instanceColor!.needsUpdate = true;
     }
     (this.shade.material as ShaderMaterial).uniforms.dark.value = brain.dark * 0.72;
     this.shade.visible = brain.dark > 0;
 
+    for (const p of brain.porters) {
+      let view = this.porters.get(p);
+      if (!view) {
+        view = new FrankView(p);
+        this.porters.set(p, view);
+        this.yard.add(view.root);
+      }
+      view.update(dt, eye);
+    }
+    for (const [p, view] of this.porters) {
+      if (brain.porters.includes(p)) continue;
+      this.yard.remove(view.root);
+      this.porters.delete(p);
+    }
+
+    this.window.children[1].visible = this.lamp;
+    if (this.staged) {
+      this.blind.scale.y = 0.05;
+      this.gift.visible = false;
+      this.outline(false);
+      return;
+    }
     this.raised += (brain.blind - this.raised) * (dt ? Math.min(1, dt * 9) : 1);
     // It never closes quite all the way: he keeps looking whether anybody is looking.
     const peek = brain.phase < 2 ? 0.1 + 0.08 * clamp(Math.sin(c * 0.8) * 3) : 0;
@@ -343,20 +374,5 @@ export class FrankerView {
     });
     hobb.brows.forEach((b, i) => (b.rotation.z = (i ? -1 : 1) * 0.35 * (1 - calm * 0.5)));
     hobb.mouth.scale.set(0.12 - 0.03 * calm, 0.05 - 0.025 * calm, 0.03);
-
-    for (const p of brain.porters) {
-      let view = this.porters.get(p);
-      if (!view) {
-        view = new FrankView(p);
-        this.porters.set(p, view);
-        this.yard.add(view.root);
-      }
-      view.update(dt, eye);
-    }
-    for (const [p, view] of this.porters) {
-      if (brain.porters.includes(p)) continue;
-      this.yard.remove(view.root);
-      this.porters.delete(p);
-    }
   }
 }

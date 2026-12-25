@@ -96,6 +96,12 @@ export class HUD {
     $('skip').hidden = !on;
   }
 
+  /** The title card of the ending: only the dark, or with its text. */
+  set title(now: 'off' | 'dark' | 'told') {
+    $('title').hidden = now === 'off';
+    $('title').classList.toggle('told', now === 'told');
+  }
+
   /** A line at the top of the screen, with the speaker's name in front when someone says it. */
   say(text: string, seconds: number, who?: string) {
     const name = document.createElement('b');
@@ -179,7 +185,7 @@ export class Sheet {
     this.show('<h2>Paused</h2><div class="actions"><button>Carry on</button><button class="plain">All waves</button></div>', [resume, quit]);
   }
 
-  results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void }) {
+  results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void; morning?: () => void }) {
     const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? STAR : ''}</span>`).join('');
     const rows = [
       ['Delivered', round.hits],
@@ -193,13 +199,15 @@ export class Sheet {
       : round.failed ? round.wave.lost ?? 'Three got away' : `Wave ${round.wave.name} delivered`;
     const buttons = round.failed
       ? '<button>Try again</button><button class="plain">All waves</button>'
+      : go.morning
+      ? '<button>Morning</button><button class="plain">Play again</button><button class="plain">All waves</button>'
       : `${next ? `<button>${next.boss ? '' : 'Next: '}${label(next)}</button>` : ''}<button class="${next ? 'plain' : ''}">Play again</button><button class="plain">All waves</button>`;
     this.show(
       `<h2>${title}</h2>${!round.failed && round.wave.note ? `<p class="note">${round.wave.note}</p>` : ''}
       <div class="stamps" role="img" aria-label="${round.stars} of 3 stars">${stamps}</div>
       <table class="ledger">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
       <div class="actions">${buttons}</div>`,
-      round.failed || !next ? [go.again, go.menu] : [go.next, go.again, go.menu],
+      !round.failed && go.morning ? [go.morning, go.again, go.menu] : round.failed || !next ? [go.again, go.menu] : [go.next, go.again, go.menu],
     );
   }
 }

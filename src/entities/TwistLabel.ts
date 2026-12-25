@@ -40,7 +40,7 @@ export class TwistLabel {
     g.strokeStyle = COLORS.parcel;
     g.lineWidth = 8;
     g.strokeRect(26, 26, W - 52, H - 52);
-    this.stamp(g, stamp);
+    drawStamp(g, stamp);
     let left = letters;
     g.fillStyle = COLORS.navy;
     g.textBaseline = 'alphabetic';
@@ -51,34 +51,34 @@ export class TwistLabel {
     });
     this.map.needsUpdate = true;
   }
+}
 
-  /** A round postmark with a bar across it: smudged at first, then sharp. */
-  private stamp(g: CanvasRenderingContext2D, sharp: number) {
-    g.save();
-    g.translate(790, 505);
-    g.rotate(-0.16);
-    g.scale(0.86, 0.86);
-    g.strokeStyle = g.fillStyle = COLORS.red;
-    g.globalAlpha = 0.28 + 0.72 * sharp;
-    g.lineWidth = 9;
-    for (const r of [150, 126]) {
-      g.beginPath();
-      g.arc(0, 0, r, 0, Math.PI * 2);
-      g.stroke();
-    }
-    g.fillStyle = COLORS.label;
-    g.globalAlpha = 1;
-    g.fillRect(-215, -48, 430, 96);
-    g.fillStyle = COLORS.red;
-    // What could be seen of it all night: a few faded bars.
-    g.globalAlpha = 0.28 * (1 - sharp);
-    for (const y of [-34, -8, 18]) g.fillRect(-190, y, 380, 15);
-    g.globalAlpha = sharp;
-    g.strokeRect(-215, -48, 430, 96);
-    g.font = "700 43px Inter, sans-serif";
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('NO SUCH ADDRESS', 0, 3, 400);
-    g.restore();
+/** A round postmark with a bar across it: smudged at first, then sharp. */
+export function drawStamp(g: CanvasRenderingContext2D, sharp: number, [x, y] = [790, 505]) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(-0.16);
+  g.scale(0.86, 0.86);
+  g.strokeStyle = g.fillStyle = COLORS.red;
+  g.globalAlpha = 0.28 + 0.72 * sharp;
+  g.lineWidth = 9;
+  for (const r of [150, 126]) {
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.stroke();
   }
+  g.fillStyle = COLORS.label;
+  g.globalAlpha = 1;
+  g.fillRect(-215, -48, 430, 96);
+  g.fillStyle = COLORS.red;
+  // What could be seen of it all night: a few faded bars.
+  g.globalAlpha = 0.28 * (1 - sharp);
+  for (const y of [-34, -8, 18]) g.fillRect(-190, y, 380, 15);
+  g.globalAlpha = sharp;
+  g.strokeRect(-215, -48, 430, 96);
+  g.font = "700 43px Inter, sans-serif";
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('NO SUCH ADDRESS', 0, 3, 400);
+  g.restore();
 }

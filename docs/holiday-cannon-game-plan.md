@@ -1,6 +1,6 @@
 # Holiday Cannon — Game Plan
 
-**Status:** V1 and V2 finished, V3 in progress: playable up to the final boss  
+**Status:** V1 and V2 finished, V3 in progress: the story is playable from start to finish  
 **Engine:** Three.js  
 **Initial input:** Mouse + keyboard  
 **Future input:** Phone as a motion/aiming controller  
@@ -219,7 +219,9 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 2. [x] **Wave 4.2:** the Franks, sent out by Hobb over the loudspeakers.
 3. [x] **Wave 4.3:** two Franks at once, and one parcel that keeps being moved aside.
 4. [x] **Boss 4:** Hobb and the Great Franker, with his own talk before the fight.
-5. [ ] **The ending:** Hobb's mittens, and dawn at the depot. Needs a script first.
+5. [x] **The ending:** Hobb's mittens, dawn at the depot, the title card and the map. Script: numbers 18 to 20 in [conversations.md](conversations.md).
+
+**Next:** what is left in the list below, such as challenge waves, cannon skins, settings and a staged opening scene.
 
 Full scope of V3:
 

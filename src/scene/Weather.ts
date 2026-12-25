@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DirectionalLight, Group, HemisphereLight, Points, PointsMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, Points, PointsMaterial, Vector3 } from 'three';
 import type { RegionLook } from './palette';
 
 const FLAKES = 380;
@@ -10,7 +10,7 @@ export class Weather {
   private moon: DirectionalLight;
   private flakes: Points;
 
-  constructor(look: RegionLook, random: () => number) {
+  constructor(private look: RegionLook, random: () => number) {
     this.moon = new DirectionalLight(look.moon, look.moonlight);
     const { moon } = this;
     moon.castShadow = true;
@@ -24,6 +24,12 @@ export class Weather {
     this.flakes = new Points(g, new PointsMaterial({ color: look.snow, size: 0.07 }));
     this.flakes.frustumCulled = false;
     this.root.add(new HemisphereLight(look.above, look.below, look.ambient), moon, moon.target, this.flakes);
+  }
+
+  /** Moonlight turns into morning. */
+  warm(k: number) {
+    this.moon.color.set(this.look.moon).lerp(new Color('#FFDDA0'), k);
+    this.moon.intensity = this.look.moonlight + 0.7 * k;
   }
 
   set snowing(on: boolean) {

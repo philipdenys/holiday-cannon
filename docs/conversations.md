@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** the first seventeen are in the game; the ending, numbers eighteen to twenty, is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** all twenty are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Number thirteen, the twist, is a scene: `twist`. So are the three of the ending: `mittens`, `morning` and `map`.
 
 ## 1. One night, one route
 
@@ -311,7 +311,7 @@ Note in the ledger: **“The oldest one was for him.”**
 
 **Not in this script:** what happens after the last hit (his name on the label, the mittens, the lever) and the ending at dawn. Those are scenes, like number 13, and get a script of their own.
 
-## 18. For the cold mornings (draft, not in the game)
+## 18. For the cold mornings
 
 After the last hit on Hobb · **a scene, not a talk**: no portraits, no text box, no replies · *The label says who the oldest parcel was for.*
 
@@ -330,7 +330,7 @@ After the last hit on Hobb · **a scene, not a talk**: no portraits, no text box
 
 Then the ledger opens, with the note it already has: **“The oldest one was for him.”** Its first button reads **“Morning”** and leads to number 19.
 
-## 19. The sledge (draft, not in the game)
+## 19. The sledge
 
 After the ledger of Boss 4 · **a scene** · *The register is put right, and the last parcel finds its owner.*
 
@@ -350,7 +350,7 @@ After the ledger of Boss 4 · **a scene** · *The register is put right, and the
 
 **Title card:** *Holiday Cannon*, and under it: *Everyone gets one.* On the start page that line ends with “Eventually.” Here it no longer does.
 
-## 20. The map (draft, not in the game)
+## 20. The map
 
 After the title card · **a scene** · *The door to a sequel, and a last joke.*
 

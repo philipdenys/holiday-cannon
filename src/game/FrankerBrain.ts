@@ -171,6 +171,20 @@ export class FrankerBrain {
     }
   }
 
+  /** Nothing moves in it any more. */
+  get spent() {
+    return this.state === 'defeated' && this.t >= F.farewell;
+  }
+
+  /** How it stands there afterwards: every hatch jammed, and nobody left to give orders. */
+  spend() {
+    while (this.free.length) this.jammed.push(this.free[0]);
+    this.phase = 2;
+    this.left = 0;
+    this.enter('defeated', F.farewell);
+    this.t = F.farewell;
+  }
+
   /** A parcel is certain to land: nothing closes any more. */
   startle() {
     this.enter('startled', 1);
