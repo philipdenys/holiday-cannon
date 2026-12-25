@@ -1,7 +1,9 @@
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, TorusGeometry, Vector3 } from 'three';
 import { CONFIG } from '../game/config';
 import { flat } from '../scene/materials';
+import type { SkinId } from '../game/Skins';
 import { COLORS } from '../scene/palette';
+import { createDress } from './CannonSkins';
 
 const box = new BoxGeometry(1, 1, 1);
 const ball = new IcosahedronGeometry(1, 1);
@@ -56,6 +58,11 @@ export class Cannon {
   private last = createKeepsake();
   single = false;
   private muzzle = new Group();
+  /** All made at the start, so changing never makes the game stutter. */
+  private dresses = { plain: createDress('plain'), sunday: createDress('sunday'), night: createDress('night'), cosy: createDress('cosy'), notes: createDress('notes') } satisfies Record<SkinId, unknown>;
+  private clock = 0;
+  /** How hard the lantern of the night shift still swings. */
+  private swing = 0;
   private recoil = 0;
   private fitted = HEIGHT;
   /** Tove's right hand, on the handle or on top of the parcels. */
@@ -67,12 +74,10 @@ export class Cannon {
     root.position.set(0, HEIGHT, -0.75);
     pivot.position.set(0.42, -0.86, -2.35);
     // Built pointing down -z, the way the camera looks.
-    barrel.add(part(tube(0.17, 0.24, 1.25), COLORS.wood, 0, 0, -0.35));
-    for (const [z, r] of [[0.2, 0.258], [-0.3, 0.225]]) barrel.add(part(tube(r - 0.006, r, 0.07), COLORS.brass, 0, 0, z));
-    barrel.add(part(tube(0.2, 0.212, 0.26), COLORS.tealFaded, 0, 0, -0.62));
-    barrel.add(part(tube(0.235, 0.215, 0.14), COLORS.brass, 0, 0, -0.98));
+    for (const { root } of Object.values(this.dresses)) barrel.add(root);
+    this.wear('plain');
     barrel.add(part(tube(0.15, 0.15, 0.02), COLORS.woodDark, 0, 0, -1.055));
-    barrel.add(part(tube(0.2, 0.15, 0.1), COLORS.woodDark, 0, 0, 0.32), part(ball, COLORS.iron, 0, 0, 0.42, 0.085));
+    barrel.add(part(ball, COLORS.iron, 0, 0, 0.42, 0.085));
     const loop = new TorusGeometry(0.075, 0.024, 4, 7);
     for (const s of [-1, 1]) {
       const l = part(loop, COLORS.red, s * 0.085, 0.27, -0.62, 1.1, 0.8, 1.6);
@@ -138,6 +143,11 @@ export class Cannon {
     root.add(rack);
   }
 
+  /** Changes how she looks and nothing else. `all` shows every skin at once, to have them ready. */
+  wear(id: SkinId | 'all') {
+    for (const [name, { root }] of Object.entries(this.dresses)) root.visible = id === 'all' || name === id;
+  }
+
   /** 0: both hands on the cannon. 1: one of them lies on the top parcel. */
   rest(k: number) {
     this.hand.visible = k === 0;
@@ -167,11 +177,15 @@ export class Cannon {
 
   fire() {
     this.recoil = 1;
+    this.swing = 1;
   }
 
   /** Points the barrel at a world position and shows the parcels that are left. */
   update(dt: number, target: Vector3, ammo: number, reloadLeft: number) {
     this.recoil = Math.max(0, this.recoil - dt * 5);
+    this.clock += dt;
+    this.swing *= Math.exp(-dt * 1.8);
+    this.dresses.night.lamp?.rotation.set(Math.sin(this.clock * 8) * 0.75 * this.swing, 0, Math.sin(this.clock * 1.7) * 0.05);
     // Object3D.lookAt points +z at the target; the barrel is built along -z.
     this.pivot.lookAt(target);
     this.pivot.rotateY(Math.PI);

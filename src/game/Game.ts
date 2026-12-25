@@ -33,6 +33,7 @@ import { Conversation, HeardTalks } from './Conversation';
 import { TALKS, type Talk } from './conversations';
 import { Progress } from './Progress';
 import { Settings } from './Settings';
+import { prize, Skins, type SkinId } from './Skins';
 import { CritterBrain, type CritterKind } from './CritterBrain';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
 import { SnowLoad } from './SnowLoad';
@@ -113,6 +114,7 @@ export class Game {
   private jumpEnding = Object.values(SCRIPTS).find((s) => s.id === new URLSearchParams(location.search).get('talk'))?.id;
   private preview = this.jump !== null || !!this.jumpTalk || this.jumpTwist || !!this.jumpEnding;
   private progress = new Progress(undefined, this.preview);
+  readonly skins = new Skins(this.progress, undefined, this.preview);
   private radio = this.preview ? new Radio(null) : new Radio();
   private heard = this.preview ? new HeardTalks(null) : new HeardTalks();
   /** The conversation going on now, and the one that starts as soon as the last parcel has landed. */
@@ -213,6 +215,7 @@ export class Game {
       view.update(0, this.pose);
       this.scene.add(view.root);
     }
+    this.cannon.wear('all');
     for (const region of ROUTES.keys()) {
       this.enter(region);
       this.aim();
@@ -257,7 +260,16 @@ export class Game {
   }
 
   private startPage() {
-    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : this.jumpEnding === 'opening' ? '1.1' : this.jumpEnding ? 'Boss 4' : null), () => this.startBarn(), () => this.sheet.settings(this.settings, () => this.startPage()), this.settings.difficulty.escapes, this.heard.has(SCRIPTS.opening) ? () => this.start(0, false, true) : undefined);
+    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : this.jumpEnding === 'opening' ? '1.1' : this.jumpEnding ? 'Boss 4' : null), () => this.startBarn(), () => this.sheet.settings(this.settings, () => this.startPage()), () => this.workshop(), this.settings.difficulty.escapes, this.heard.has(SCRIPTS.opening) ? () => this.start(0, false, true) : undefined);
+  }
+
+  private workshop() {
+    const wear = ({ id }: { id: SkinId }) => {
+      this.skins.wear(id);
+      this.cannon.wear(this.skins.worn);
+      this.cannon.fire();
+    };
+    this.sheet.workshop(this.skins, wear, () => this.startPage());
   }
 
   /** Everything that stops a parcel. */
@@ -280,6 +292,7 @@ export class Game {
     this.boss = null;
     this.leaveTwist();
     this.leaveEnding();
+    this.cannon.wear(this.skins.worn);
     if (this.thimble) this.scene.remove(this.thimble.view.root);
     this.thimble?.view.dispose();
     this.thimble = null;
@@ -529,6 +542,7 @@ export class Game {
     this.hud.hush();
     const { round, waveIndex: wave } = this;
     this.sound.finish(round.stars);
+    const won = round.stars > 0 && !this.progress.best[wave].stars ? prize(round.wave.name) : undefined;
     const newBest = this.progress.record(wave, round.stars, round.score);
     const next = CONFIG.waves[wave + 1];
     const barn = next?.name === CONFIG.barn.before;
@@ -537,6 +551,13 @@ export class Game {
       again: () => this.start(wave),
       menu: () => this.menu(),
       morning: this.franker && round.won ? () => this.startEnding('morning') : undefined,
+      prize: won && {
+        ...won,
+        wear: () => {
+          this.skins.wear(won.id);
+          this.cannon.wear(this.skins.worn);
+        },
+      },
     });
   }
 
@@ -1377,6 +1398,8 @@ export class Game {
 
   private startEnding(id: SceneId) {
     this.leaveEnding();
+    // It was staged with her as she is.
+    this.cannon.wear('plain');
     const scene = new EndingScene(SCRIPTS[id], this.calm);
     this.sheet.hide();
     this.hud.hush();
@@ -1509,6 +1532,7 @@ export class Game {
   }
 
   private stepBack() {
+    this.cannon.wear(this.skins.worn);
     this.cannon.root.visible = true;
     this.cannon.sunk = 0;
     // The next wave may have been entered already.

@@ -1,0 +1,22 @@
+/* The workshop stands on the left, so the cannon beside it can be seen. */
+#sheet.side { justify-items: start; background: none; padding-left: 1.6em; }
+#sheet.side .card { width: min(24em, 46vw); padding: 1.2em 1.6em; gap: 0.7em; }
+/* In an upright window there is no room beside it. */
+@media (max-aspect-ratio: 1/1) { #sheet.side { padding-left: 0; justify-items: center; } #sheet.side .card { width: min(24em, 92vw); } }
+html.large #sheet.side .card { padding-block: 1em; gap: 0.6em; }
+.skins { display: grid; gap: 0.45em; }
+.card .skins button { display: grid; gap: 0.1em; width: 100%; text-align: left; font-size: 1.3em; padding: 0.35em 0.7em; background: none; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.card .skins button:not(:disabled):hover { background: #1d274715; }
+.card .skins button[aria-checked='true'], .card .skins button[aria-checked='true']:hover { background: var(--navy); color: var(--paper); }
+.skins button[aria-checked='true'] span::before { content: '✓ '; }
+.card .skins button:disabled { opacity: 0.75; cursor: default; box-shadow: inset 0 0 0 2px #1d274788; }
+.skins small { font: 0.62em/1.35 Inter, sans-serif; }
+
+/* A new skin on the results page */
+.prize { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.3em 0.8em; border-left: 0.35em solid var(--parcel); padding-left: 0.9em; }
+.prize p { font: 1.35em/1.25 'Patrick Hand', cursive; }
+.prize p:nth-child(2) { grid-column: 1; }
+.prize button { grid-area: 1 / 2 / 3 / 3; }
+html.large .card:has(.prize) { padding-block: 1em; gap: 0.5em; }
+html.large .card:has(.prize) :is(td, th) { padding-block: 0.15em; }
+.card .prize button:disabled { opacity: 0.6; cursor: default; }

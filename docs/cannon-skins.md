@@ -1,6 +1,6 @@
-# Cannon skins: proposal
+# Cannon skins
 
-**Status:** waiting for approval. Nothing is built yet.
+**Status:** built. Names, lines and rules are in `src/game/Skins.ts`, the looks in `src/entities/CannonSkins.ts`.
 
 Four new outfits for Auntie, the cannon. Each one is the reward for winning a challenge, whatever the number of stars. They change how she looks and nothing else: aim, speed, parcels and sounds stay the same.
 
@@ -29,7 +29,7 @@ When a skin is won, Odile says one line on the results page:
 ## Choosing one
 
 - **On the results page:** the first time you win a challenge, it shows the new skin’s name and a button, **Put it on**. Nothing changes until you press it.
-- **In the workshop:** a **Workshop** button on the start page, beside Settings. The page is narrow and stands on the left, so you see the real cannon next to it change as you choose.
+- **In the workshop:** a **Workshop** button on the start page, beside Settings. The page is narrow and stands on the left, so you see the real cannon next to it change as you choose. In an upright window there is no room beside it, so there it stands in the middle.
 - **Locked skins** show how to get them: “Win Last rack”.
 - **Remembered:** the browser keeps your choice. A challenge you have already won counts at once.
 - **Preview:** `?challenge=` opens all four in the workshop for that visit and saves nothing.
@@ -43,7 +43,7 @@ When a skin is won, Odile says one line on the results page:
 - **Story scenes** show her normal look, since the opening and the ending were staged with it.
 - **Parcels stay plain brown.** A skin for them would work against the story, where the point is that they are blank.
 
-## How it will be built
+## How it is built
 
 - The barrel becomes a part that can be swapped. The mittens, the rack and the way she moves stay as they are.
 - All five are made once while the start page loads, so changing never makes the game stutter.
@@ -56,7 +56,7 @@ When a skin is won, Odile says one line on the results page:
 - **Outfits for Tove or Button:** Button is always in view, so this could be a nice extra later.
 - **Different sounds per skin:** the hiccup and the breath tell you how full she is, so they stay the same.
 
-## To decide
+## Decided
 
-1. **These four looks and Odile’s four lines?** Each can change without touching the rest.
-2. **Is the workshop right as a page of its own?** My advice: yes. It could also be a row on the Settings page, which is less work, but then the page covers the cannon while you choose.
+1. These four looks and Odile’s four lines.
+2. The workshop is a page of its own.

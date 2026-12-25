@@ -211,7 +211,7 @@ Five characters carry the story, and only Button and Thimble need full in-game m
 
 | Character | Look | Personality and motive | Relationship to Tove | Job in the game |
 | --- | --- | --- | --- | --- |
-| **Odile Crank**, depot mechanic, 61 | Welding goggles, grey plait, coat full of spanners | Dry and warm. Saw the stamp years ago and said nothing; wants to put it right | Mentor on the radio | Tutorial, reload call-outs, later the cannon-skin workshop |
+| **Odile Crank**, depot mechanic, 61 | Welding goggles, grey plait, coat full of spanners | Dry and warm. Saw the stamp years ago and said nothing; wants to put it right | Mentor on the radio | Tutorial, reload call-outs, and the workshop with the cannon’s four skins |
 | **Auntie**, the cannon | Oversized wood-and-brass barrel wrapped in gift paper, bow at the muzzle | Wheezes, hiccups, sulks when empty | Reluctant partner | Player tool; her sounds signal ammo and reload |
 | **Button**, first elf hit | Tiny Pincher, red hat too big and over one eye, wearing the scarf he was sent | Loyal, literal, terrible at whispering | Self-appointed spotter | Comic relief; points at targets in tutorials |
 | **Thimble**, raid leader | Tall for an elf, patched red hat, old sorter’s armband | Sharp, proud, tired. Wants proof her people existed | Rival, then ally | Taunts from afar in regions 1–2, boss 3, then runs the route |
@@ -431,7 +431,7 @@ These stay the same in every region. They are starting values, to be tuned once 
 - **Hat first:** the hat always leaves cover first, which is the player’s warning.
 - **Cover trees:** snow-covered foliage reaches the ground. No trunk is ever visible, in any region. The hatches of the hollow pines open in the foliage.
 - **Materials:** flat colours with no textures except labels and stamps, kept in one shared texture atlas.
-- **Lighting:** one directional light, one ambient light and fog per region. Lanterns use glowing material with fake light discs, not real lights.
+- **Lighting:** one directional light, one ambient light and fog per region. Lanterns use glowing material with fake light discs, not real lights. One exception: the swinging lantern in the Blown fuse challenge is a real light, because finding elves by it is the game there.
 - **Animation:** snappy poses with squash on landing; about eight poses per elf.
 - **Exposed or hidden:** shown by hat position, sound and a rim outline, never by colour alone.
 - **Rim outline:** a double line, navy inside and cream outside, so one of the two shows against any background. It appears only while the elf can be hit. Start at 2 px per line on a 1080p screen.

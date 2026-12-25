@@ -47,7 +47,7 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `HatTurns.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
 - `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
 - `src/ui/`: score labels, pages, sound captions, postmark ring, the conversation box and its portraits
 - `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
@@ -109,5 +109,7 @@ After 4.3 comes the last boss, the Great Franker: Hobb has locked himself in a s
 The last hit leads into the ending. A 26-second scene in Hobb's window plays after the first win. Then the results page offers “Morning”: dawn at the depot, the title card and a look at a map. “Morning” is there after every win. A press ends each scene and moves on to the next. `?talk=mittens`, `?talk=morning` and `?talk=map` open them without the fight.
 
 Each region has one optional challenge, open once its boss is beaten: Last rack (twenty parcels, no reload), Blown fuse (the lights are out), Hats off (three hats, one elf) and Christmas rush (no reload needed, and holding the button keeps firing). They have their own stars, saved apart from the story. Nobody counts escapes. Add `?challenge=1` to `?challenge=4` to the address to go straight to one; that saves nothing. The design is in [docs/challenge-waves.md](docs/challenge-waves.md).
+
+Winning a challenge, with any number of stars, gives the cannon a new skin: Sunday best, Night shift, Knitted cosy or Thank-you notes. Put it on from the results page, or choose later with **Workshop** on the start page. Skins change only how the cannon looks, and the opening and the ending show it without one. With `?challenge=1` in the address you can try all four, without saving. The design is in [docs/cannon-skins.md](docs/cannon-skins.md).
 
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

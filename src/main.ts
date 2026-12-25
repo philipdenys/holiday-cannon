@@ -4,6 +4,7 @@ import '@fontsource/inter/latin-700.css';
 import './ui/style.css';
 import './ui/settings.css';
 import './ui/challenges.css';
+import './ui/workshop.css';
 import { PCFShadowMap, WebGLRenderer } from 'three';
 import { Game } from './game/Game';
 import { MouseInput } from './systems/InputController';

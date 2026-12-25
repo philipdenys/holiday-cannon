@@ -1,6 +1,7 @@
 import { CONFIG, WAVES, type Wave } from '../game/config';
 import type { Progress } from '../game/Progress';
 import type { Round } from '../game/Round';
+import { challengeTitle, SKINS, type Skin, type Skins } from '../game/Skins';
 import type { Setting, Settings, Values } from '../game/Settings';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -152,6 +153,7 @@ export class Sheet {
 
   /** Buttons run the actions in the order they appear. */
   private show(html: string, actions: (() => void)[], focus = -1, wide = false) {
+    this.el.className = '';
     this.el.innerHTML = `<div class="card ${wide ? 'wide' : ''}">${html}</div>`;
     const shown = (this.shown = performance.now());
     const buttons = [...this.el.querySelectorAll('button')];
@@ -181,7 +183,7 @@ export class Sheet {
   }
 
   /** `pick` is the name of a wave to start on. `opening` shows the first scene again. */
-  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}, settings = () => {}, escapes = 3, opening?: () => void) {
+  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}, settings = () => {}, workshop = () => {}, escapes = 3, opening?: () => void) {
     const { barn } = CONFIG;
     const after = CONFIG.waves.findIndex((w) => w.name === barn.before);
     const names = WAVES.map((w) => w.name);
@@ -205,8 +207,8 @@ export class Sheet {
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
       <div class="waves">${regions.join('')}</div>
-      <section class="challenges"><h2>Challenges</h2><div>${challenges.join('')}</div></section><div class="actions extra"><button class="plain small">Settings</button>${opening ? '<button class="plain small">Opening</button>' : ''}</div>`,
-      opening ? [...actions, settings, opening] : [...actions, settings],
+      <section class="challenges"><h2>Challenges</h2><div>${challenges.join('')}</div></section><div class="actions extra"><button class="plain small">Settings</button><button class="plain small">Workshop</button>${opening ? '<button class="plain small">Opening</button>' : ''}</div>`,
+      opening ? [...actions, settings, workshop, opening] : [...actions, settings, workshop],
       // Otherwise the newest wave of the story, never a challenge.
       names.indexOf(pick ?? CONFIG.waves.filter((_, i) => progress.isOpen(i)).at(-1)!.name),
       true,
@@ -236,11 +238,33 @@ export class Sheet {
     mark();
   }
 
+  /** The cannon stands beside this page and changes with every choice. */
+  workshop(skins: Skins, wear: (skin: Skin) => void, back: () => void) {
+    const mark = () => this.el.querySelectorAll<HTMLElement>('[data-skin]').forEach((b) => (b.ariaChecked = String(b.dataset.skin === skins.worn)));
+    const row = (s: Skin) => {
+      const open = skins.isOpen(s);
+      return `<button role="radio" data-skin="${s.id}" ${open ? '' : 'disabled'}><span>${s.name}</span><small>${open || !('challenge' in s) ? s.note : `Win ${challengeTitle(s.challenge)}`}</small></button>`;
+    };
+    this.show(
+      `<h2>Workshop</h2><p>What shall Auntie wear? It changes how she looks and nothing else.</p><div class="skins" role="radiogroup" aria-label="Skin">${SKINS.map(row).join('')}</div><button>Back</button>`,
+      [
+        ...SKINS.map((s) => () => {
+          wear(s);
+          mark();
+        }),
+        back,
+      ],
+      SKINS.length,
+    );
+    this.el.className = 'side';
+    mark();
+  }
+
   pause(resume: () => void, settings: () => void, quit: () => void) {
     this.show('<h2>Paused</h2><div class="actions"><button>Carry on</button><button class="plain">Settings</button><button class="plain">All waves</button></div>', [resume, settings, quit]);
   }
 
-  results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void; morning?: () => void }) {
+  results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void; morning?: () => void; prize?: { name: string; line: string; wear: () => void } }) {
     const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? STAR : ''}</span>`).join('');
     const further = round.wave.challenge && round.wave.stars.find((n) => n > round.hits);
     const rows = [
@@ -260,12 +284,22 @@ export class Sheet {
       : go.morning
       ? '<button>Morning</button><button class="plain">Play again</button><button class="plain">All waves</button>'
       : `${next ? `<button>${next.boss ? '' : 'Next: '}${label(next)}</button>` : ''}<button class="${next ? 'plain' : ''}">Play again</button><button class="plain">All waves</button>`;
+    const { prize } = go;
+    const actions = !round.failed && go.morning ? [go.morning, go.again, go.menu] : round.failed || !next ? [go.again, go.menu] : [go.next, go.again, go.menu];
+    const wear = () => {
+      prize!.wear();
+      const button = this.el.querySelector<HTMLButtonElement>('.prize button')!;
+      button.textContent = 'She’s wearing it';
+      button.disabled = true;
+      this.main?.focus();
+    };
     this.show(
       `<h2>${title}</h2>${!round.failed && round.wave.note ? `<p class="note">${round.wave.note}</p>` : ''}
       <div class="stamps" role="img" aria-label="${round.stars} of 3 stars">${stamps}</div>
       <table class="ledger">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+      ${prize ? `<div class="prize"><p>New for Auntie: ${prize.name}</p><p>Odile: “${prize.line}”</p><button class="plain small">Put it on</button></div>` : ''}
       <div class="actions">${buttons}</div>`,
-      !round.failed && go.morning ? [go.morning, go.again, go.menu] : round.failed || !next ? [go.again, go.menu] : [go.next, go.again, go.menu],
+      prize ? [wear, ...actions] : actions,
     );
   }
 }

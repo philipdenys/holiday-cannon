@@ -1,6 +1,6 @@
 # Challenge waves
 
-**Status:** built. The cannon skins they lead to are still to come. Tuning is in `challenges`, `hatTurns` and `dark` in `src/game/config.ts`.
+**Status:** built. The cannon skins they lead to are in [cannon-skins.md](cannon-skins.md). Tuning is in `challenges`, `hatTurns` and `dark` in `src/game/config.ts`.
 
 Four optional waves of 60 seconds, one per region. Each changes one rule of the game and nothing else, so it plays differently from the story waves without anything new to learn first. They have their own stars, and the story never needs them.
 
