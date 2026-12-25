@@ -210,7 +210,6 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 - **After that: the sorting barn**, a 12-second drive-through between the Clearing and Lantern Row. Its hay bales and hayloft use the same levels.
 - New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. Lantern Row was first built with pines: give it cottages and market stalls after the barn.
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
-- Ideas for later: owl and badger as extra animals.
 - Challenge waves.
 - Unlockable cannon skins and cosmetic rewards.
 - Difficulty and accessibility settings.
