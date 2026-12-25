@@ -270,6 +270,20 @@ export function createHall(snow: string) {
   return new Mesh(k.geometry(), material);
 }
 
+/** Two horns on a tall pole. */
+export function createLoudspeakers(snow: string) {
+  const k = new Kit();
+  k.box(COLORS.woodDark, [0, 3, 0], [0.2, 6, 0.2]).box(COLORS.woodDark, [0, 5.6, 0], [1.1, 0.14, 0.14]);
+  for (const s of [-1, 1]) {
+    const horn = (color: string, r: number, back: number, length: number, z: number) =>
+      k.add(paint(new CylinderGeometry(r, back, length, 10).toNonIndexed().rotateX(Math.PI / 2).translate(0, 0, z).rotateX(0.12).rotateY(s * 0.4).translate(s * 0.55, 5.75, 0.1), color));
+    horn(COLORS.iron, 0.5, 0.12, 0.8, 0.45);
+    horn(COLORS.navy, 0.42, 0.42, 0.02, 0.86);
+    k.lump(snow, [s * 0.65, 6.1, 0.4], [0.26, 0.08, 0.32]);
+  }
+  return new Mesh(k.geometry(), material);
+}
+
 /** Eleven mailboxes in a curve around a stop, one for every year without mail: the first grey and deep in the snow, the last nearly new. */
 export function createMailboxRow(stop: { x: number; z: number; yaw: number }, snow: string) {
   const k = new Kit();

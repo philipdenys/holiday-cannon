@@ -1,7 +1,7 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
-import { Belt, Building, clearOfHatches, createBridge, createHall, createHeapGeometry, createMailboxRow } from '../entities/Buildings';
+import { Belt, Building, clearOfHatches, createBridge, createHall, createHeapGeometry, createLoudspeakers, createMailboxRow } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
 import { createCrates } from '../entities/Crates';
 import { CONFIG } from '../game/config';
@@ -176,6 +176,12 @@ export class Environment {
         hall.position.set(at.x, 0, at.z);
         hall.rotation.y = stop.yaw + [-0.2, 0.2, -0.15][i];
         scene.add(hall);
+        // Hobb's loudspeakers, high above the walls.
+        const post = ahead(stop, [3.2, -3.1, 3][i], 21);
+        const speakers = createLoudspeakers(look.snow);
+        speakers.position.set(post.x, 0, post.z);
+        speakers.rotation.y = stop.yaw;
+        scene.add(speakers);
       });
     }
 

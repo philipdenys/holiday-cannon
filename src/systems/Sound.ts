@@ -5,7 +5,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, hail: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, clunk: 1.6, jam: 1.1, squeal: 0.5, announce: 0.44, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, hail: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -115,6 +115,50 @@ export class Sound {
       s.noise(out, 0, 0.05, { freq: 2200, vol: 0.5 });
       s.ring(out, 0, 620 * vary(0.03), SLEIGH_BELL, 0.9, 0.6);
       [0.35, 0.8, 1.25].forEach((at, i) => s.tone(out, at, 0.2, i % 2 ? [900, 700] : [700, 900], 0.12 - i * 0.03, 'triangle', 0.05, 0.05));
+    });
+  }
+
+  /** Two iron feet: clunk-clunk. A Frank is on the march. */
+  clunk(pan: number) {
+    this.play('clunk', pan, 0.2, (s, out) => {
+      [0, 0.16].forEach((at, i) => {
+        s.tone(out, at, 0.1, i ? [150, 70] : [190, 85], 0.8);
+        s.ring(out, at, i ? 330 : 410, [[1, 1], [2.7, 0.5], [4.6, 0.2]], 0.09, 0.45);
+        s.noise(out, at, 0.04, { type: 'lowpass', freq: 1600, vol: 0.4 });
+      });
+    });
+  }
+
+  /** Paper goes into the works: a crunch, a spring that lets go, and a bell nobody rang. */
+  jam(pan: number) {
+    this.play('jam', pan, 0.3, (s, out) => {
+      for (let i = 0; i < 4; i++) s.noise(out, i * 0.05, 0.05, { freq: 1500 + i * 400, q: 1.5, vol: 0.6 });
+      for (let i = 0; i < 6; i++) s.tone(out, 0.2 + i * 0.075, 0.09, i % 2 ? [260, 420] : [420, 260], 0.45 * (1 - i / 8), 'triangle', 0.005);
+      s.ring(out, 0.24, 1568, GLOCKENSPIEL, 0.8, 0.5);
+    });
+  }
+
+  /** The loudspeakers howl for a moment, and click off. */
+  squeal() {
+    this.play('squeal', 0, 0.45, (s, out) => {
+      s.tone(out, 0, 0.42, [900, 1750, 1500], 0.3, 'sine', 0.1, 0.04);
+      s.noise(out, 0.45, 0.05, { freq: 1500, vol: 0.9 });
+    });
+  }
+
+  /** Hobb over the loudspeakers in the yard: thin, clipped, and it echoes off the walls. */
+  announce(words: number) {
+    this.play('announce', 0, 0.6, (s, out) => {
+      const thin = s.ctx.createBiquadFilter();
+      thin.type = 'bandpass';
+      thin.frequency.value = 1100;
+      thin.Q.value = 0.6;
+      thin.connect(out);
+      const mouth = [eh, ah, ee, oh, eh];
+      for (let i = 0; i < words; i++) {
+        const p = VOICES.Hobb.pitch * vary(0.07);
+        s.voice(thin, i * 0.17, 0.12, { pitch: [p, p * 0.94], vowel: mouth[i % 5], to: mouth[(i + 2) % 5], size: VOICES.Hobb.size, vol: 1, breath: 0.15 });
+      }
     });
   }
 

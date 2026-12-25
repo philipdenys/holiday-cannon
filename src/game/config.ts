@@ -44,6 +44,8 @@ export type Wave = {
   frightened?: boolean;
   /** After the twist: they want their mail. They wave and hold up their names, and one whose ring closes has given up. */
   willing?: boolean;
+  /** Most Franks about at once, per stop. */
+  franks?: number[];
   /** Tove's remark in the ledger after finishing it. */
   note?: string;
 };
@@ -406,6 +408,22 @@ export const CONFIG = {
   /** Conveyor belts: height, speed, how far from the middle of each cover an elf comes into view, and how likely he is to choose a cover with one, and then to take it.
    *  It runs `back` behind the middle of the covers, or it would cut through their fronts. */
   belt: { height: 2.4, half: 0.45, out: 2.3, speed: 1.4, chance: 0.6, back: 0.55 },
+  /** Hobb's stamping machines. They walk `lane` behind the elves' hiding places and stand `post` from the middle of a cover to corner someone.
+   *  `scare`: elves this close stay hidden. `window`: seconds with the arm up. `relief`: how long a saved elf stays in view.
+   *  `patience`: how long he waits for someone he cannot get at. `first` and `every`: seconds until the next one turns up. `trudge`: how fast a voided elf walks home. */
+  frank: {
+    lane: 0.9, post: 4.2, scare: 3.6, speed: 2.1, beat: 0.6, window: 2.6, stamp: 0.16, rest: 0.9, jammed: 2.6, relief: 2.4, patience: 1.2, first: 0.4, every: 0.8, trudge: 1.7,
+    /** None turns up in the last seconds of a stop. */
+    lastCall: 5,
+    /** Size of the model; the heights below are what comes of it. */
+    scale: 1.22,
+    slot: { height: 1.36, radius: 0.56 },
+    /** The stamp at the end of the raised arm counts too. */
+    hand: { height: 3.45, radius: 0.45 },
+    /** Half his width, and his height without the arm. */
+    body: { half: 0.68, top: 2.3 },
+    bonus: 100,
+  },
   levels: {
     /** Chance that the next elf picks a different level from the last one. */
     change: 0.85,
@@ -536,6 +554,7 @@ export const CONFIG = {
     { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
     { name: 'Boss 3', title: 'Thimble', region: 2, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [20, 40], boss: true, thimble: true, duration: 90, lost: 'She led you in circles', note: 'They were theirs. Every single one.' },
     { name: '4.1', title: 'Special delivery', region: 3, pace: [0.95, 1.05, 1.1], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.3, wicks: 0.15, levels: ['ground', 'crates', 'tree', 'tree'], stars: [16, 23], willing: true, lost: 'Three went without', note: 'Same cannon. They wave now.' },
+    { name: '4.2', title: 'The Franks', region: 3, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.25, wicks: 0.15, levels: ['ground', 'ground', 'crates', 'tree'], stars: [14, 20], willing: true, franks: [0, 1, 1], lost: 'Three went without', note: 'Hobb’s voice cracked. He blamed the speaker.' },
   ] as Wave[],
 };
 

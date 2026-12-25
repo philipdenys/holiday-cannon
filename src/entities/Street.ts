@@ -1,4 +1,4 @@
-import { BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, TorusGeometry } from 'three';
 import { CONFIG } from '../game/config';
 import type { StreetLight } from '../game/StreetLight';
 import { COLORS } from '../scene/palette';
@@ -70,6 +70,15 @@ export const NAMES = [['Bramble', 'Tansy', 'Pip'], ['Nutmeg', 'Clove', 'Fern'], 
 
 const board = new BoxGeometry(0.84, 0.36, 0.035);
 const stick = new CylinderGeometry(0.02, 0.024, 0.6, 6);
+/** What a Frank leaves on a name: a red ring and a bar across it. */
+export function createVoidStamp() {
+  const g = new Group();
+  g.add(mesh(new TorusGeometry(0.15, 0.022, 4, 14), COLORS.red), mesh(new BoxGeometry(0.62, 0.05, 0.02), COLORS.red));
+  g.position.set(0.04, 0.42, 0.04);
+  g.rotation.z = 0.28;
+  return g;
+}
+
 /** A sign with a name on it, held up by its stick: this is who I am, and I live here. */
 export function createNameSign(name: string) {
   const g = new Group();

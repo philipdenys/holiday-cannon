@@ -11,6 +11,8 @@ export type Talk = {
   stop: number;
   /** Replies follow the line they belong to. */
   lines: (Line & { replies?: [Reply, Reply] })[];
+  /** It came over the loudspeakers, which squeal as they cut out. */
+  speakers?: boolean;
 };
 
 /** Every conversation that interrupts the shooting. No line is longer than fourteen words. The script is in `docs/conversations.md`. */
@@ -195,6 +197,25 @@ export const TALKS: Talk[] = [
       { who: 'Odile', text: 'The shed’s still full. Every parcel in it is theirs.' },
       { who: 'Tove', text: 'Then load the cannon.' },
       { who: 'Odile', text: 'Already did. Go and be polite to them, Stamps.', mood: 'happy' },
+    ],
+  },
+  {
+    id: 'before-dawn',
+    wave: '4.2',
+    stop: 1,
+    speakers: true,
+    lines: [
+      { who: 'Hobb', text: 'This is Postmaster Hobb. Those parcels do not exist.' },
+      { who: 'Tove', text: 'Then what am I firing?' },
+      {
+        who: 'Hobb', text: 'Clerical errors. My Franks will void every one of them before dawn.',
+        replies: [
+          { text: 'What are Franks?', then: [{ who: 'Hobb', text: 'Stamping machines. They never ask why.', mood: 'happy' }] },
+          { text: 'And the elves?', then: [{ who: 'Hobb', text: 'The register has no elves. I should know.', mood: 'puzzled' }] },
+        ],
+      },
+      { who: 'Tove', text: 'They’re waving, Hobb. Have you looked?' },
+      { who: 'Hobb', text: 'I keep the blinds down. This announcement is over.', mood: 'puzzled' },
     ],
   },
 ];

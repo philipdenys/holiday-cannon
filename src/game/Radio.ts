@@ -5,7 +5,7 @@ type Entry = {
   /** Said in turn, one per cue. */
   lines: string[];
   /** Odile, unless it says otherwise. */
-  who?: 'Button' | 'Thimble';
+  who?: 'Button' | 'Thimble' | 'Hobb';
   /** Explains something: said once per round, and not again once the player knows it. */
   tip?: boolean;
   /** Worth interrupting someone for. */
@@ -16,7 +16,7 @@ type Entry = {
   silence?: number;
 };
 
-/** Everything said on the way by Odile, by Button once he rides along, and by Thimble from the dark. No line is longer than eight words. */
+/** Everything said on the way by Odile, by Button once he rides along, by Thimble from the dark, and by Hobb over the loudspeakers. No line is longer than eight words. */
 export const LINES = {
   'wave 1.1': { lines: ['Wait until one leans out, Stamps.'], tip: true },
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
@@ -40,6 +40,11 @@ export const LINES = {
   'wave 3.3': { lines: ['All the crews at once. Take your time.'], tip: true },
   'wave 4.1': { lines: ['They want their mail. Follow the ring, Stamps.'], tip: true },
   'gave up': { lines: ['He gave up waiting. Follow the ring.'] },
+  'wave 4.2': { lines: ['Same yard. Something’s clanking in the depot.'], tip: true },
+  frank: { lines: ['Wait for the arm, then jam the slot.'], tip: true, urgent: true },
+  jammed: { lines: ['Gift-wrapped. He’s never looked better.'] },
+  voided: { lines: ['Voided. Get there before the Frank, Stamps.'] },
+  recording: { lines: ['This is a recorded message. Stop waving. Please.'], who: 'Hobb', urgent: true, silence: 8 },
   flinch: { lines: ['They duck when you miss, Stamps.'], tip: true },
   enough: { lines: ['Haven’t you people taken enough?'], who: 'Thimble', urgent: true, silence: 12 },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },

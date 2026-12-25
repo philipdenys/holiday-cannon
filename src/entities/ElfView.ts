@@ -7,7 +7,7 @@ import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
 import { ball, box, clamp, mesh, pop } from './parts';
 import { createPile } from './SnowLoadView';
-import { createNameSign, createPool, glass, glow, NAMES, roof } from './Street';
+import { createNameSign, createPool, createVoidStamp, glass, glow, NAMES, roof } from './Street';
 
 const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
 const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
@@ -240,6 +240,7 @@ export class ElfView {
   private clump = mesh(ball, COLORS.snow, 0.04, 0.3, 0.12, 0.3, 0.12, 0.28);
   /** His name on a stick, for as long as he waits for his mail, and what he puts on afterwards. */
   private sign: Group | null = null;
+  private stamped = createVoidStamp();
   private clothes: ReturnType<typeof wear> = [];
   /** Set when he tears the wrapping, once per delivery. */
   private torn = false;
@@ -312,6 +313,7 @@ export class ElfView {
 
     if (brain.willing) {
       this.sign = createNameSign(NAMES.flat()[turnOf++ % 9]);
+      this.sign.add(this.stamped);
       body.add(this.sign);
       this.clothes = wear(giftKind, body, head, this.arms);
     }
@@ -428,6 +430,16 @@ export class ElfView {
         headNod = 0.12;
         open = 0.7 + Math.sin(c * 16) * 0.3;
         squash = 1 + Math.sin(c * 16) * 0.05;
+        break;
+      case 'cornered':
+        // Nowhere to go: both arms over his head.
+        armOut = [2.75, 2.75];
+        armForward = [0.35, 0.35];
+        headNod = 0.22;
+        headTilt = Math.sin(c * 40) * 0.035;
+        squash = 0.88;
+        wide = 1.45;
+        sad = true;
         break;
       case 'snowed':
         // Shivers, and wriggles harder just before he gets loose.
@@ -582,6 +594,17 @@ export class ElfView {
         headNod = 0.35;
         armOut = [0.1, 0.1];
         droop = 1;
+      }
+      sign.rotation.y = 0;
+      this.stamped.visible = brain.voided;
+      if (brain.voided && brain.state === 'escaping') {
+        // Stamped. He carries his name home, hanging down.
+        sign.visible = true;
+        const s = brain.heading || brain.side;
+        // On the side turned to the player, and facing him.
+        sign.position.set(-s * 0.46, 0.12, 0.2);
+        sign.rotation.set(0, -s * 1.25, s * 0.3);
+        armForward = [0.8, 0.8];
       }
       const worn = brain.state === 'leaving' ? 1 : brain.state === 'delivered' ? pop((brain.t - 1.2) / 0.3) * (brain.t > 1.2 ? 1 : 0) : 0;
       this.gift.visible = false;

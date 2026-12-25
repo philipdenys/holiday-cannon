@@ -10,6 +10,7 @@ export type ElfState =
   | 'resting' // standing still halfway across a gap
   | 'snowed' // up to his neck in snow from a branch
   | 'dazzled' // blinking in the light of a swinging lantern
+  | 'cornered' // a Frank has found him and is about to stamp
   | 'startled' // a parcel is on its way to him
   | 'delivered'
   | 'leaving'
@@ -17,7 +18,9 @@ export type ElfState =
   | 'gone';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'snowed', 'dazzled'];
+const HITTABLE: ElfState[] = ['peeking', 'exposed', 'retreating', 'dashing', 'resting', 'snowed', 'dazzled', 'cornered'];
+/** Somebody else decides how long this lasts, so his ring waits. */
+const STUCK: ElfState[] = ['snowed', 'dazzled', 'cornered'];
 
 type Spot = Perch['show'];
 /** A hiding place of its own, away from any tree. He shows himself once. */
@@ -59,6 +62,10 @@ export class ElfBrain {
   ringTotal: number;
   /** True once his ring has stamped shut. */
   gotAway = false;
+  /** A Frank got to him first and stamped his name. */
+  voided = false;
+  /** A Frank is close by: he stays out of sight. */
+  wary = false;
   carrying: boolean;
   readonly kind: ElfKind;
   readonly tuning: ElfTuning;
@@ -312,7 +319,14 @@ export class ElfBrain {
       const out = this.baiting || (!this.decoyLost && this.side !== this.decoySide && (this.state === 'peeking' || this.state === 'exposed'));
       this.decoyOut = Math.min(1, Math.max(0, this.decoyOut + (out ? dt : -dt) / 0.22));
     }
-    if (this.hittable && this.state !== 'snowed' && this.state !== 'dazzled') {
+    if (this.wary && !this.aloft) {
+      if (this.state === 'hidden') this.t -= dt;
+      if (this.state === 'peeking' || this.state === 'exposed') {
+        this.dashTo = null;
+        this.duck();
+      }
+    }
+    if (this.hittable && !STUCK.includes(this.state)) {
       this.ringLeft = Math.max(0, this.ringLeft - dt);
       if (this.ringLeft === 0) {
         this.gotAway = true;
@@ -359,6 +373,9 @@ export class ElfBrain {
       case 'snowed':
         this.slide(smooth(Math.min(1, this.t / 0.15)));
         if (done) this.duck();
+        break;
+      case 'cornered':
+        this.slide(smooth(Math.min(1, this.t / 0.3)));
         break;
       case 'dazzled':
         this.slide(smooth(Math.min(1, this.t / 0.3)));
@@ -433,6 +450,28 @@ export class ElfBrain {
     return true;
   }
 
+  /** A Frank finds him: out he comes, with nowhere to go. Returns false if he is not hiding. */
+  corner(side: 1 | -1) {
+    if (this.aloft || this.state !== 'hidden' || this.sideTaken(side)) return false;
+    this.snow(this.cover, side);
+    this.enter('cornered', Infinity);
+    return true;
+  }
+
+  /** The Frank is jammed. He stays where he is, waving harder than ever. */
+  release() {
+    if (this.state !== 'cornered') return;
+    this.dashTo = null;
+    this.ringLeft = Math.max(this.ringLeft, CONFIG.frank.relief);
+    this.enter('exposed', CONFIG.frank.relief);
+  }
+
+  /** The stamp comes down on his name. */
+  void() {
+    this.voided = this.gotAway = true;
+    this.flee();
+  }
+
   /** Takes time off his ring, but never closes it. Returns false when he is out of play. */
   loseTime(seconds: number) {
     if (!this.hittable && this.state !== 'hidden') return false;
@@ -445,7 +484,7 @@ export class ElfBrain {
     if (this.state === 'hidden') return this.enter('gone', 0);
     if (this.aloft) return this.dive('escaping', 0.32);
     this.cover = this.nearestCover();
-    this.runTo(this.cover, 'escaping', this.willing ? CONFIG.willing.leave : CONFIG.elf.escapeSpeed);
+    this.runTo(this.cover, 'escaping', this.voided ? CONFIG.frank.trudge : this.willing ? CONFIG.willing.leave : CONFIG.elf.escapeSpeed);
   }
 
   /** A parcel lands close by. Someone who is afraid drops out of sight; a tower does not allow that. Returns true if he ducks. */

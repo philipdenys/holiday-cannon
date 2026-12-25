@@ -76,12 +76,12 @@ body.playing, body.playing #scene { cursor: none; }
 .card button { justify-self: start; font: 1.6em 'Patrick Hand', cursive; color: var(--paper); background: var(--navy); border: 0; padding: 0.3em 1.2em; cursor: pointer; }
 .card button.plain { background: none; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.8em; }
-.card.wide { width: min(66em, 96vw); padding: 1.5em 2.2em; gap: 0.8em; }
-.waves { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: 1em 1.6em; align-items: start; }
-.waves section { display: grid; gap: 0.5em; }
+.card.wide { width: min(80em, 97vw); padding: 1.5em 2.2em; gap: 0.8em; }
+.waves { display: grid; grid-template-columns: repeat(auto-fit, minmax(17em, 1fr)); gap: 1em 1.2em; align-items: start; }
+.waves section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5em; }
 .card .waves h2 { font-size: 1.7em; }
-.card .waves button { font-size: 1.4em; padding: 0.25em 0.9em; white-space: nowrap; }
-.card .waves button { display: flex; justify-content: space-between; align-items: center; gap: 1em; width: 100%; }
+.card .waves button { font-size: 1.3em; padding: 0.3em 0.7em; white-space: nowrap; }
+.card .waves button { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; width: 100%; }
 .card .waves button:disabled { background: none; color: var(--navy); opacity: 0.5; box-shadow: inset 0 0 0 2px var(--navy); cursor: default; }
 .waves .got { display: flex; gap: 0.15em; }
 .waves svg { width: 1em; height: 1em; }

@@ -6,6 +6,7 @@ import { BossView } from '../entities/BossView';
 import { RunView } from '../entities/RunView';
 import { createHat, ThimbleView } from '../entities/ThimbleView';
 import { TwistView } from '../entities/TwistView';
+import { FrankView } from '../entities/FrankView';
 import { CritterView } from '../entities/CritterView';
 import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
@@ -34,6 +35,7 @@ import type { StreetLight } from './StreetLight';
 import { ThimbleBrain, type Hat, type ThimbleState } from './ThimbleBrain';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
+import { FrankBrain, type FrankState } from './FrankBrain';
 import { Twist } from './Twist';
 import { Round } from './Round';
 import { ROUTES, type Pose, type Run, type Stop } from './route';
@@ -52,6 +54,8 @@ export class Game {
   readonly elves: Elf[] = [];
   /** The animal crossing right now, if any. */
   critter: { brain: CritterBrain; view: CritterView } | null = null;
+  /** Hobb's stamping machines, from wave 4.2. */
+  franks: { brain: FrankBrain; view: FrankView; last: FrankState; steps: number }[] = [];
   boss: { brain: BossBrain; view: BossView; last: BossState } | null = null;
   /** The Label Run, fought on a moving road. */
   chase: { brain: RunBrain; view: RunView; last: RunState } | null = null;
@@ -112,6 +116,7 @@ export class Game {
   private lastLevel: Level = 'ground';
   private hatMourned = false;
   private critterIn = 0;
+  private frankIn = 0;
   private lastCritter: CritterKind = 'hare';
   private time = 0;
   /** A click that came just too early; it fires as soon as the cannon can. */
@@ -155,6 +160,7 @@ export class Game {
       new ElfView(hatstand, 0),
       new ElfView(stacker, 1),
       ...(['raccoon', 'hare'] as const).map((kind) => new CritterView(new CritterBrain(kind, stops[0], 0, 1))),
+      new FrankView(new FrankBrain(Math.random, stops[0], () => [])),
       new BossView(new BossBrain(Math.random, stops[0])),
       new ThimbleView(new ThimbleBrain(Math.random, stops[0])),
     ];
@@ -219,6 +225,8 @@ export class Game {
     if (this.environment instanceof Environment) this.environment.snowing = true;
     for (const e of this.elves) this.scene.remove(e.view.root);
     this.elves.length = 0;
+    for (const f of this.franks) this.scene.remove(f.view.root);
+    this.franks.length = 0;
     if (this.boss) this.scene.remove(this.boss.view.root);
     this.boss = null;
     this.leaveTwist();
@@ -305,6 +313,7 @@ export class Game {
     this.spawned = 0;
     this.hatMourned = this.hatHeard = false;
     this.critterIn = CONFIG.critter.first;
+    this.frankIn = CONFIG.frank.first;
     this.sheet.hide();
     this.blocked = this.emptied = 0;
     this.toveDue = false;
@@ -339,6 +348,7 @@ export class Game {
       else {
         if (this.round.state === 'playing' && !this.ride && !this.nextTalk) this.updateSpawning(dt);
         this.updateCritter(dt);
+        this.updateFranks(dt);
       }
       this.updateElves(dt);
       for (const { load, view } of this.loads) {
@@ -399,6 +409,7 @@ export class Game {
     this.button.root.visible = this.round.wave.region > 0;
     this.round.state = 'playing';
     this.respawn = CONFIG.elf.respawnDelay;
+    if (talk.talk.speakers) this.sound.squeal();
     this.sound.bells(1);
     if (this.round.elapsed === 0) this.say(this.round.wave.title);
   }
@@ -459,7 +470,8 @@ export class Game {
     const words = line.split(' ').length;
     const who = speaker(cue);
     this.hud.say(line, readingTime(line), who);
-    if (who !== 'Odile') this.sound.chatter(words, who);
+    if (who === 'Hobb') this.sound.announce(words);
+    else if (who !== 'Odile') this.sound.chatter(words, who);
     else this.sound.radio(words);
   }
 
@@ -489,6 +501,7 @@ export class Game {
     }
     if (round.wave.oldNames && !round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('old names');
     if (round.wave.frightened && this.pose.stop === 2 && !this.pose.gliding) this.radioCue('enough');
+    if (round.wave.franks && this.pose.stop === 2 && !this.pose.gliding && !this.nextTalk && this.pose.progress > 0.25) this.radioCue('recording');
     if (this.emptied >= 3) this.radioCue('reloadKey');
     for (const { brain } of this.elves) {
       if (round.wave.wicks && brain.state === 'hidden' && this.environment.lights.some((l) => l.ready && l.stop === brain.stop && l.beside.some((b) => b.cover === brain.cover))) this.radioCue('lantern');
@@ -512,6 +525,7 @@ export class Game {
       // Whoever is still about slips off, without counting as an escape.
       for (const e of this.elves) if (e.brain.hittable || e.brain.state === 'hidden') e.brain.flee();
       this.critter?.brain.flee();
+      for (const f of this.franks) f.brain.leave();
       // Before a conversation nobody races along, so the snow is empty when it starts.
       if (!leaving && !this.talkAt(stop)) {
         this.addRunner(this.route.runnerPath(stop), stop);
@@ -521,6 +535,8 @@ export class Game {
     } else if (!gliding && before.gliding) {
       for (const e of this.elves) if (e.brain.stop !== stops[stop]) e.brain.state = 'gone';
       this.removeCritter();
+      for (const f of this.franks) f.brain.state = 'gone';
+      this.frankIn = CONFIG.frank.first;
       this.respawn = CONFIG.elf.respawnDelay;
       this.nextTalk = this.talkAt(stop);
     } else if (stop === stops.length - 1 && !gliding && left < CONFIG.lastDash && !this.lastDashDone) {
@@ -601,8 +617,16 @@ export class Game {
     const target =
       this.round.state === 'playing' && !this.ride &&
       this.elves
-        .filter((e) => e.brain.hittable && inSight(this.camera.position, this.blocks, e.brain))
+        .filter((e) => e.brain.hittable && e.brain.state !== 'cornered' && inSight(this.camera.position, this.blocks, e.brain))
         .sort((a, b) => a.brain.ringLeft - b.brain.ringLeft)[0];
+    // A raised stamp is as urgent as a closing ring, and counts down in seconds of its own.
+    const frank = this.round.state === 'playing' && this.franks.map((f) => f.brain).filter((f) => f.threatens).sort((a, b) => a.left - b.left)[0];
+    if (frank && (!target || frank.left * frank.duration < target.brain.ringLeft)) {
+      const { x, y, z } = frank.slot;
+      const at = this.onScreen(new Vector3(x, y, z));
+      const top = this.onScreen(new Vector3(x, y + 1.3, z));
+      return this.ring.show(at.x, at.y, ((top.y - at.y) / 2) * innerHeight, frank.left);
+    }
     if (!target) return this.ring.hide();
     const { x, y, z, ringLeft, ringTotal, tuning } = target.brain;
     // Wide enough for a tower of parcels.
@@ -649,7 +673,7 @@ export class Game {
       ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
       : this.thimble
       ? resolveThimbleShot(this.caster.ray, trees, this.thimble.brain, loads)
-      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights);
+      : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights, this.franks.map((f) => f.brain));
     this.cannon.fire();
     this.sound.fire(this.round.ammo);
     if (this.round.reloadLeft > 0) {
@@ -662,6 +686,7 @@ export class Game {
     if (shot.sailor !== undefined) this.chase!.brain.startle(shot.sailor);
     else if (shot.surface === 'boss') this.foe!.startle();
     shot.critter?.startle();
+    shot.frank?.startle();
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
@@ -672,6 +697,13 @@ export class Game {
         this.round.miss();
         this.sound.miss();
         this.hud.popup('Ducked', at.x, at.y + 0.08, 'miss');
+        return;
+      }
+      if (shot.frank) return this.jamFrank(shot.frank, shot.point);
+      if (shot.surface === 'brass') {
+        this.round.miss();
+        this.sound.clang(at.x);
+        this.hud.popup('Clang', at.x, at.y + 0.08, 'miss');
         return;
       }
       if (shot.surface === 'hull') return this.hitHull(shot.point);
@@ -1175,6 +1207,47 @@ export class Game {
     if (this.boss && !['entering', 'presenting'].includes(this.boss.brain.state)) this.radioCue('coat');
   }
 
+  private jamFrank(frank: FrankBrain, point: Vector3) {
+    const at = this.onScreen(point.clone());
+    frank.jam();
+    this.effects.confetti(point);
+    this.sound.jam(at.x);
+    this.hud.popup(`Jammed +${this.round.jam()}`, at.x, at.y + 0.3);
+    this.radio.learned('frank');
+    this.radioCue('jammed');
+  }
+
+  private updateFranks(dt: number) {
+    const most = this.round.wave.franks?.[this.pose.stop] ?? 0;
+    if (this.round.state === 'playing' && !this.nextTalk && !this.pose.gliding && this.pose.left > CONFIG.frank.lastCall && this.franks.length < most) {
+      this.frankIn -= dt;
+      if (this.frankIn <= 0) {
+        this.frankIn = CONFIG.frank.every;
+        const brain = new FrankBrain(Math.random, this.route.stops[this.pose.stop], () => this.elves.map((e) => e.brain), this.round.wave.pace[this.pose.stop]);
+        const view = new FrankView(brain);
+        this.scene.add(view.root);
+        this.franks.push({ brain, view, last: brain.state, steps: 0 });
+      }
+    }
+    for (const f of this.franks) {
+      const { brain, view } = f;
+      brain.update(dt);
+      if (brain.steps !== f.steps && brain.state !== 'gone') this.sound.clunk(this.panOf(brain));
+      f.steps = brain.steps;
+      if (brain.state !== f.last && brain.state === 'aiming') {
+        const pan = this.panOf(brain);
+        this.sound.yelp(pan);
+        this.button.point(pan);
+      }
+      f.last = brain.state;
+      if (brain.steps > 1) this.radioCue('frank');
+      view.update(dt, this.pose);
+      if (brain.state === 'gone') this.scene.remove(view.root);
+    }
+    this.franks = this.franks.filter((f) => f.brain.state !== 'gone');
+    for (const { brain } of this.elves) brain.wary = this.franks.some((f) => f.brain.scares(brain));
+  }
+
   private removeCritter() {
     if (this.critter) this.scene.remove(this.critter.view.root);
     this.critter = null;
@@ -1183,7 +1256,9 @@ export class Game {
   private updateCritter(dt: number) {
     if (this.round.state === 'playing') {
       this.critterIn -= dt;
-      if (!this.ride && !this.nextTalk && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
+      // An animal in front of a Frank's slot would be bad luck, not a challenge.
+      const clear = !this.round.wave.franks?.[this.pose.stop];
+      if (clear && !this.ride && !this.nextTalk && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
     }
     if (!this.critter) return;
     const { brain, view } = this.critter;
@@ -1231,7 +1306,7 @@ export class Game {
   }
 
   private occupied = (x: number, z: number, self: ElfBrain) =>
-    this.elves.some((e) => e.brain !== self && ['delivered', 'leaving', 'startled', 'snowed', 'peeking', 'exposed', 'resting', 'dazzled'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
+    this.elves.some((e) => e.brain !== self && ['delivered', 'leaving', 'startled', 'snowed', 'peeking', 'exposed', 'resting', 'dazzled', 'cornered'].includes(e.brain.state) && Math.hypot(e.brain.spot.x - x, e.brain.spot.z - z) < 1.8);
 
   private addElf(brain: ElfBrain) {
     const kind = this.spawned++ % 3;
@@ -1291,10 +1366,10 @@ export class Game {
         }
         if (state === 'escaping' && e.brain.gotAway) {
           this.round.escape();
-          if (this.round.state === 'playing') this.radioCue(this.round.escapes === CONFIG.round.maxEscapes - 1 ? 'lastChance' : e.brain.willing ? 'gave up' : 'escape');
+          if (this.round.state === 'playing') this.radioCue(this.round.escapes === CONFIG.round.maxEscapes - 1 ? 'lastChance' : e.brain.voided ? 'voided' : e.brain.willing ? 'gave up' : 'escape');
           this.ring.stampShut();
           this.sound.stamp();
-          this.hud.popup(e.brain.willing ? 'Too late!' : 'Got away!', at.x, at.y + 0.15, 'away');
+          this.hud.popup(e.brain.voided ? 'Voided!' : e.brain.willing ? 'Too late!' : 'Got away!', at.x, at.y + 0.15, 'away');
         }
       }
       if (state !== e.last && state === 'resting' && e.brain.kind === 'stacker') this.sound.cardboard(this.panOf(e.brain));

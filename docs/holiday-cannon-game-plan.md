@@ -1,6 +1,6 @@
 # Holiday Cannon — Game Plan
 
-**Status:** V1 and V2 finished, V3 in progress: playable up to wave 4.1  
+**Status:** V1 and V2 finished, V3 in progress: playable up to wave 4.2  
 **Engine:** Three.js  
 **Initial input:** Mouse + keyboard  
 **Future input:** Phone as a motion/aiming controller  
@@ -216,8 +216,8 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 **Now:** region 4, Dead Letters.
 
 1. [x] **Wave 4.1:** the depot yard, elves who want their mail, and Odile's confession before it starts.
-2. [ ] **Wave 4.2:** the Franks.
-3. [ ] **Wave 4.3**
+2. [x] **Wave 4.2:** the Franks, sent out by Hobb over the loudspeakers.
+3. [ ] **Wave 4.3:** elves and Franks together, and one parcel that keeps being moved aside.
 4. [ ] **Boss 4:** Hobb, and the ending.
 
 Full scope of V3:

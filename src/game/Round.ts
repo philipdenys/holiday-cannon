@@ -28,6 +28,8 @@ export class Round {
   /** Snow brought down on someone's head, or light swung into his hiding place. */
   tricks = 0;
   escapes = 0;
+  /** Franks with a parcel in the works. */
+  jams = 0;
 
   start(wave: Wave = this.wave) {
     Object.assign(this, new Round(wave));
@@ -125,6 +127,12 @@ export class Round {
     this.tricks++;
     this.score += bonus;
     return bonus;
+  }
+
+  /** A Frank is out of order. */
+  jam(): number {
+    this.jams++;
+    return this.trick(CONFIG.frank.bonus);
   }
 
   /** An elf got away. The third one ends the round. */

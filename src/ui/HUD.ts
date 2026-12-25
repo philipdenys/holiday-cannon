@@ -183,7 +183,7 @@ export class Sheet {
     const stamps = [1, 2, 3].map((n) => `<span class="${round.stars >= n ? 'on' : ''}">${round.stars >= n ? STAR : ''}</span>`).join('');
     const rows = [
       ['Delivered', round.hits],
-      ...(round.wave.boss ? [['Time left', clock(round.timeLeft)]] : round.wave.willing ? [['Went without', round.escapes]] : [['Mail recovered', round.recovered], ['Got away', round.escapes]]),
+      ...(round.wave.boss ? [['Time left', clock(round.timeLeft)]] : round.wave.willing ? [['Went without', round.escapes], ...(round.wave.franks ? [['Franks jammed', round.jams]] : [])] : [['Mail recovered', round.recovered], ['Got away', round.escapes]]),
       ['Accuracy', `${Math.round(round.accuracy * 100)}%`],
       ['Best streak', round.bestStreak],
       [newBest ? 'Score, your best yet' : 'Score', round.score],

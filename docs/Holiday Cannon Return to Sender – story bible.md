@@ -257,7 +257,14 @@ They are former sorters struck from the register. Shared look: oversized hat, ro
 
 | Type | Silhouette | Origin and personality | Behaviour | Sound cue | Difficulty | Weak moment |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Frank** | Brass box on two short legs, one huge stamp arm | Hobb’s franking machines; dutiful, joyless | Marches fixed routes between trees; elves hide while it is near | Two-beat stamp: clunk-clunk | 3 | Arm raised, slot open; a parcel jams it with ribbon |
+| **Frank** | Brass box on two short legs, one huge stamp arm | Hobb’s franking machines; dutiful, joyless | Marches along behind the cover, corners an elf on the ground in a gap and raises its arm; elves nearby hide | Two-beat stamp: clunk-clunk | 3 | Arm raised, slot open; a parcel jams it with ribbon |
+
+**In the game (from wave 4.2).** One at a time, from the second stop on, after Hobb has announced them.
+
+- **Two ways to help:** hit the elf before the Frank gets to him, or wait for the arm and jam the open slot. A jammed Frank is worth 100 points, stands there gift-wrapped and trudges off, and the elf he had cornered waves again.
+- **The ring** is on the Frank while his arm is up, and counts down to the stamp. A stamp counts as an elf who went without. He carries his voided name home.
+- **Nobody is hurt:** the stamp lands on the name, not on the elf.
+- **Closed is closed:** a parcel against the brass goes *clang* and is wasted. Elves up high are out of his reach.
 
 ### Bystanders (animals)
 
@@ -475,7 +482,7 @@ The player gets a breather and the characters get to talk. The full script is in
 - **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has its talk before play starts, so learning to shoot is never interrupted.
 - **Nothing is lost:** the clock, combo, score and parcels wait, and nobody is in view.
 - **One job each:** a joke, a relationship or one clue. No talk before Boss 3 hints that the parcels belong to the elves.
-- **Replies:** in five of the thirteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
+- **Replies:** in six of the fourteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
 - **Once only:** a talk that has been heard is skipped when the wave is replayed, and any talk can be skipped at once.
 - **Portraits:** Tove stands on the right, whoever she talks to on the left. Each of the seven has three expressions: neutral, happy and puzzled. These carry character: Odile’s *puzzled* is guilty, and Thimble’s *happy* is a taunt.
 
@@ -494,6 +501,7 @@ The player gets a breather and the characters get to talk. The full script is in
 | 3.3 | Button | The mood turns: the elves are afraid of Tove |
 | Before Boss 3 | Thimble | She protects the village from someone who is only here for one night, with a reply |
 | Before 4.1 | Odile | She admits she knew about the stamp; Tove now delivers on purpose, with a reply |
+| 4.2 | Postmaster Hobb | He sends out the Franks over the loudspeakers, and cannot look out of the window, with a reply |
 
 ### Opening (25 seconds)
 

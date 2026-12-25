@@ -1,18 +1,20 @@
-import { Raycaster, Sphere, Vector3, type Mesh, type Ray } from 'three';
+import { Box3, Raycaster, Sphere, Vector3, type Mesh, type Ray } from 'three';
 import { CONFIG } from '../game/config';
 import type { CritterBrain, CritterKind } from '../game/CritterBrain';
 import type { BossBrain } from '../game/BossBrain';
+import type { FrankBrain } from '../game/FrankBrain';
 import type { ElfBrain } from '../game/ElfBrain';
 import type { RunBrain, Weak } from '../game/RunBrain';
 import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
 import type { Hat, ThimbleBrain } from '../game/ThimbleBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; sailor?: Weak['who']; hat?: Hat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; frank?: FrankBrain; sailor?: Weak['who']; hat?: Hat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'brass' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
 const sphere = new Sphere();
+const bounds = new Box3();
 const tmp = new Vector3();
 
 /** Body and head-plus-hat, as [height, radius] before scaling. */
@@ -25,7 +27,7 @@ const VOLUMES = [
 const CRITTERS: Record<CritterKind, [height: number, radius: number]> = { raccoon: [0.55, 0.5], hare: [0.5, 0.38] };
 
 /** What the shot meets first. A tree in front of the elf always wins. */
-export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = [], lights: StreetLight[] = []): Shot {
+export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters: CritterBrain[] = [], loads: SnowLoad[] = [], lights: StreetLight[] = [], franks: FrankBrain[] = []): Shot {
   caster.set(ray.origin, ray.direction);
   caster.far = FAR;
   const tree = caster.intersectObjects(trees, false)[0];
@@ -63,6 +65,30 @@ export function resolveShot(ray: Ray, trees: Mesh[], elves: ElfBrain[], critters
     if (d >= distance) continue;
     distance = d;
     shot = { point: sphere.center.clone(), elf: null, light, surface: 'lantern' };
+  }
+
+  // A Frank keeps every parcel, but only the open slot and the raised stamp count.
+  for (const frank of franks) {
+    if (frank.state === 'gone') continue;
+    const { slot, hand, body } = CONFIG.frank;
+    const { x, z } = frank;
+    if (frank.open) {
+      const front = frank.slot;
+      const weak = [new Sphere(new Vector3(front.x, front.y, front.z), slot.radius), new Sphere(new Vector3(x, hand.height, z), hand.radius)];
+      const d = Math.min(...weak.map((s) => (ray.intersectSphere(s, tmp) ? tmp.distanceTo(ray.origin) : Infinity)));
+      if (d < distance) {
+        distance = d;
+        shot = { point: weak[0].center.clone(), elf: null, frank, surface: 'brass' };
+        continue;
+      }
+    }
+    bounds.min.set(x - body.half, 0, z - body.half);
+    bounds.max.set(x + body.half, body.top, z + body.half);
+    if (!ray.intersectBox(bounds, tmp)) continue;
+    const d = tmp.distanceTo(ray.origin);
+    if (d >= distance) continue;
+    distance = d;
+    shot = { point: tmp.clone(), elf: null, surface: 'brass' };
   }
 
   for (const elf of elves) {

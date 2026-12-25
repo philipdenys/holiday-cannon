@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** the first fourteen are in the game; number fifteen is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** all fifteen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -200,7 +200,7 @@ Before wave 4.1 · **reply choice** · *Odile answers the question she dodged in
 - The last line answers talk 1, where Odile said of the cannon: “Be polite to her.”
 - Hobb’s own side is saved for after Boss 4: “There were too many. I only meant one year.” Odile does not say that he only meant to do it once. The Franks stay unmentioned until they appear in 4.2.
 
-## 15. Before dawn (draft, not in the game)
+## 15. Before dawn
 
 Wave 4.2, stop 2 · **reply choice** · *Hobb speaks up for the first time since talk 1, over the loudspeakers in the yard. He sends out the Franks. Clue: he is ashamed.*
 
@@ -218,6 +218,7 @@ Short lines during the wave:
 
 | When | Who | Line |
 |---|---|---|
+| Stop 1, before the Franks | Odile | Same yard. Something’s clanking in the depot. |
 | The first Frank appears | Odile | Wait for the arm, then jam the slot. |
 | First Frank jammed | Odile | Gift-wrapped. He’s never looked better. |
 | A Frank reaches an elf first | Odile | Voided. Get there before the Frank, Stamps. |
