@@ -4,7 +4,7 @@ import { COLORS } from '../scene/palette';
 import { createParcel } from './Cannon';
 
 type Bit = { p: Vector3; v: Vector3; r: Euler; spin: Vector3; life: number; max: number; size: number; drag: number; fall: number };
-type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; arc: number; land: () => void; drift: boolean };
+type Flight = { group: Group; from: Vector3; to: Vector3; t: number; time: number; arc: number; land: () => void; drift: boolean; /** Its size at the start; it is full size a quarter of the way on. */ size: number; full: number };
 
 /** A fixed-size pool of small tumbling pieces. */
 class Pool {
@@ -78,18 +78,19 @@ export class Effects {
   }
 
   /** Sends a parcel through the air. `land` runs when it arrives, never before. With `drift` it is aimed at passing scenery. */
-  launch(from: Vector3, to: Vector3, land: () => void, drift = false, special?: Group) {
+  /** `size` is that of the cannon it comes out of. */
+  launch(from: Vector3, to: Vector3, size: number, land: () => void, drift = false, special?: Group) {
     const group = special ?? this.spare.pop() ?? createParcel(1.7);
     this.fly(group, from, to, from.distanceTo(to) / CONFIG.cannon.parcelSpeed, 0.35, () => {
       if (!special) this.spare.push(group);
       land();
-    }, drift);
+    }, drift, size);
     for (let i = 0; i < 6; i++) this.puffs.emit(from, 1.4, 0.4, COLORS.snow, 0.05, 0.5, 4, -0.5);
   }
 
-  fly(group: Group, from: Vector3, to: Vector3, time: number, arc: number, land: () => void, drift = false) {
+  fly(group: Group, from: Vector3, to: Vector3, time: number, arc: number, land: () => void, drift = false, size = 1) {
     this.scene.add(group);
-    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time, arc, land, drift });
+    this.flights.push({ group, from: from.clone(), to: to.clone(), t: 0, time, arc, land, drift, size, full: group.userData.full ??= group.scale.x });
   }
 
   confetti(at: Vector3) {
@@ -141,6 +142,7 @@ export class Effects {
       const k = Math.min(1, f.t / f.time);
       f.group.position.lerpVectors(f.from, f.to, k);
       f.group.position.y += Math.sin(k * Math.PI) * f.arc;
+      if (f.size < 1) f.group.scale.setScalar(f.full * (f.size + (1 - f.size) * Math.min(1, k * 4)));
       f.group.rotation.set(k * 7, k * 4, 0);
       if (k < 1) return true;
       landed.push(f);

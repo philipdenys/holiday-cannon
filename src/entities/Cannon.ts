@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, TorusGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Matrix4, Mesh, TorusGeometry, Vector3 } from 'three';
 import { CONFIG } from '../game/config';
 import { flat } from '../scene/materials';
 import type { SkinId } from '../game/Skins';
@@ -45,7 +45,9 @@ export function createKeepsake() {
   return g;
 }
 
-/** Of the whole thing, against the camera, in a wide window. */
+const UP = new Vector3(0, 1, 0);
+
+/** Of the whole thing, against the camera. */
 const HEIGHT = 0.06;
 
 /** Cannon, mittens, rack and sledge front. Sits just in front of the camera. */
@@ -64,7 +66,8 @@ export class Cannon {
   /** How hard the lantern of the night shift still swings. */
   private swing = 0;
   private recoil = 0;
-  private fitted = HEIGHT;
+  private goal = new Vector3();
+  private turn = new Matrix4();
   /** Tove's right hand, on the handle or on top of the parcels. */
   private hand = new Group();
   private resting = new Group();
@@ -74,7 +77,11 @@ export class Cannon {
     root.position.set(0, HEIGHT, -0.75);
     pivot.position.set(0.42, -0.86, -2.35);
     // Built pointing down -z, the way the camera looks.
-    for (const { root } of Object.values(this.dresses)) barrel.add(root);
+    for (const { root } of Object.values(this.dresses)) {
+      // Like the rest of her: a shadow on the snow would hang loose from the sledge.
+      root.traverse((o) => (o.castShadow = false));
+      barrel.add(root);
+    }
     this.wear('plain');
     barrel.add(part(tube(0.15, 0.15, 0.02), COLORS.woodDark, 0, 0, -1.055));
     barrel.add(part(ball, COLORS.iron, 0, 0, 0.42, 0.085));
@@ -160,19 +167,9 @@ export class Cannon {
     return this.muzzle.getWorldPosition(out);
   }
 
-  /** Keeps the sledge at the bottom edge when the window is tall. */
-  fit(tanHalfFov: number, tanBase: number) {
-    this.root.position.y = this.fitted = HEIGHT - (tanHalfFov - tanBase) * 3.1;
-  }
-
-  /** At its own height again while the view is elsewhere, whatever the window. */
-  set level(on: boolean) {
-    this.root.position.y = on ? HEIGHT : this.fitted;
-  }
-
   /** Out of view below the edge, from 1 to 0. */
   set sunk(k: number) {
-    this.root.position.y = this.fitted - 2.2 * k;
+    this.root.position.y = HEIGHT - 2.2 * k;
   }
 
   fire() {
@@ -186,9 +183,10 @@ export class Cannon {
     this.clock += dt;
     this.swing *= Math.exp(-dt * 1.8);
     this.dresses.night.lamp?.rotation.set(Math.sin(this.clock * 8) * 0.75 * this.swing, 0, Math.sin(this.clock * 1.7) * 0.05);
-    // Object3D.lookAt points +z at the target; the barrel is built along -z.
-    this.pivot.lookAt(target);
-    this.pivot.rotateY(Math.PI);
+    // Aimed from within the seat, which slants in a tall window. The barrel is built along -z.
+    const { root, pivot } = this;
+    root.updateWorldMatrix(true, false);
+    pivot.quaternion.setFromRotationMatrix(this.turn.lookAt(pivot.position, root.worldToLocal(this.goal.copy(target)), UP));
     const kick = this.recoil * this.recoil;
     const reload = reloadLeft > 0 ? 1 - reloadLeft / CONFIG.cannon.reload : 0;
     const breath = Math.sin(reload * Math.PI);

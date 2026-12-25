@@ -29,7 +29,7 @@ When a skin is won, Odile says one line on the results page:
 ## Choosing one
 
 - **On the results page:** the first time you win a challenge, it shows the new skin’s name and a button, **Put it on**. Nothing changes until you press it.
-- **In the workshop:** a **Workshop** button on the start page, beside Settings. The page is narrow and stands on the left, so you see the real cannon next to it change as you choose. In an upright window there is no room beside it, so there it stands in the middle.
+- **In the workshop:** a **Workshop** button on the start page, beside Settings. The page is narrow and stands on the left, so you see the real cannon next to it change as you choose. In an upright window it stands at the top, with the cannon below it.
 - **Locked skins** show how to get them: “Win Last rack”.
 - **Remembered:** the browser keeps your choice. A challenge you have already won counts at once.
 - **Preview:** `?challenge=` opens all four in the workshop for that visit and saves nothing.

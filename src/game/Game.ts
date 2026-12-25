@@ -1,5 +1,6 @@
 import { Group, Object3D, PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
 import { Cannon, createKeepsake } from '../entities/Cannon';
+import { Seat } from '../entities/Seat';
 import { Effects } from '../entities/Effects';
 import { Button } from '../entities/Button';
 import { BossView } from '../entities/BossView';
@@ -102,6 +103,7 @@ export class Game {
   private button = new Button();
   private effects = new Effects(this.scene);
   private cannon = new Cannon();
+  private seat = new Seat();
   private hud = new HUD();
   private sheet = new Sheet();
   /** `?wave=2.1`, `?challenge=1`, `?boss`, `?boss=2`, `?boss=3` or `?boss=4` in the address picks that wave and opens everything for the visit, without saving. */
@@ -152,8 +154,8 @@ export class Game {
   private holding: number | null = null;
 
   constructor(private renderer: WebGLRenderer, private input: AimInput, private sound: Sound) {
-    this.camera.add(this.cannon.root);
-    this.camera.add(this.button.root);
+    this.seat.root.add(this.cannon.root, this.button.root);
+    this.camera.add(this.seat.root);
     this.scene.add(this.camera);
     // On an open page a phone presses the main button; the mouse never gets here then.
     input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.skipEnding() || this.shoot();
@@ -828,7 +830,7 @@ export class Game {
     shot.critter?.startle();
     shot.frank?.startle();
     const { single } = this.round;
-    this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
+    this.effects.launch(this.cannon.muzzlePosition(), shot.point, this.seat.size, () => {
       // Whatever it hits, Button gets the last one back.
       if (single && this.franker && shot.surface !== 'boss') this.franker.fetched = CONFIG.franker.fetch;
       const at = this.onScreen(shot.point.clone());
@@ -935,7 +937,7 @@ export class Game {
     this.effects.snow(from, 8);
     this.sound.recover();
     this.hud.popup(`Recovered +${this.round.recover()}`, at.x, at.y + 0.12);
-    this.effects.fly(createStolenParcel(kind), from, this.camera.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
+    this.effects.fly(createStolenParcel(kind), from, this.seat.root.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
   }
 
   /** Keeps the turns going in Hats off, and the sticks where the hats are. */
@@ -1330,7 +1332,7 @@ export class Game {
     thimble.play(scene);
     this.scene.add(view.root);
     // The view is about to leave the sledge, and they stay on it.
-    view.sledge.add(this.cannon.root, this.button.root);
+    view.sledge.add(this.seat.root);
     this.twist = { scene, view };
     this.hud.skippable = true;
   }
@@ -1352,7 +1354,7 @@ export class Game {
     const { shots, mitten } = CONFIG.twist;
     this.button.wondering = scene.shot === 'button' ? scene.t - shots[3].from : null;
     this.cannon.rest(scene.shot === 'rack' ? Math.min(1, Math.max(0, (scene.t - mitten) / 0.6)) : 0);
-    this.cannon.level = scene.shot === 'button' || scene.shot === 'rack';
+    this.seat.level = scene.shot === 'button' || scene.shot === 'rack';
     view.update();
     if (scene.shot === 'clearing') this.boardAgain();
     if (!scene.done) return;
@@ -1375,15 +1377,14 @@ export class Game {
 
   /** Cannon and Button belong to the view again. */
   private boardAgain() {
-    if (this.cannon.root.parent === this.camera) return;
-    this.camera.add(this.cannon.root, this.button.root);
+    if (this.seat.root.parent !== this.camera) this.camera.add(this.seat.root);
   }
 
   private leaveScene() {
     this.boardAgain();
     this.button.wondering = null;
     this.cannon.rest(0);
-    this.cannon.level = false;
+    this.seat.level = false;
     this.sound.wind(1);
     this.hud.skippable = false;
     this.hud.hush();
@@ -1889,7 +1890,7 @@ export class Game {
     const half = Math.tan((FOV * Math.PI) / 360) * Math.max(1, ASPECT / this.camera.aspect);
     this.camera.fov = (Math.atan(half) * 360) / Math.PI;
     this.camera.updateProjectionMatrix();
-    this.cannon.fit(half, Math.tan((FOV * Math.PI) / 360));
+    this.seat.fit(half, Math.tan((FOV * Math.PI) / 360));
     setOutlineResolution(w, h);
   }
 }
