@@ -8,6 +8,8 @@ export type Wave = {
   dash: number;
   crew: number[];
   stolen: number;
+  /** One elf in this wave carries a golden parcel. */
+  golden?: boolean;
   /** Share of the elves who are Skitters. */
   skitters?: number;
   /** Share of the elves who are Wicks. */
@@ -143,6 +145,9 @@ export const CONFIG = {
   phone: { x: 20, y: 12, smoothing: 0.03 },
   round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5 },
   cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, /** Seconds between parcels while the mouse button is held, if that is switched on. */ hold: 0.5, /** The same in the Christmas rush, where it is always on. */ rush: 0.32, parcelSpeed: 52 },
+  /** The golden parcel. `time`: seconds of firing without a reload. It comes out at most `wait` after arriving at a stop, and only with `left` still to go there.
+   *  Meanwhile there are `extra` more elves about, and the next one turns up after `respawn`. */
+  golden: { time: 6, wait: 5, left: 10, respawn: 0.2, extra: 1 },
   elf: ELF,
   /** Chosen on the settings page. `ring` stretches the time before an elf gets away and `clock` that of a boss fight;
    *  `reach` is added to every elf's and boss's `forgiveness`; `escapes` end a wave. Normal is what everything here is tuned for. */
@@ -697,16 +702,16 @@ export const CONFIG = {
    *  `crew` is how many elves are about at once. `stars` are the deliveries needed for two and three stars. */
   waves: [
     { name: '1.1', title: 'One Pincher', region: 0, pace: [0.8, 0.85, 0.9], dash: 0.9, crew: [1, 1, 1], stolen: 0.3, stars: [9, 13] },
-    { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, levels: ['ground', 'crates'], stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
-    { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, levels: ['ground', 'crates', 'tree'], stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
+    { name: '1.2', title: 'Two at once', region: 0, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.4, golden: true, levels: ['ground', 'crates'], stars: [12, 17], openedMail: 'intact', note: 'Opened mail on the route. Nothing taken out.' },
+    { name: '1.3', title: 'Faster dashes', region: 0, pace: [0.85, 0.85, 0.9], dash: 1.3, crew: [1, 2, 2], stolen: 0.5, golden: true, levels: ['ground', 'crates', 'tree'], stars: [14, 20], openedMail: 'labels gone', note: 'More opened mail. Only the labels are missing.' },
     { name: 'Boss', title: 'The Tall Order', region: 0, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, duration: 90, lost: 'The inspector sent you home', note: 'The road to Lantern Row is open.' },
-    { name: '2.1', title: 'Skitters', region: 1, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 1, 2], stolen: 0.35, skitters: 0.6, levels: ['ground', 'crates', 'tree'], stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
-    { name: '2.2', title: 'Wicks', region: 1, pace: [1, 1.05, 1.1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, levels: ['ground', 'crates', 'tree'], stars: [11, 14], oldNames: true, note: 'Names on the old signposts. Elf names.' },
-    { name: '2.3', title: 'The long way round', region: 1, pace: [0.95, 1, 1.05], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, levels: ['ground', 'ground', 'crates', 'tree'], stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
+    { name: '2.1', title: 'Skitters', region: 1, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 1, 2], stolen: 0.35, golden: true, skitters: 0.6, levels: ['ground', 'crates', 'tree'], stars: [10, 15], note: 'Hired a spotter. He reads blank labels.' },
+    { name: '2.2', title: 'Wicks', region: 1, pace: [1, 1.05, 1.1], dash: 1, crew: [1, 2, 2], stolen: 0.35, golden: true, skitters: 0.25, wicks: 0.5, levels: ['ground', 'crates', 'tree'], stars: [11, 14], oldNames: true, note: 'Names on the old signposts. Elf names.' },
+    { name: '2.3', title: 'The long way round', region: 1, pace: [0.95, 1, 1.05], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, golden: true, skitters: 0.25, wicks: 0.25, levels: ['ground', 'ground', 'crates', 'tree'], stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
     { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
-    { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
-    { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
-    { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
+    { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, golden: true, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
+    { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, golden: true, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
+    { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, golden: true, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
     { name: 'Boss 3', title: 'Thimble', region: 2, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [20, 35], boss: true, thimble: true, duration: 90, lost: 'She led you in circles', note: 'They were theirs. Every single one.' },
     { name: '4.1', title: 'Special delivery', region: 3, pace: [0.95, 1.05, 1.1], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.3, wicks: 0.15, levels: ['ground', 'crates', 'tree', 'tree'], stars: [16, 23], willing: true, lost: 'Three went without', note: 'Same cannon. They wave now.' },
     { name: '4.2', title: 'The Franks', region: 3, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.25, wicks: 0.15, levels: ['ground', 'ground', 'crates', 'tree'], stars: [14, 20], willing: true, franks: [0, 1, 1], hobb: 'recording', lost: 'Three went without', note: 'Hobb’s voice cracked. He blamed the speaker.' },

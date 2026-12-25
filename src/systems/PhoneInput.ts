@@ -33,13 +33,20 @@ export class PhoneInput {
     const [x, y] = [part(m.x), part(m.y)];
     // A shot brings its own aim along, so it goes where the phone pointed.
     if (x !== null && y !== null) Object.assign(this.input.aim, { x, y });
-    if (m.t === 'fire') this.input.onFire();
+    if (m.t === 'fire') {
+      this.input.held = true;
+      this.input.onFire();
+    }
+    if (m.t === 'release') this.input.held = false;
     if (m.t === 'reload') this.input.onReload();
     if (m.t === 'pause') this.input.onPause();
   }
 
   private setPhone(on: boolean) {
-    if (this.status.on && !on) this.input.onLost();
+    if (this.status.on && !on) {
+      this.input.held = false;
+      this.input.onLost();
+    }
     this.status.on = on;
     this.onStatus();
   }

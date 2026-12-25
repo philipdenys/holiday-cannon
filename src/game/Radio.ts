@@ -56,6 +56,8 @@ export const LINES = {
   pines: { lines: ['Nothing gets delivered through a pine, Stamps.'], tip: true },
   reloadKey: { lines: ['Press R while they’re hiding, Stamps.'], tip: true },
   stolen: { lines: ['That’s our mail! Shoot the gift he’s holding.'], tip: true },
+  golden: { lines: ['That’s Express! Shoot the gold one.'], tip: true, urgent: true },
+  express: { lines: ['Express goes first. Don’t stop to load.'], urgent: true },
   branch: { lines: ['That branch above him looks heavy.'], tip: true },
   race: { lines: ['Hold on. One of them’s racing us.'], tip: true },
   coat: { lines: ['Never mind the coat. Aim for the face.'], tip: true },

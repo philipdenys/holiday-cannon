@@ -22,6 +22,12 @@ export class Round {
   /** Nothing left but one parcel, handed over by `give`. No reload brings another. */
   single = false;
   private cooldown = 0;
+  /** Seconds left of firing without a reload, thanks to a golden parcel. */
+  golden = 0;
+  /** The sledge is on its way to the next stop. The golden seconds wait for it. */
+  gliding = false;
+  /** Golden parcels that hit nothing. They do not count for the accuracy. */
+  private forgiven = 0;
   score = 0;
   streak = 0;
   bestStreak = 0;
@@ -45,7 +51,13 @@ export class Round {
   }
 
   get accuracy() {
-    return this.shots ? (this.hits + this.recovered + this.tricks) / this.shots : 0;
+    const counted = this.shots - this.forgiven;
+    return counted > 0 ? this.scored / counted : 0;
+  }
+
+  /** Parcels that did some good. */
+  get scored() {
+    return this.hits + this.recovered + this.tricks;
   }
 
   get elapsed() {
@@ -83,6 +95,7 @@ export class Round {
       this.reloadLeft = Math.max(0, this.reloadLeft - dt);
       if (this.reloadLeft === 0) this.ammo = CONFIG.cannon.magazine;
     }
+    if (!this.gliding) this.golden = Math.max(0, this.golden - dt);
     if (this.held) return;
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft === 0) this.state = 'over';
@@ -96,11 +109,28 @@ export class Round {
   /** Spends a parcel. Returns false when the cannon cannot fire. */
   fire(): boolean {
     if (this.state !== 'playing' || this.reloadLeft > 0 || this.cooldown > 0 || this.ammo === 0) return false;
-    if (!this.wave.challenge?.endless) this.ammo--;
+    if (!this.nonstop) this.ammo--;
     this.shots++;
     this.cooldown = CONFIG.cannon.cooldown;
     if (this.ammo === 0 && this.reloads) this.reload();
     return true;
+  }
+
+  /** Nothing has to be loaded, for now or for the whole wave. */
+  get nonstop() {
+    return this.golden > 0 || !!this.wave.challenge?.endless;
+  }
+
+  /** The golden parcel is back: a full rack at once, and it stays full for a while. */
+  express() {
+    this.golden = CONFIG.golden.time;
+    this.ammo = CONFIG.cannon.magazine;
+    this.reloadLeft = 0;
+  }
+
+  /** A parcel fired in the golden seconds came to nothing. */
+  forgive() {
+    this.forgiven++;
   }
 
   /** The rack is empty, and stays that way. */
@@ -121,7 +151,7 @@ export class Round {
 
   /** False when what is in the cannon is all there is, or never runs out. */
   get reloads() {
-    return !this.single && !this.wave.challenge?.parcels && !this.wave.challenge?.endless;
+    return !this.single && !this.wave.challenge?.parcels && !this.nonstop;
   }
 
   reload(): boolean {

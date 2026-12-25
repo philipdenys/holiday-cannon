@@ -34,6 +34,9 @@ export const COLORS = {
   teal: '#1FB5A8',
   tealFaded: '#5F9A93',
   magenta: '#D9489A',
+  /** The golden parcel and its bow. */
+  gold: '#F2B632',
+  bow: '#9E2433',
   blue: '#3E8BE8',
   yellow: '#F2D04B',
   navy: '#1D2747',

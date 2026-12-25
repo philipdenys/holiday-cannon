@@ -2,8 +2,8 @@
 export interface AimInput {
   /** Aim position, -1 to 1 on both axes, y up. */
   readonly aim: { x: number; y: number };
-  /** The fire button is down. A phone only taps. */
-  readonly held: boolean;
+  /** The fire button is down, or a finger on the phone. */
+  held: boolean;
   onFire: () => void;
   onReload: () => void;
   onPause: () => void;

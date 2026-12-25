@@ -52,12 +52,14 @@ export class HUD {
       $('escapes').ariaLabel = `${round.escapes} of ${escapes} got away`;
     }
     this.slots.forEach((s, i) => s.classList.toggle('empty', i >= round.ammo));
-    const { parcels, endless } = round.wave.challenge ?? {};
-    $('supply').hidden = !parcels && !endless;
-    $('supply').textContent = endless ? '∞' : String(round.ammo);
+    const { nonstop, golden } = round;
+    $('supply').hidden = !round.wave.challenge?.parcels && !nonstop;
+    $('supply').textContent = nonstop ? '∞' : String(round.ammo);
     const reloading = round.reloadLeft > 0;
     $('reload').hidden = !reloading;
     $('reload-bar').style.width = `${(1 - round.reloadLeft / CONFIG.cannon.reload) * 100}%`;
+    $('express').hidden = golden === 0;
+    $('express-bar').style.width = `${(golden / CONFIG.golden.time) * 100}%`;
     $('crosshair').classList.toggle('busy', reloading && playing);
     $('crosshair').style.transform = `translate(${((aim.x + 1) / 2) * innerWidth}px, ${((1 - aim.y) / 2) * innerHeight}px)`;
   }
@@ -128,7 +130,7 @@ const SETTINGS: { title: string; entries: Entry[] }[] = [
     entries: [
       { name: 'difficulty', title: 'Difficulty', note: 'Gentle gives you more time, easier aim and five escapes instead of three. Tough gives less time and asks for better aim. Counts from the next wave you start.', words: { gentle: 'Gentle', normal: 'Normal', tough: 'Tough' } },
       { name: 'speed', title: 'Game speed', note: 'Slows everything down while you play.', words: { full: '100%', slower: '85%', slowest: '70%' } },
-      { name: 'hold', title: 'Hold to fire', note: 'Keep the mouse button down instead of clicking for every parcel.', words: { off: 'Off', on: 'On' } },
+      { name: 'hold', title: 'Hold to fire', note: 'Keep the button down, or your finger on the phone, instead of pressing for every parcel.', words: { off: 'Off', on: 'On' } },
       { name: 'motion', title: 'Less motion', note: 'No swaying camera, and scenes cut instead of gliding.', words: { system: 'As on my computer', less: 'On' } },
     ],
   },

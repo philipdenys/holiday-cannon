@@ -21,7 +21,7 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 |---|---|
 | Difficulty | Gentle: rings close 1.5 times slower, parcels reach further, five escapes instead of three, and 35% more time for a boss. Tough: rings close faster, aim must be better, and bosses get 15% less time. Stars ask the same at every level. Counts from the next wave you start |
 | Game speed | 100%, 85% or 70% while you play |
-| Hold to fire | Keep the mouse button down for a parcel every half second. Not on the phone |
+| Hold to fire | Keep the mouse button, or your finger on the phone, down for a parcel every half second |
 | Less motion | No swaying camera, and scenes cut instead of gliding. Follows the computer's own setting unless you switch it on |
 | Text size | Normal or large |
 | Outlines | Thicker lines around elves, so they stand out without relying on colour |
@@ -40,14 +40,14 @@ npm run dev:phone
 2. Click **Use your iPhone** and scan the code. Safari warns that the connection is not private, because the computer made its own certificate: choose Show Details, then visit this website.
 3. Press Start, allow motion, point the top of the phone at the middle of the screen and tap.
 
-Tap to fire. Reload, Centre and Pause are at the bottom; Centre puts the aim back in the middle when it has drifted. In a conversation, tap for the next line or the reply you aim at; Pause skips the rest. On a page such as the results, tapping presses the highlighted button. The mouse keeps working. How far you have to turn is set by `phone` in `src/game/config.ts`.
+Tap to fire, or keep your finger down wherever holding the button works. Reload, Centre and Pause are at the bottom; Centre puts the aim back in the middle when it has drifted. In a conversation, tap for the next line or the reply you aim at; Pause skips the rest. On a page such as the results, tapping presses the highlighted button. The mouse keeps working. How far you have to turn is set by `phone` in `src/game/config.ts`.
 
 While this runs, other devices on your Wi-Fi can load the game's files from port 5174. Plain `npm run dev` opens nothing to the network.
 
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `OwlBrain.ts`, `Laugh.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `OwlBrain.ts`, `Laugh.ts`, `SnowLoad.ts`, `StreetLight.ts`, `GoldenPlan.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
 - `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
 - `src/ui/`: score labels, pages, sound captions, postmark ring, the conversation box and its portraits
 - `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
@@ -63,6 +63,8 @@ Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster da
 The three stops of the Clearing differ in height and cover: an open field with pines, a hill where you look down on a pile of firewood, with the lights of Lantern Row far away, and a lane between two snowbanks. See [clearing-angles.md](docs/clearing-angles.md).
 
 Elves show themselves at three heights. In 1.1 they stay on the ground. From 1.2 they also pop up over crates, firewood and snowbanks, or jump on top, and in 1.3 they burst out of the branches as well, a moment after snow sprinkles down. The next elf usually picks a different height from the last. One who is hit up in a tree slides down and opens his parcel in the snow.
+
+From 1.2 to 3.3, one elf per wave carries a golden parcel, at the second or third stop. Shoot the parcel, not the elf, and for six seconds nothing has to be loaded: hold the button to keep firing. One more elf comes out meanwhile, the postmark rings stand still, and misses do not count for the accuracy. Add `?golden` to the address to see it at once in 1.2, without saving. See [golden-parcel.md](docs/golden-parcel.md).
 
 Every cover tree has one branch heavy with snow. Shoot it and the snow buries whoever leans out below for two seconds, with his ring paused; an elf hiding behind that tree comes to look.
 

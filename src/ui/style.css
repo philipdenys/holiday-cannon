@@ -38,9 +38,11 @@ body.playing, body.playing #scene { cursor: none; }
 #ammo { position: absolute; right: 1.6em; bottom: 1.2em; display: flex; gap: 0.45em; background: var(--paper); padding: 0.45em 0.6em; }
 #ammo i { width: 1.5em; height: 1.2em; background: linear-gradient(var(--paper), var(--paper)) 65% 40% / 42% 36% no-repeat var(--parcel); border: 2px solid var(--navy); }
 #ammo i.empty { background: none; border-style: dashed; opacity: 0.45; }
-#reload { position: absolute; right: 1.45em; bottom: 4em; }
-#reload > i { display: block; height: 0.3em; margin-top: 0.15em; background: #0002; }
-#reload-bar { display: block; height: 100%; background: var(--navy); }
+#reload, #express { position: absolute; right: 1.45em; bottom: 4em; }
+#reload > i, #express > i { display: block; height: 0.3em; margin-top: 0.15em; background: #0002; }
+#reload-bar, #express-bar { display: block; height: 100%; background: var(--navy); }
+#express > i { height: 0.5em; min-width: 6em; box-shadow: 0 0 0 1px var(--navy); }
+#express-bar { background: #f2b632; }
 /* Below the wave label, clear of the elves. */
 #line { position: fixed; left: 50%; top: calc(var(--u) * 6.2); transform: translateX(-50%); font-size: calc(var(--u) * 1.35); pointer-events: none; }
 #line { white-space: nowrap; }
@@ -113,7 +115,7 @@ body.playing, body.playing #scene { cursor: none; }
 /* The lights are out. */
 body.talking, body.talking #scene { cursor: none; }
 body.talking #cross path { stroke: var(--navy); filter: drop-shadow(1px 0 0 var(--cream)) drop-shadow(-1px 0 0 var(--cream)) drop-shadow(0 1px 0 var(--cream)) drop-shadow(0 -1px 0 var(--cream)); }
-body.talking #ammo, body.talking #reload, body.talking #buttons, body.talking #ring { display: none; }
+body.talking #ammo, body.talking #reload, body.talking #express, body.talking #buttons, body.talking #ring { display: none; }
 #talk .bust { position: absolute; bottom: 10.3em; height: 66vh; transition: filter 0.2s, transform 0.2s; animation: from-left 0.35s ease-out; }
 #talk .bust img { height: 100%; display: block; }
 /* Elves stand well below Tove, hat and all. The Inspector is three of them in one coat, so he keeps his height. Any smaller and the answers cover a chin. */

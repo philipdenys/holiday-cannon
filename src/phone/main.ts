@@ -92,7 +92,9 @@ $('start').addEventListener('click', async () => {
   draw();
 });
 
-document.querySelector('main')!.addEventListener('pointerdown', () => {
+/** The finger that fires. Another one may press a button meanwhile. */
+let finger: number | null = null;
+document.querySelector('main')!.addEventListener('pointerdown', (e) => {
   if (!online) return;
   if (step === 'centre') {
     if (aim.centre()) step = 'play';
@@ -101,10 +103,17 @@ document.querySelector('main')!.addEventListener('pointerdown', () => {
     return;
   }
   if (step !== 'play') return;
+  finger = e.pointerId;
   send('fire', true);
   document.body.classList.add('fired');
   setTimeout(() => document.body.classList.remove('fired'), 90);
 });
+for (const end of ['pointerup', 'pointercancel'] as const)
+  window.addEventListener(end, (e) => {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    send('release');
+  });
 $('reload').addEventListener('pointerdown', () => send('reload'));
 $('pause').addEventListener('pointerdown', () => send('pause'));
 $('centre').addEventListener('pointerdown', () => {

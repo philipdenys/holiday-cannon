@@ -92,6 +92,21 @@ export function createStolenParcel(kind: number) {
   return g;
 }
 
+const shine = new MeshBasicMaterial({ color: '#FFF8DC' });
+/** Express mail. The bow on top tells it apart without its colour. */
+export function createGoldenParcel() {
+  const g = new Group();
+  g.add(mesh(box, COLORS.gold, 0, 0, 0, 0.42, 0.34, 0.34));
+  g.add(mesh(box, COLORS.bow, 0, 0, 0, 0.08, 0.35, 0.35), mesh(box, COLORS.bow, 0, 0, 0, 0.43, 0.35, 0.08));
+  for (const s of [-1, 1]) {
+    const loop = mesh(ball, COLORS.bow, s * 0.15, 0.26, 0, 0.16, 0.1, 0.07);
+    loop.rotation.z = s * 0.45;
+    g.add(loop);
+  }
+  g.add(mesh(ball, COLORS.bow, 0, 0.21, 0, 0.07, 0.07, 0.07));
+  return g;
+}
+
 /** A Stacker's tower, taller than he is himself. Stolen mail, every one. */
 export function createTower() {
   let y: number = CONFIG.tower.base;
@@ -216,6 +231,10 @@ export class ElfView {
   private figure = new Group();
   private stolen: Group | null = null;
   private outlineStolen: (on: boolean) => void = () => {};
+  /** The light that passes over a golden parcel. */
+  private glint: Mesh | null = null;
+  /** Less motion: the glint stays where it is. */
+  calm = false;
   private body = new Group();
   private face: ReturnType<typeof createHead>;
   private head: Group;
@@ -322,8 +341,13 @@ export class ElfView {
     this.figure.add(body, this.parcel, this.gift, this.pile);
     this.root.add(this.figure);
     if (brain.carrying) {
-      this.stolen = createStolenParcel(giftKind);
+      this.stolen = brain.golden ? createGoldenParcel() : createStolenParcel(giftKind);
       this.outlineStolen = addOutline(this.stolen);
+      if (brain.golden) {
+        this.glint = new Mesh(box, shine);
+        this.glint.scale.set(0.05, 0.33, 0.01);
+        this.stolen.add(this.glint);
+      }
       this.root.add(this.stolen);
     }
     this.root.scale.setScalar(brain.tuning.scale);
@@ -639,8 +663,13 @@ export class ElfView {
       this.outlineStolen(brain.hittable);
       const p = brain.parcelPosition;
       const s = brain.tuning.scale;
-      this.stolen.position.set((p.x - brain.x) / s, p.y / s + lift, (p.z - brain.z) / s);
+      this.stolen.position.set((p.x - brain.x) / s, (p.y - brain.y) / s + lift, (p.z - brain.z) / s);
       this.stolen.rotation.y = facePlayer + 0.35;
+      if (this.glint) {
+        const pass = this.calm ? 0.25 : (c % 1) / 0.3;
+        this.glint.visible = pass < 1;
+        this.glint.position.set(-0.18 + pass * 0.36, 0, 0.178);
+      }
       if (brain.carrying && brain.hittable) {
         // One arm hugs the parcel
         const i = (brain.heading || brain.side) > 0 ? 1 : 0;

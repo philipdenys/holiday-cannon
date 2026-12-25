@@ -231,6 +231,7 @@ Full scope of V3:
 - New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. All four regions now have theirs. The Clearing also got three different heights, see [clearing-angles.md](clearing-angles.md).
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
 - Challenge waves. **Built:** four, see [challenge-waves.md](challenge-waves.md).
+- Nonstop shooting as a reward. **Built:** the golden parcel, see [golden-parcel.md](golden-parcel.md).
 - Unlockable cannon skins. **Built:** four, and the workshop where you choose. See [cannon-skins.md](cannon-skins.md).
 - Difficulty and accessibility settings. **Built:** eight settings, listed in the README.
 

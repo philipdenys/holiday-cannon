@@ -13,7 +13,7 @@ import { FrankView } from '../entities/FrankView';
 import { FrankerView } from '../entities/FrankerView';
 import { CritterView } from '../entities/CritterView';
 import { OwlView } from '../entities/OwlView';
-import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
+import { createDecoy, createGoldenParcel, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
 import { createLump, SnowLoadView } from '../entities/SnowLoadView';
 import { Barn } from '../scene/Barn';
@@ -45,6 +45,7 @@ import type { StreetLight } from './StreetLight';
 import { ThimbleBrain, type Hat, type ThimbleState } from './ThimbleBrain';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
+import { GoldenPlan } from './GoldenPlan';
 import { HatTurns, type FalseHat } from './HatTurns';
 import { FrankBrain, type FrankState } from './FrankBrain';
 import { FrankerBrain, type FrankerState } from './FrankerBrain';
@@ -110,7 +111,7 @@ export class Game {
   private hud = new HUD();
   private sheet = new Sheet();
   /** `?wave=2.1`, `?challenge=1`, `?boss`, `?boss=2`, `?boss=3` or `?boss=4` in the address picks that wave and opens everything for the visit, without saving. */
-  private jump = new URLSearchParams(location.search).get('wave') ?? CONFIG.challenges[Number(new URLSearchParams(location.search).get('challenge')) - 1]?.name ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3', '4': 'Boss 4' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
+  private jump = new URLSearchParams(location.search).get('wave') ?? CONFIG.challenges[Number(new URLSearchParams(location.search).get('challenge')) - 1]?.name ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? (new URLSearchParams(location.search).has('golden') ? '1.2' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3', '4': 'Boss 4' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   /** `?talk=spotter` opens that conversation at the start of its wave. */
   private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
   /** `?talk=twist` skips the fight. */
@@ -147,6 +148,7 @@ export class Game {
   private spawned = 0;
   private lastLevel: Level = 'ground';
   private hatMourned = false;
+  private golden = new GoldenPlan(Math.random, CONFIG.waves[0]);
   private critterIn = 0;
   private frankIn = 0;
   /** The animals still to come before one comes round again. */
@@ -200,7 +202,7 @@ export class Game {
   private warmUp() {
     const { stops } = ROUTES[0];
     const elf = new ElfBrain(Math.random, stops[0], { carrying: true });
-    const skitter = new ElfBrain(Math.random, stops[0], { kind: 'skitter' });
+    const skitter = new ElfBrain(Math.random, stops[0], { kind: 'skitter', golden: true });
     const wick = new ElfBrain(Math.random, stops[0], { kind: 'wick' });
     const hatstand = new ElfBrain(Math.random, stops[0], { kind: 'hatstand' });
     const stacker = new ElfBrain(Math.random, stops[0], { kind: 'stacker' });
@@ -390,6 +392,7 @@ export class Game {
     this.respawn = 0.4;
     this.spawned = 0;
     this.hatMourned = this.hatHeard = false;
+    this.golden = new GoldenPlan(Math.random, WAVES[wave], new URLSearchParams(location.search).has('golden'));
     this.critterIn = CONFIG.critter.first;
     this.animals = [];
     this.frankIn = CONFIG.frank.first;
@@ -446,7 +449,9 @@ export class Game {
     if (this.nextTalk) this.openTalk();
     if (this.talk) this.updateTalk(dt);
     else if (this.round.state !== 'paused') {
+      const golden = this.round.golden > 0;
       this.round.update(dt);
+      if (golden && this.round.golden === 0) this.sound.express(0);
       if (this.ride) this.updateRide(this.round.state === 'playing' ? dt : 0);
       else if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
@@ -680,7 +685,7 @@ export class Game {
     for (const { brain } of this.elves) {
       if (round.wave.wicks && brain.state === 'hidden' && this.environment.lights.some((l) => l.ready && l.stop === brain.stop && l.beside.some((b) => b.cover === brain.cover))) this.radioCue('lantern');
       if (brain.state !== 'exposed') continue;
-      if (brain.carrying) this.radioCue('stolen');
+      if (brain.carrying) this.radioCue(brain.golden ? 'golden' : 'stolen');
       if (brain.willing && !this.called && !this.radio.busy && round.elapsed > CONFIG.radio.intro[1]) {
         this.called = true;
         this.say('Over here! I live here!', 'Elf');
@@ -695,6 +700,7 @@ export class Game {
     this.pose = this.route.poseAt(this.round.elapsed);
     const { stops } = this.route;
     const { gliding, leaving, stop, left } = this.pose;
+    this.round.gliding = gliding;
     if (gliding && !before.gliding) {
       // Whoever is still about slips off, without counting as an escape.
       for (const e of this.elves) if (e.brain.hittable || e.brain.state === 'hidden') e.brain.flee();
@@ -765,15 +771,17 @@ export class Game {
     return choices[Math.floor(Math.random() * choices.length)];
   }
 
-  private createBrain(stop: number, carrying: boolean, running = false) {
+  private createBrain(stop: number, carrying: boolean, running = false, golden = false) {
     const { pace, dash, crossings, frightened, willing } = this.round.wave;
-    const kind = this.pickKind(running);
+    const picked = this.pickKind(running);
+    const kind = golden && !handsFree(picked) ? 'pincher' : picked;
     const brain = new ElfBrain(Math.random, this.route.stops[stop], {
       kind,
       occupied: this.occupied,
       avoid: this.elves.filter((e) => e.brain.stop === this.route.stops[stop]).map((e) => e.brain.cover),
       // Nobody steals any more.
       carrying: carrying && !willing && handsFree(kind),
+      golden,
       pace: pace[stop],
       dashPace: dash,
       crossings,
@@ -840,13 +848,13 @@ export class Game {
   }
 
   private get holdTime() {
-    return this.round.wave.challenge?.endless ? CONFIG.cannon.rush : CONFIG.cannon.hold;
+    return this.round.nonstop ? CONFIG.cannon.rush : CONFIG.cannon.hold;
   }
 
   /** More parcels for as long as the button stays down, if the player wants that. */
   private keepFiring(dt: number) {
     if (this.holding === null) return;
-    const wanted = this.settings.values.hold === 'on' || this.round.wave.challenge?.endless;
+    const wanted = this.settings.values.hold === 'on' || this.round.nonstop;
     if (!this.input.held || !wanted || this.round.state !== 'playing' || this.round.single) {
       this.holding = null;
       return;
@@ -899,12 +907,13 @@ export class Game {
     shot.critter?.startle();
     shot.frank?.startle();
     const { single } = this.round;
-    this.effects.launch(this.cannon.muzzlePosition(), shot.point, this.seat.size, () => {
+    const golden = this.round.golden > 0;
+    const land = () => {
       // Whatever it hits, Button gets the last one back.
       if (single && this.franker && shot.surface !== 'boss') this.franker.fetched = CONFIG.franker.fetch;
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
-      if (shot.load) return this.hitBranch(shot.load, shot.point);
+      if (shot.load) return this.hitBranch(shot.load, shot.point, false, golden);
       if (shot.light) return this.hitLantern(shot.light, shot.point);
       if (shot.sailor !== undefined) return this.hitSailor(shot.sailor, shot.point);
       if (shot.surface === 'dodged') {
@@ -968,6 +977,12 @@ export class Game {
         if (++this.blocked >= 2) this.radioCue('pines');
       }
       this.hud.popup(shot.surface === 'tree' || shot.surface === 'crates' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
+    };
+    this.effects.launch(this.cannon.muzzlePosition(), shot.point, this.seat.size, () => {
+      const { scored } = this.round;
+      land();
+      // A branch tells for itself, once the snow is down.
+      if (golden && !shot.load && this.round.scored === scored) this.round.forgive();
     }, shot.surface === 'tree' || shot.surface === 'snow', single ? this.lastParcel() : undefined);
   }
 
@@ -1002,11 +1017,21 @@ export class Game {
     }
     const kind = this.elves.find((e) => e.brain === elf)!.kind;
     elf.loseParcel();
-    this.radio.learned('stolen');
+    this.radio.learned(elf.golden ? 'golden' : 'stolen');
     this.effects.snow(from, 8);
-    this.sound.recover();
-    this.hud.popup(`Recovered +${this.round.recover()}`, at.x, at.y + 0.12);
-    this.effects.fly(createStolenParcel(kind), from, this.seat.root.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
+    if (elf.golden) this.express();
+    else this.sound.recover();
+    this.hud.popup(`${elf.golden ? 'Express!' : 'Recovered'} +${this.round.recover()}`, at.x, at.y + 0.12);
+    this.effects.fly(elf.golden ? createGoldenParcel() : createStolenParcel(kind), from, this.seat.root.localToWorld(new Vector3(1.1, -1.5, -2.6)), 0.7, 2.2, () => {});
+  }
+
+  /** Express goes first: for a few seconds nothing has to be loaded. */
+  private express() {
+    this.round.express();
+    this.sound.express(0, 2);
+    this.radioCue('express');
+    // Whoever still has the button down goes straight on.
+    if (this.input.held) this.holding ??= this.holdTime;
   }
 
   /** Keeps the turns going in Hats off, and the sticks where the hats are. */
@@ -1105,9 +1130,12 @@ export class Game {
   }
 
   /** The snow slides off and lands beside the tree. Whoever stands there sees it coming, too late. An owl gets no points for it. */
-  private hitBranch(load: SnowLoad, from: Vector3, owl = false) {
+  private hitBranch(load: SnowLoad, from: Vector3, owl = false, golden = false) {
     // An earlier parcel may have emptied it.
-    if (!load.drop()) return void (owl || this.round.miss());
+    if (!load.drop()) {
+      if (golden) this.round.forgive();
+      return void (owl || this.round.miss());
+    }
     const { x, z } = load.landing;
     const ground = new Vector3(x, 0.4, z);
     const pan = this.panOf(ground);
@@ -1130,6 +1158,7 @@ export class Game {
       if (owl) return void this.elves.some((e) => e.brain.stop === load.stop && e.brain.cover === load.cover && e.brain.lookOut(load.side));
       if (caught.length || bossCaught) this.radio.learned('branch');
       if (caught.length || bossCaught) return this.hud.popup(`Snowed in +${this.round.trick(CONFIG.snowLoad.bonus)}`, at.x, at.y + 0.3);
+      if (golden) this.round.forgive();
       // Nobody there, but an elf hiding behind this tree comes to look.
       const curious = this.elves.some((e) => e.brain.stop === load.stop && e.brain.cover === load.cover && e.brain.lookOut(load.side));
       const bossCurious = boss?.cover === load.cover && boss.lookOut(load.side);
@@ -1860,12 +1889,17 @@ export class Game {
     if (this.pose.gliding || this.pose.left < CONFIG.elf.lastCall) return;
     const { crew, stolen } = this.round.wave;
     const about = this.elves.filter((e) => e.brain.hittable || e.brain.state === 'hidden' || e.brain.state === 'startled').length;
-    if (about >= crew[this.pose.stop]) return;
+    const rush = this.round.golden > 0;
+    if (about >= crew[this.pose.stop] + (rush ? CONFIG.golden.extra : 0)) return;
+    // Plenty to shoot at while nothing has to be loaded.
+    if (rush) this.respawn = Math.min(this.respawn, CONFIG.golden.respawn);
     this.respawn -= dt;
     if (this.respawn > 0) return;
     this.respawn = this.round.wave.respawn ?? CONFIG.elf.respawnDelay;
     // The first elf of a wave keeps it simple.
-    this.addElf(this.createBrain(this.pose.stop, this.spawned > 0 && Math.random() < stolen));
+    const { stop, progress, left } = this.pose;
+    const golden = this.golden.take(stop, progress * this.route.region.stops[stop].time, left);
+    this.addElf(this.createBrain(stop, this.spawned > 0 && Math.random() < stolen, false, golden));
   }
 
   private occupied = (x: number, z: number, self?: ElfBrain) =>
@@ -1874,6 +1908,7 @@ export class Game {
   private addElf(brain: ElfBrain) {
     const kind = this.spawned++ % 3;
     const view = new ElfView(brain, kind);
+    view.calm = this.calm;
     view.onTear = (at) => {
       this.effects.wrapping(at);
       this.sound.tear();
@@ -1885,6 +1920,7 @@ export class Game {
 
   private updateElves(dt: number) {
     for (const e of this.elves) {
+      e.brain.patient = this.round.golden > 0;
       e.brain.update(dt);
       const { state } = e.brain;
       if (!e.brain.flaring && !e.brain.sprinkling && !e.brain.lurking && state !== 'peeking') e.warned = false;
@@ -1914,6 +1950,7 @@ export class Game {
         this.sound.squeak(pan);
         this.button.point(pan);
       }
+      if (state !== e.last && state === 'peeking' && e.brain.golden && e.brain.carrying) this.sound.express(this.panOf(e.brain.spot));
       if (state !== e.last && (state === 'peeking' || state === 'escaping')) {
         const at = this.onScreen(new Vector3(e.brain.x, e.brain.y + CONFIG.elf.scale, e.brain.z));
         if (state === 'peeking' && !e.warned && !this.ride) {

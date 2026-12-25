@@ -35,6 +35,8 @@ export type ElfOptions = {
   /** Trees that already have someone behind them. */
   avoid?: number[];
   carrying?: boolean;
+  /** What he carries is the golden parcel. */
+  golden?: boolean;
   pace?: number;
   dashPace?: number;
   /** Runs the whole row and stops halfway across a gap. */
@@ -73,7 +75,10 @@ export class ElfBrain {
   voided = false;
   /** A Frank is close by: he stays out of sight. */
   wary = false;
+  /** His ring stands still, during the golden seconds. */
+  patient = false;
   carrying: boolean;
+  readonly golden: boolean;
   readonly kind: ElfKind;
   readonly tuning: ElfTuning;
   readonly afraid: boolean;
@@ -146,7 +151,8 @@ export class ElfBrain {
       this.tuning.ringTime *= ring;
     }
     this.occupied = options.occupied ?? (() => false);
-    this.carrying = options.carrying ?? false;
+    this.golden = options.golden ?? false;
+    this.carrying = this.golden || (options.carrying ?? false);
     this.pace = options.pace ?? 1;
     this.dashPace = options.dashPace ?? 1;
     this.ringTotal = this.ringLeft = this.tuning.ringTime / this.pace;
@@ -350,7 +356,7 @@ export class ElfBrain {
         this.duck();
       }
     }
-    if (this.hittable && !STUCK.includes(this.state)) {
+    if (this.hittable && !this.patient && !STUCK.includes(this.state)) {
       this.ringLeft = Math.max(0, this.ringLeft - dt);
       if (this.ringLeft === 0) {
         this.gotAway = true;
