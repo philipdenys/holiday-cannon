@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** the first twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`. Number thirteen, the twist, is a scene: `twist`. Number fourteen is a draft and is not in the game yet.
 
 ## 1. One night, one route
 
@@ -180,6 +180,25 @@ Then the ledger opens. Its note: **“They were theirs. Every single one.”**
 - Odile says nothing. She has known what the stamp says since wave 2.3, and she owes Tove an answer. That belongs at the start of wave 4.1.
 
 **Compared with the story bible:** its three spoken lines are unchanged. New are Thimble’s second line, because nobody can tell the age of a postmark from a picture, and the stamp that becomes readable, which answers the question Tove asked in 2.3. It takes 30 seconds instead of 20.
+
+## 14. Eleven years (draft, not in the game)
+
+Before wave 4.1 · **reply choice** · *Odile answers the question she dodged in 2.3. The shooting gets a new reason: from here on, Tove is delivering.*
+
+- **Tove** (neutral): The stamp says NO SUCH ADDRESS, Odile. You knew.
+- **Odile** (puzzled): Eleven years. Hobb had too many parcels, so he stamped out a village.
+  - Tove: **People live there.** → **Odile** (puzzled): I know. I used to wave at them.
+  - Tove: **You said nothing.** → **Odile** (puzzled): I fix what’s broken. That, I walked past.
+- **Odile** (neutral): The shed’s still full. Every parcel in it is theirs.
+- **Tove** (neutral): Then load the cannon.
+- **Odile** (happy): Already did. Go and be polite to them, Stamps.
+
+**Why it goes like this**
+
+- Who did it, and why, comes before the choice, so every player hears it. The reply only decides how Tove takes it.
+- Odile makes no excuse, and Tove does not forgive her out loud. She gives her work to do instead.
+- The last line answers talk 1, where Odile said of the cannon: “Be polite to her.”
+- Hobb’s own side is saved for after Boss 4: “There were too many. I only meant one year.” Odile does not say that he only meant to do it once. The Franks stay unmentioned until they appear in 4.2.
 
 ## Short lines that change with them
 
