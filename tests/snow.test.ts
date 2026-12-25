@@ -1,30 +1,24 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { BossBrain } from '../src/game/BossBrain';
 import { CONFIG } from '../src/game/config';
 import { ElfBrain } from '../src/game/ElfBrain';
 import { Round } from '../src/game/Round';
 import { ROUTES } from '../src/game/route';
-import { SnowLoad } from '../src/game/SnowLoad';
+import { loadHeight, SnowLoad } from '../src/game/SnowLoad';
 import { resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const STOPS = ROUTES[0].stops;
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const geometry = createTreeGeometry();
-const trees = STOPS.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
-const every = STOPS.flatMap((s) => s.frames.flatMap((_, i) => [new SnowLoad(s, i, 1), new SnowLoad(s, i, -1)]));
+const trees = coversOf(ROUTES[0]);
+const every = STOPS.flatMap((s) => s.frames.flatMap((_, i) => loadHeight(s, i) === null ? [] : [new SnowLoad(s, i, 1), new SnowLoad(s, i, -1)]));
 const run = (thing: { update(dt: number): void }, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) thing.update(1 / 60);
 };
 const shoot = (load: SnowLoad, at: { x: number; y: number; z: number }, elves: ElfBrain[] = []) => {
-  const eye = new Vector3(load.stop.x, CONFIG.eyeHeight, load.stop.z);
+  const eye = new Vector3(load.stop.x, CONFIG.eyeHeight + load.stop.up, load.stop.z);
   return resolveShot(new Ray(eye, new Vector3(at.x, at.y, at.z).sub(eye).normalize()), trees, elves, [], every);
 };
 /** An elf leaning out below the given branch. */
@@ -63,9 +57,10 @@ describe('SnowLoad', () => {
     load.size = 1;
   });
 
-  it('puts one loaded branch on every cover tree', () => {
+  it('puts one loaded branch on every cover tree, and at least one at every stop', () => {
     const loads = SnowLoad.scatter(STOPS, seeded(3));
-    expect(new Set(loads.map((l) => `${STOPS.indexOf(l.stop)}${l.cover}`)).size).toBe(9);
+    expect(new Set(loads.map((l) => `${STOPS.indexOf(l.stop)}${l.cover}`)).size).toBe(6);
+    expect(new Set(loads.map((l) => l.stop)).size).toBe(3);
     expect(new Set(loads.map((l) => l.side)).size).toBe(2);
   });
 });

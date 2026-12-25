@@ -1,10 +1,10 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG } from '../src/game/config';
 import { ElfBrain, type ElfOptions, type ElfState } from '../src/game/ElfBrain';
 import { ROUTES, type Stop } from '../src/game/route';
 import { resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const STOPS = ROUTES[0].stops;
 
@@ -14,15 +14,9 @@ function seeded(seed: number) {
     return seed / 2147483647;
   };
 }
-const geometry = createTreeGeometry();
-const trees = STOPS.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
+const trees = coversOf(ROUTES[0]);
 const aim = (s: Stop, x: number, y: number, z: number) => {
-  const eye = new Vector3(s.x, CONFIG.eyeHeight, s.z);
+  const eye = new Vector3(s.x, CONFIG.eyeHeight + s.up, s.z);
   return new Ray(eye, new Vector3(x, y, z).sub(eye).normalize());
 };
 const make = (seed: number, options?: ElfOptions, stop = STOPS[seed % STOPS.length]) => new ElfBrain(seeded(seed * 331), stop, options);
@@ -88,11 +82,11 @@ describe('cover and shots', () => {
         for (const dx of [-0.42, 0, 0.42]) {
           const wide = y > 1.2 ? dx * 0.4 : dx;
           const { rx, rz } = elf.stop.frames[elf.cover];
-          expect(resolveShot(aim(elf.stop, elf.x + rx * wide * S, y * S, elf.z + rz * wide * S), trees, []).surface).toBe('tree');
+          expect(resolveShot(aim(elf.stop, elf.x + rx * wide * S, y * S, elf.z + rz * wide * S), trees, []).surface).toMatch(/tree|crates/);
         }
       }
       const p = elf.parcelPosition;
-      expect(resolveShot(aim(elf.stop, p.x, p.y, p.z), trees, []).surface).toBe('tree');
+      expect(resolveShot(aim(elf.stop, p.x, p.y, p.z), trees, []).surface).toMatch(/tree|crates/);
     }
   });
 
@@ -102,7 +96,7 @@ describe('cover and shots', () => {
       runUntil(elf, 'exposed');
       expect(resolveShot(aim(elf.stop, elf.x, 0.95 * S, elf.z), trees, [elf]).elf).toBe(elf);
       const c = elf.stop.trees[elf.cover];
-      expect(resolveShot(aim(elf.stop, c.x, 1, c.z), trees, [elf]).surface).toBe('tree');
+      expect(resolveShot(aim(elf.stop, c.x, 1, c.z), trees, [elf]).surface).toMatch(/tree|crates/);
     }
   });
 
@@ -114,7 +108,9 @@ describe('cover and shots', () => {
       elf.startle();
       elf.deliver();
       for (let i = 0; i < 30; i++) elf.update(1 / 60);
-      expect(resolveShot(aim(elf.stop, elf.x, 0.5 * S, elf.z), trees, []).surface).not.toBe('tree');
+      // Nothing in front of him; what stands behind him does no harm.
+      const ray = aim(elf.stop, elf.x, 0.5 * S, elf.z);
+      expect([seed, resolveShot(ray, trees, []).point.distanceTo(ray.origin) > new Vector3(elf.x, 0.5 * S, elf.z).distanceTo(ray.origin) - 0.3]).toEqual([seed, true]);
     }
   });
 

@@ -22,6 +22,8 @@ export const LINES = {
   'wave 1.2': { lines: ['Two of them now. One at a time.'], tip: true },
   'wave 1.3': { lines: ['They’ve found their running legs.'], tip: true },
   crates: { lines: ['Someone’s behind those crates.'], tip: true },
+  logs: { lines: ['Someone’s behind that firewood.'], tip: true },
+  bank: { lines: ['Watch the top of the snow, Stamps.'], tip: true },
   windows: { lines: ['Watch the doors and windows, Stamps.'], tip: true },
   hatches: { lines: ['Those trees have hatches, Stamps.'], tip: true },
   gaps: { lines: ['Watch the gaps and the shutters, Stamps.'], tip: true },

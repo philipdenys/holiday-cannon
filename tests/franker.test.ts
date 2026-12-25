@@ -9,7 +9,7 @@ import { resolveFrankerShot } from '../src/systems/shooting';
 const F = CONFIG.franker;
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const stop = ROUTES[3].stops[0];
-const eye = new Vector3(stop.x, CONFIG.eyeHeight, stop.z);
+const eye = new Vector3(stop.x, CONFIG.eyeHeight + stop.up, stop.z);
 const shootAt = (b: FrankerBrain, spot: { x: number; y: number }, out = 0) => {
   const { x, y, z } = b.at(spot, out);
   return resolveFrankerShot(new Ray(eye, new Vector3(x, y, z).sub(eye).normalize()), [], b);

@@ -3,7 +3,7 @@ import { CONFIG, type Level, type Region } from './config';
 type Point = { x: number; z: number };
 /** Hiding spot (a) behind a tree as seen from the stop, and the player's right (r) there. */
 type Frame = { ax: number; az: number; rx: number; rz: number };
-export type BuildingKind = 'cottage' | 'stall' | 'cart' | 'hollow' | 'post' | 'wall' | 'machine';
+export type BuildingKind = 'cottage' | 'stall' | 'cart' | 'hollow' | 'post' | 'wall' | 'machine' | 'logs' | 'leftBank' | 'rightBank';
 type Spot = Point & { y: number };
 /** A place in or on a building where an elf shows himself. */
 export type Perch = {
@@ -20,11 +20,13 @@ export type Perch = {
   /** A belt carries him from `show` to `out` while he is in view, and then into another cover. */
   ride?: { out: Spot; hide: Spot; cover: number; time: number };
 };
-export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: BuildingKind[]; perches?: Perch[][]; /** Ends of each rope bridge. */ bridges?: [Point, Point][]; /** Ends of each conveyor belt, in the direction it runs. */ belts?: [Point, Point][]; /** How far elves lean out here, if more than usual. */ reach?: number };
+export type Stop = { x: number; z: number; yaw: number; /** How much higher than the snow around it the sledge stands, and how far the view looks up. */ up: number; tilt: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: (BuildingKind | null)[]; perches?: Perch[][]; /** The side of each cover where nobody can lean out: a snowbank runs on there. */ closed?: (1 | -1 | 0)[]; /** Ends of each rope bridge. */ bridges?: [Point, Point][]; /** Ends of each conveyor belt, in the direction it runs. */ belts?: [Point, Point][]; /** How far elves lean out here, if more than usual. */ reach?: number };
 export type Pose = {
   x: number;
   z: number;
   yaw: number;
+  up?: number;
+  tilt?: number;
   /** Stop the sledge is at, or is gliding towards. */
   stop: number;
   gliding: boolean;
@@ -52,11 +54,20 @@ function frame(tree: Point, eye: Point): Frame {
   return { ax: tree.x + ux * CONFIG.hideDepth, az: tree.z + uz * CONFIG.hideDepth, rx: -uz, rz: ux };
 }
 
+/** Which way a snowbank runs on, away from the middle of the view; 0 for anything else. */
+export const runsOn = (kind?: BuildingKind | null) => (kind === 'leftBank' ? -1 : kind === 'rightBank' ? 1 : 0);
+
+/** Height of a snowbank, `out` from the middle of its cover towards the edge of the view. */
+export const bankHeight = (out: number) => {
+  const { wide, high, off } = CONFIG.buildings.bank;
+  return high * Math.sqrt(Math.max(0, 1 - ((out - off) / wide) ** 2));
+};
+
 /** Turns a building's own places into places in the world. */
 function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
   // (-rz, rx) points back towards the player.
   const spot = (x: number, z: number) => ({ x: at.x + rx * x - rz * z, z: at.z + rz * x + rx * z });
-  const { cottage, stall, cart, hollow, post, wall, machine } = CONFIG.buildings;
+  const { cottage, stall, cart, hollow, post, wall, machine, logs, bank } = CONFIG.buildings;
   if (kind === 'cottage') {
     const { deep, door, window, chimney } = cottage;
     return [
@@ -82,6 +93,21 @@ function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
       // Clear of the mailboxes.
       { ...high, land: spot(0.2, post.front + 1.2) },
     ];
+  }
+  if (kind === 'logs') {
+    const hide = { ...spot(0, -logs.long / 2 - 0.5), y: -0.6 };
+    const land = spot(0.3, 3.2);
+    return [
+      { name: 'logs', level: 'crates', hide, show: { ...hide, y: 0 }, edge: logs.top, land },
+      { name: 'top log', level: 'crates', hide, show: { ...spot(0, 0), y: logs.top }, over: true, land },
+    ];
+  }
+  const away = runsOn(kind);
+  if (away) {
+    return bank.spots.map((out, i) => {
+      const [x, top] = [out * away, bankHeight(out)];
+      return { name: i ? 'high snow' : 'low snow', level: 'crates' as const, hide: { ...spot(x, 0), y: top - 2.6 }, show: { ...spot(x, 0), y: 0 }, edge: top + (i ? 0 : 0.2), land: spot(x, 3.4) };
+    });
   }
   if (kind === 'wall' || kind === 'machine') {
     const { deep, top } = CONFIG.buildings[kind];
@@ -144,8 +170,9 @@ export class Route {
       const { front } = CONFIG.crates;
       // (-rz, rx) points back towards the player.
       const crates = trees.map((t, c) => (region.crates?.[i].includes(c) ? { x: t.x - frames[c].rz * front, z: t.z + frames[c].rx * front } : null));
-      const buildings = region.buildings?.[i];
-      const perches = buildings?.map((kind, c) => perchesOf(kind, trees[c], frames[c]));
+      const buildings = region.buildings?.[i] ?? undefined;
+      const perches = buildings?.map((kind, c) => (kind ? perchesOf(kind, trees[c], frames[c]) : []));
+      const closed = buildings?.map(runsOn);
       const bridges = region.bridges?.[i].map(([from, to]): [Point, Point] => {
         perches?.[from].push(bridgePerch(trees[from], trees[to], frames[from]));
         return [trees[from], trees[to]];
@@ -156,7 +183,7 @@ export class Route {
         perches?.[from].push(beltPerch(a, b, to, frames[from]));
         return [a, b];
       });
-      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates, buildings, perches, bridges, belts, reach: region.reach };
+      return { x: s.x, z: s.z, yaw: s.yaw, up: s.up ?? 0, tilt: s.tilt ?? 0, trees, frames, crates, buildings, perches, closed, bridges, belts, reach: region.reach };
     });
   }
 
@@ -166,8 +193,8 @@ export class Route {
     for (let i = 0; i < this.stops.length; i++) {
       const { time } = this.region.stops[i];
       if (t < start + time) {
-        const { x, z, yaw } = this.stops[i];
-        return { x, z, yaw, stop: i, gliding: false, leaving: false, progress: (t - start) / time, left: start + time - t };
+        const { x, z, yaw, up, tilt } = this.stops[i];
+        return { x, z, yaw, up, tilt, stop: i, gliding: false, leaving: false, progress: (t - start) / time, left: start + time - t };
       }
       start += time;
       const last = i === this.stops.length - 1;
@@ -178,12 +205,30 @@ export class Route {
     throw new Error('The route needs at least one stop');
   }
 
+  private slopes: { x: number; z: number; up: number }[] | null = null;
+
+  /** How much the snow rises or sinks here to carry the sledge: under the track, and gone well before the first hiding place. */
+  lift(x: number, z: number) {
+    if (this.stops.every((s) => !s.up)) return 0;
+    this.slopes ??= Array.from({ length: CONFIG.round.duration * 4 }, (_, i) => this.poseAt(i / 4)).map((p) => ({ x: p.x, z: p.z, up: p.up! }));
+    let [near, sum, weight] = [Infinity, 0, 0];
+    for (const s of this.slopes) {
+      const d = Math.hypot(x - s.x, z - s.z);
+      near = Math.min(near, d);
+      const w = Math.exp(-((d / 2) ** 2)) + 1e-9;
+      sum += s.up * w;
+      weight += w;
+    }
+    const k = Math.min(1, Math.max(0, (near - 1.5) / 5));
+    return (sum / weight) * (1 - k * k * (3 - 2 * k));
+  }
+
   private glidePose(from: number, progress: number, length: number): Pose {
     const { bend } = this.region;
     const a = this.stops[from];
     const leaving = from === this.stops.length - 1;
     const { right, forward, turn } = CONFIG.exit;
-    const b = leaving ? { ...ahead(a, right * bend, forward), yaw: a.yaw + turn * bend } : this.stops[from + 1];
+    const b = leaving ? { ...ahead(a, right * bend, forward), yaw: a.yaw + turn * bend, up: 0, tilt: 0 } : this.stops[from + 1];
     // The track leaves a stop straight ahead, then bends.
     const via = leaving ? ahead(a, bend, 4) : ahead(a, 4 * bend, 5);
     // The exit only speeds up; it is cut off before the sledge slows down again.
@@ -193,6 +238,8 @@ export class Route {
       x: curve(a.x, via.x, b.x),
       z: curve(a.z, via.z, b.z),
       yaw: mix(a.yaw, b.yaw, k),
+      up: mix(a.up, b.up, k),
+      tilt: mix(a.tilt, b.tilt, k),
       stop: leaving ? from : from + 1,
       gliding: true,
       leaving,
@@ -207,16 +254,18 @@ export class Route {
     return this.region.bend > 0 ? { inner: last, outer: 0 } : { inner: 0, outer: last };
   }
 
-  private run(fromStop: number, toStop: number, time: number): Run {
+  private run(fromStop: number, toStop: number, time: number, cover = this.edges(toStop).outer): Run {
     const from = this.stops[fromStop].frames[this.edges(fromStop).inner];
-    const cover = this.edges(toStop).outer;
     const to = this.stops[toStop].frames[cover];
     return { from: { x: from.ax, z: from.az }, to: { x: to.ax, z: to.az }, cover, time };
   }
 
   /** An elf races the sledge from one stop to the next. */
   runnerPath(toStop: number): Run {
-    return this.run(toStop - 1, toStop, CONFIG.glide.time - 0.6);
+    // Behind a snowbank he would be out of sight too soon, so he runs on and shows up again past the end of it.
+    const { outer } = this.edges(toStop);
+    const cover = this.stops[toStop].closed?.[outer] ? 1 : outer;
+    return this.run(toStop - 1, toStop, CONFIG.glide.time - 0.6, cover);
   }
 
   /** The sprint across the last stop. */

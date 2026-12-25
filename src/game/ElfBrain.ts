@@ -193,7 +193,7 @@ export class ElfBrain {
 
   /** Whether there is anywhere on this level to go at one of the trees or buildings. */
   private offers(cover: number, level: Level) {
-    if (this.stop.perches) return this.stop.perches[cover].some((p) => p.level === level);
+    if (this.stop.perches && this.stop.buildings?.[cover]) return this.stop.perches[cover].some((p) => p.level === level);
     return level === 'tree' || !!this.stop.crates?.[cover];
   }
 
@@ -577,11 +577,30 @@ export class ElfBrain {
     const lateral = (this.x - f.ax) * f.rx + (this.z - f.az) * f.rz;
     this.from = { x: this.x, z: this.z };
     this.to = { ...this.from };
-    if (Math.abs(lateral) < this.tuning.seatReach) {
-      const s = (Math.sign(lateral) || this.side) * this.tuning.seatReach;
+    // Beside a snowbank he moves up, or nobody else could look out there.
+    const seat = this.stop.closed?.[this.cover] ? CONFIG.buildings.bank.seat : this.tuning.seatReach;
+    if (Math.abs(lateral) < seat) {
+      const s = (Math.sign(lateral) || this.side) * seat;
       this.to = { x: f.ax + f.rx * s, z: f.az + f.rz * s };
     }
+    if (this.stop.up > 0) this.to = this.besideCover(this.to);
     this.enter('delivered', this.tuning.delightTime);
+  }
+
+  /** From a hill he can be hit over the top of something, but once he sits down it would hide him. */
+  private besideCover(at: { x: number; z: number }) {
+    const { x, z, trees, frames } = this.stop;
+    for (const [i, { rx, rz }] of frames.entries()) {
+      const away = Math.hypot(trees[i].x - x, trees[i].z - z);
+      // (rz, -rx) points away from the player.
+      const far = (at.x - x) * rz - (at.z - z) * rx;
+      const aside = (at.x - x) * rx + (at.z - z) * rz;
+      const clear = (1.2 * far) / away;
+      if (far <= away || Math.abs(aside) >= clear) continue;
+      const move = (Math.sign(aside) || 1) * clear - aside;
+      return { x: at.x + rx * move, z: at.z + rz * move };
+    }
+    return at;
   }
 
   /** Hit up high: down he comes, to open his parcel in the snow in front of the tree. */
@@ -675,10 +694,14 @@ export class ElfBrain {
       this.dashTo = others[Math.floor(this.random() * others.length)];
       this.side = this.dashTo > this.cover ? 1 : -1;
       // A feint: he shows on one side, then shoots out on the other.
-      if (this.kind === 'skitter') this.side = -this.side as 1 | -1;
+      if (this.kind === 'skitter' && this.stop.closed?.[this.cover] !== -this.side) this.side = -this.side as 1 | -1;
     }
     if (this.sideTaken(this.side)) {
-      if (this.sideTaken(-this.side)) return this.hide();
+      if (this.sideTaken(-this.side)) {
+        // At a snowbank there is only one side, but there is also the top.
+        if (this.stop.closed?.[this.cover] && this.levels.includes('crates')) this.level = 'crates';
+        return this.hide();
+      }
       this.side = -this.side as 1 | -1;
       this.dashTo = null;
     }
@@ -686,6 +709,7 @@ export class ElfBrain {
   }
 
   private sideTaken(side: number) {
+    if (this.stop.closed?.[this.cover] === side) return true;
     const f = this.stop.frames[this.cover];
     const s = side * this.tuning.peekReach;
     return this.occupied(f.ax + f.rx * s, f.az + f.rz * s, this);

@@ -45,7 +45,7 @@ describe('the long way round', () => {
       until(e, 'resting');
       const { frames } = e.stop;
       const s = [0.42, 1.05].map((y) => {
-        const eye = new Vector3(e.stop.x, CONFIG.eyeHeight, e.stop.z);
+        const eye = new Vector3(e.stop.x, CONFIG.eyeHeight + e.stop.up, e.stop.z);
         return resolveShot(new Ray(eye, new Vector3(e.x, y * e.tuning.scale, e.z).sub(eye).normalize()), trees, [e]).surface;
       });
       expect(s).toEqual(['elf', 'elf']);

@@ -13,7 +13,7 @@ const route = ROUTES[1];
 const trees = coversOf(route);
 const lights = route.stops.flatMap((s, i) => route.region.lanterns[i].map(([r, f]) => new StreetLight(s, r, f)));
 const aim = (s: Stop, x: number, y: number, z: number) => {
-  const eye = new Vector3(s.x, CONFIG.eyeHeight, s.z);
+  const eye = new Vector3(s.x, CONFIG.eyeHeight + s.up, s.z);
   return new Ray(eye, new Vector3(x, y, z).sub(eye).normalize());
 };
 const wick = (seed: number, stop = route.stops[seed % 3]) => new ElfBrain(seeded(seed * 331), stop, { kind: 'wick' });

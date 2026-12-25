@@ -551,8 +551,10 @@ export class Game {
     // The last one about, if he has his hands free.
     const last = this.elves.at(-1)?.brain;
     const brain = new ElfBrain(Math.random, last?.stop ?? this.route.stops[0], { kind: last?.kind === 'skitter' ? 'skitter' : 'pincher' });
-    const [right, ahead] = CONFIG.laugh.at;
-    const { x, z, yaw } = this.pose;
+    const { x, z, yaw, up = 0 } = this.pose;
+    const [right, near] = CONFIG.laugh.at;
+    // From a hill he would be below the picture.
+    const ahead = near + Math.max(0, up);
     brain.x = x + Math.cos(yaw) * right - Math.sin(yaw) * ahead;
     brain.z = z - Math.sin(yaw) * right - Math.cos(yaw) * ahead;
     brain.state = 'laughing';
@@ -824,8 +826,8 @@ export class Game {
     // The view follows the aim a little; it never turns freely.
     const { pose } = this;
     const bump = this.calm ? 0 : pose.gliding ? Math.sin(pose.progress * Math.PI) : this.chase ? (0.5 * this.chase.brain.speed) / CONFIG.run.speed : 0;
-    this.camera.position.set(pose.x, CONFIG.eyeHeight + Math.sin(this.time * 17) * 0.02 * bump, pose.z);
-    this.camera.rotation.set(-0.075 + y * 0.012, pose.yaw - x * 0.02, -0.05 * bump, 'YXZ');
+    this.camera.position.set(pose.x, CONFIG.eyeHeight + (pose.up ?? 0) + Math.sin(this.time * 17) * 0.02 * bump, pose.z);
+    this.camera.rotation.set(-0.075 + (pose.tilt ?? 0) + y * 0.012, pose.yaw - x * 0.02, -0.05 * bump, 'YXZ');
     this.camera.updateMatrixWorld();
     this.caster.setFromCamera(new Vector2(x, y), this.camera);
     this.caster.ray.at(16, this.aimPoint);
@@ -1705,7 +1707,7 @@ export class Game {
     if (result === 'overboard') {
       // He lands in the snow on this side of the sledge and is left behind with his parcel.
       const z = CONFIG.run.z;
-      const beside: Stop = { x: 0, z: 0, yaw: 0, trees: [{ x: point.x, z }], frames: [{ ax: point.x, az: z - 3.2, rx: 1, rz: 0 }] };
+      const beside: Stop = { x: 0, z: 0, yaw: 0, up: 0, tilt: 0, trees: [{ x: point.x, z }], frames: [{ ax: point.x, az: z - 3.2, rx: 1, rz: 0 }] };
       const elf = new ElfBrain(Math.random, beside, { kind: (['pincher', 'skitter', 'wick', 'pincher'] as const)[who as number] });
       elf.tumble(point.x, z, point.y - 1);
       this.addElf(elf);
@@ -1904,7 +1906,7 @@ export class Game {
           this.button.point(pan);
         }
       }
-      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(!e.brain.perchAt ? 'crates' : (['crates', 'windows', 'hatches', 'gaps'] as const)[this.round.wave.region]);
+      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(!e.brain.perchAt ? 'crates' : this.round.wave.region === 0 ? (e.brain.stop.buildings![e.brain.cover] === 'logs' ? 'logs' : 'bank') : (['windows', 'hatches', 'gaps'] as const)[this.round.wave.region - 1]);
       // His lantern squeaks as it flares up, well before he shows himself.
       if (e.brain.flaring && !e.warned) {
         e.warned = true;

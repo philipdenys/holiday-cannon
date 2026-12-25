@@ -79,7 +79,7 @@ export class Road {
       root.add(m);
     }
     for (let i = 0; i < 5; i++) {
-      const lantern = new Lantern(new StreetLight({ x: 0, z: 0, yaw: 0, trees: [], frames: [] }, -1, 20.5));
+      const lantern = new Lantern(new StreetLight({ x: 0, z: 0, yaw: 0, up: 0, tilt: 0, trees: [], frames: [] }, -1, 20.5));
       this.lanterns.push(lantern);
       this.passing.push({ object: lantern.root, x: (i * LOOP) / 5 });
       root.add(lantern.root);

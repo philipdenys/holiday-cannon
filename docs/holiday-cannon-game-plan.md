@@ -228,7 +228,7 @@ Full scope of V3:
 
 - **Three levels (built).** Elves also pop up over stacks of crates and burst out of the upper branches of pines. Start with waves 1.2 and 1.3; wave 1.1 stays on the ground. See "Three levels" in the bible. Elf position, hit detection, the postmark ring and the fall after a hit all need a height.
 - **The sorting barn (built)**, a 12-second drive-through between the Clearing and Lantern Row. Its hay bales and hayloft use the same levels.
-- New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. All four regions now have theirs.
+- New cover per region, so play is no longer only pine trees. See "Cover by region" in the bible. All four regions now have theirs. The Clearing also got three different heights, see [clearing-angles.md](clearing-angles.md).
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
 - Challenge waves. **Built:** four, see [challenge-waves.md](challenge-waves.md).
 - Unlockable cannon skins. **Built:** four, and the workshop where you choose. See [cannon-skins.md](cannon-skins.md).

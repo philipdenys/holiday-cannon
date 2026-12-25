@@ -1,7 +1,7 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, PointLight, Quaternion, Scene, Vector3,
 } from 'three';
-import { Belt, Building, clearOfHatches, createBridge, createHall, createHeapGeometry, createLoudspeakers, createMailboxRow } from '../entities/Buildings';
+import { Belt, Building, clearOfHatches, createBridge, createHall, createHeapGeometry, createLoudspeakers, createMailboxRow, createVillage } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
 import { createCrates } from '../entities/Crates';
 import { CONFIG } from '../game/config';
@@ -90,8 +90,18 @@ export class Environment {
     const geometry = createTreeGeometry(10, look);
     const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     route.stops.forEach((stop, s) =>
-      stop.buildings?.forEach((kind, i) => {
-        const at = stop.trees[i];
+      stop.trees.forEach((at, i) => {
+        const kind = stop.buildings?.[i];
+        if (!kind) {
+          const tree = new Mesh(geometry, material);
+          tree.position.set(at.x, 0, at.z);
+          tree.rotation.y = this.trees.length * 1.3;
+          tree.castShadow = tree.receiveShadow = true;
+          tree.updateMatrixWorld();
+          this.trees.push(tree);
+          scene.add(tree);
+          return;
+        }
         const building = new Building(kind, look, NAMES[s][i]);
         building.mesh.position.set(at.x, 0, at.z);
         building.mesh.rotation.y = Math.atan2(stop.x - at.x, stop.z - at.z);
@@ -101,15 +111,6 @@ export class Environment {
         scene.add(building.mesh);
       }),
     );
-    if (!this.buildings.length) this.covers.forEach((c, i) => {
-      const tree = new Mesh(geometry, material);
-      tree.position.set(c.x, 0, c.z);
-      tree.rotation.y = i * 1.3;
-      tree.castShadow = tree.receiveShadow = true;
-      tree.updateMatrixWorld();
-      this.trees.push(tree);
-      scene.add(tree);
-    });
 
     for (const stop of route.stops) {
       stop.crates?.forEach((c) => {
@@ -140,7 +141,7 @@ export class Environment {
     const spots: Matrix4[] = [];
     const heaps: Matrix4[] = [];
     const add = (x: number, z: number, s: number, stop: { x: number; z: number }) => {
-      if (this.inPlay(x, z)) return;
+      if (this.inPlay(x, z) || this.beforeVillage(x, z)) return;
       // In the depot yard most of what stands about is mail, turned towards whoever passes.
       if (route.region.yard && rnd() < 0.55) {
         const turn = Math.atan2(stop.x - x, stop.z - z) + (rnd() - 0.5) * 0.5;
@@ -192,7 +193,7 @@ export class Environment {
     // The two tracks mirror each other, so the same snow drifts fit both.
     for (const [x, z, s] of [[-4.5, -1.5, 1.1], [4.2, -3.2, 0.8], [-9, -4, 1.3], [2.4, -14.5, 0.9], [9.5, -4.5, 1], [24.5, 3.8, 1], [21, -4.6, 0.8], [30.5, 22.5, 0.9], [36.5, 14.5, 1.1]]) {
       const m = new Mesh(new IcosahedronGeometry(s, 1), flat(look.snow));
-      m.position.set(x * route.region.bend, -0.12 * s, z);
+      m.position.set(x * route.region.bend, route.lift(x * route.region.bend, z) - 0.12 * s, z);
       m.scale.set(1.7, 0.34, 1);
       m.receiveShadow = true;
       mounds.add(m);
@@ -218,6 +219,13 @@ export class Environment {
       }
     });
 
+    if (this.village) {
+      const homes = createVillage(look.snow);
+      homes.position.set(this.village.x, this.height(this.village.x, this.village.z) - 0.2, this.village.z);
+      homes.rotation.y = this.village.yaw;
+      scene.add(homes);
+    }
+
     if (this.lights.length) {
       this.beam = new PointLight(COLORS.lantern, 0, 16, 1);
       scene.add(this.beam);
@@ -238,7 +246,7 @@ export class Environment {
       const { wide, tall } = CONFIG.buildings.hollow;
       const kinds = route.stops.flatMap((s) => s.buildings ?? []);
       this.trees.forEach((tree, i) => {
-        const labels = new Labels(hang(rnd, 13, clearOfHatches(kinds[i])));
+        const labels = new Labels(hang(rnd, 13, clearOfHatches(kinds[i]!)));
         labels.mesh.scale.set(wide, tall, wide);
         this.labels.push(labels);
         tree.add(labels.mesh);
@@ -323,6 +331,20 @@ export class Environment {
     this.sunrise = 0;
   }
 
+  /** Where the lights of the next region are. */
+  private get village() {
+    const { village } = this.route.region;
+    if (!village) return null;
+    const stop = this.route.stops[village.stop];
+    return { ...ahead(stop, ...village.at), yaw: stop.yaw, stop };
+  }
+
+  /** True where a backdrop tree would hide those lights. */
+  private beforeVillage(x: number, z: number) {
+    const v = this.village;
+    return !!v && distanceToLine(x, z, v.x, v.z, v.stop.x, v.stop.z) < 1 + 0.12 * Math.hypot(x - v.stop.x, z - v.stop.z);
+  }
+
   /** True where a backdrop tree would get in the way of play. */
   private inPlay(x: number, z: number) {
     const atStop = this.route.stops.some((s) => {
@@ -335,7 +357,7 @@ export class Environment {
     return atStop || this.glimpses.some((g) => distanceToLine(x, z, g.x, g.z, g.rx, g.rz) < 3.2);
   }
 
-  /** Flat wherever the sledge and elves go, gently rolling beyond. */
+  /** Flat wherever elves go and gently rolling beyond, with a rise or a dip under the sledge. */
   private height(x: number, z: number) {
     let gap = Infinity;
     for (const s of this.route.stops) {
@@ -345,7 +367,7 @@ export class Environment {
     // The barn stands behind the first stop of Lantern Row.
     if (this.region === CONFIG.barn.wave.region) gap = Math.min(gap, distanceToLine(x, z, 0, 6, 0, 50) - 12);
     for (const g of this.glimpses) gap = Math.min(gap, distanceToLine(x, z, g.x, g.z, g.rx, g.rz) - 4);
-    return Math.min(1, Math.max(0, gap / 10)) * (0.9 + Math.sin(x * 0.35) * 0.6 + Math.cos(z * 0.4 + x * 0.1) * 0.6);
+    return this.route.lift(x, z) + Math.min(1, Math.max(0, gap / 10)) * (0.9 + Math.sin(x * 0.35) * 0.6 + Math.cos(z * 0.4 + x * 0.1) * 0.6);
   }
 
   /** Opens the doors and shutters someone is about to use, and closes the others. */

@@ -3,6 +3,13 @@ import type { Stop } from './route';
 
 type Point = { x: number; z: number };
 
+/** How high loose snow hangs at a cover, or null where there is nothing for it to hang on. */
+export function loadHeight(stop: Stop, cover: number): number | null {
+  const kind = stop.buildings?.[cover];
+  if (!kind) return CONFIG.snowLoad.height;
+  return kind === 'logs' || kind === 'leftBank' || kind === 'rightBank' ? null : CONFIG.buildings[kind].load;
+}
+
 /** Snow piled on one branch, above the spot where someone leans out. Knows nothing about rendering. */
 export class SnowLoad {
   /** 0 just after it fell, 1 when it can be shot down again. */
@@ -10,9 +17,9 @@ export class SnowLoad {
 
   constructor(readonly stop: Stop, readonly cover: number, readonly side: 1 | -1) {}
 
-  /** One loaded branch per cover tree, on a side that differs from round to round. */
+  /** One loaded branch per cover that has any, on a side that differs from round to round. */
   static scatter(stops: Stop[], random: Random) {
-    return stops.flatMap((stop) => stop.frames.map((_, i) => new SnowLoad(stop, i, random() < 0.5 ? 1 : -1)));
+    return stops.flatMap((stop) => stop.frames.flatMap((_, i) => (loadHeight(stop, i) === null ? [] : new SnowLoad(stop, i, random() < 0.5 ? 1 : -1))));
   }
 
   get ready() {
@@ -24,8 +31,7 @@ export class SnowLoad {
     const { x, z } = this.stop.trees[this.cover];
     const { rx, rz } = this.stop.frames[this.cover];
     const reach = CONFIG.snowLoad.reach * this.side;
-    const kind = this.stop.buildings?.[this.cover];
-    return { x: x + rx * reach, y: kind ? CONFIG.buildings[kind].load : CONFIG.snowLoad.height, z: z + rz * reach };
+    return { x: x + rx * reach, y: loadHeight(this.stop, this.cover) ?? 0, z: z + rz * reach };
   }
 
   /** Where it lands: the spot beside the tree where elves lean out. */

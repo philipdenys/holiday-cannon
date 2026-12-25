@@ -11,7 +11,7 @@ import { coversOf } from './covers';
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const route = ROUTES[2];
 const blocks = coversOf(route);
-const eye = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight, s.z);
+const eye = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight + s.up, s.z);
 const aim = (s: Stop, x: number, y: number, z: number) => new Ray(eye(s), new Vector3(x, y, z).sub(eye(s)).normalize());
 const stacker = (seed: number) => new ElfBrain(seeded(seed * 7654321), route.stops[seed % 3], { kind: 'stacker' });
 const step = (e: ElfBrain) => {

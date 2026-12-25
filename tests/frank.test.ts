@@ -120,7 +120,7 @@ describe('A Frank', () => {
       for (let i = 0; i < 2; i++) franks.push(new FrankBrain(seeded(seed * 1234567 + i), stop, () => elves, 1, () => franks));
       const [a, b] = franks;
       expect(a.heading).toBe(-b.heading);
-      const eye = new Vector3(stop.x, CONFIG.eyeHeight, stop.z);
+      const eye = new Vector3(stop.x, CONFIG.eyeHeight + stop.up, stop.z);
       const known = new Set<FrankBrain>();
       for (let i = 0; i < 60 * 25; i++) {
         for (const e of elves) {

@@ -83,14 +83,17 @@ type Spot = [right: number, ahead: number];
 export type Region = {
   name: string;
   bend: 1 | -1;
-  stops: { x: number; z: number; yaw: number; time: number; trees: Spot[] }[];
+  /** `up`: how much higher the sledge stands than the snow around it. `tilt`: how far the view looks up, in radians. */
+  stops: { x: number; z: number; yaw: number; time: number; trees: Spot[]; up?: number; tilt?: number }[];
   /** Street lanterns and signposts, per stop. */
   lanterns: Spot[][];
   signs: Spot[][];
   /** Trees with a stack of crates in front, per stop. Only there in waves that use them. */
   crates?: number[][];
-  /** Buildings on the spots of the trees, per stop. */
-  buildings?: ('cottage' | 'stall' | 'cart' | 'hollow' | 'post' | 'wall' | 'machine')[][];
+  /** What stands on the spots of the trees, per stop. A pine where it says null, and everywhere at a stop without a list. */
+  buildings?: (('cottage' | 'stall' | 'cart' | 'hollow' | 'post' | 'wall' | 'machine' | 'logs' | 'leftBank' | 'rightBank')[] | ('logs' | 'leftBank' | 'rightBank' | null)[] | null)[];
+  /** Lights of the next region, far beyond one of the stops. */
+  village?: { stop: number; at: Spot };
   /** Rope bridges per stop, each as [tree an elf comes from, tree it leads to]. */
   bridges?: number[][][];
   /** Conveyor belts per stop, each as [cover an elf rides from, cover it carries him to]. */
@@ -504,7 +507,7 @@ export const CONFIG = {
     height: 0.8,
     spots: [
       [[-2.6, 8.4], [2.2, 10.2]],
-      [[-1.8, 9.3], [3.1, 8.6]],
+      [[-5.6, 10.4], [2.8, 10.4]],
       [[-3.2, 8.6], [4.2, 9.6]],
     ],
   },
@@ -542,6 +545,11 @@ export const CONFIG = {
     post: { front: 3.3, edge: 1.42, load: 5 },
     /** The depot yard. Both are `top` high and hide an elf on a belt. */
     wall: { half: 1.6, deep: 0.9, top: 3.9, gap: { x: 0.5, wide: 1.05, edge: 1.3, tall: 1.4 }, load: 4.15 },
+    /** The Clearing. Logs are stacked `rows` high, turned a little, and hide an elf from above as well. */
+    logs: { radius: 0.38, long: 2.2, rows: [4, 3, 2, 1], turn: 0.25, top: 2.76 },
+    /** A snowbank: `wide`, `high` and `deep` from its middle, which lies `off` towards the edge of the view. Nobody can lean out on that side.
+     *  Elves look over the top at `spots`, measured the same way. `seat` is how far from it one sits with his present. */
+    bank: { wide: 5, high: 2.95, deep: 2.2, off: 3.2, spots: [0.1, 1.9], seat: 4.2 },
     machine: { half: 1.6, deep: 0.9, top: 3.9, shutter: { wide: 1.3, edge: 1.2, tall: 1.4 }, load: 4.15 },
   },
   /** The eleven of wave 3.2, in a curve `radius` from the second stop: how many, between which angles. Low enough to hide nobody.
@@ -619,12 +627,15 @@ export const CONFIG = {
       bend: 1,
       stops: [
         { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.6, 15], [-0.4, 17], [6.2, 14.5]] },
-        { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-5.4, 11.5], [0.7, 16], [5.8, 11]] },
-        { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-6.4, 14], [0, 15.5], [6.2, 14]] },
+        { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-7, 17.5], [-2.2, 12.5], [5.6, 20]], up: 3, tilt: -0.17 },
+        { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-5.8, 13.5], [0, 18], [6, 14.5]], up: -1, tilt: 0.09 },
       ],
       lanterns: [[], [], []],
       signs: [[], [], []],
-      crates: [[2], [1, 2], [0, 1]],
+      crates: [[2], [], [1]],
+      // An open field, a hill to look down from, and a lane between two snowbanks.
+      buildings: [null, [null, 'logs', null], ['leftBank', null, 'rightBank']],
+      village: { stop: 1, at: [0.8, 54] },
     },
     {
       // Bends the other way, with trees at more different distances than in the Clearing.

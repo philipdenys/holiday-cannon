@@ -36,7 +36,7 @@ export function travelled(t: number) {
 function stopAt(x: number, d: number): Stop {
   const at = inBarn(x, d);
   const frame = { ax: at.x, az: at.z, rx: 1, rz: 0 };
-  return { x: 0, z: at.z + 8, yaw: 0, trees: [at, at, at], frames: [frame, frame, frame] };
+  return { x: 0, z: at.z + 8, yaw: 0, up: 0, tilt: 0, trees: [at, at, at], frames: [frame, frame, frame] };
 }
 
 /** A raccoon jumps off a beam, looks up at the sledge and waddles out of the way. */
@@ -45,7 +45,7 @@ class BeamRaccoon extends CritterBrain {
     const { from, to, d } = barn.raccoon;
     const [a, b] = [inBarn(from, d), inBarn(to, d)];
     const frames = [a, b].map(({ x, z }) => ({ ax: x, az: z, rx: Math.sign(to - from), rz: 0 }));
-    super('raccoon', { x: 0, z: a.z + 8, yaw: 0, trees: [a, b], frames }, 0, 1);
+    super('raccoon', { x: 0, z: a.z + 8, yaw: 0, up: 0, tilt: 0, trees: [a, b], frames }, 0, 1);
   }
 
   get y() {

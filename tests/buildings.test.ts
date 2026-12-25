@@ -7,7 +7,7 @@ import { inSight, resolveShot } from '../src/systems/shooting';
 import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const eyeOf = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight, s.z);
+const eyeOf = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight + s.up, s.z);
 const aim = (s: Stop, x: number, y: number, z: number) => new Ray(eyeOf(s), new Vector3(x, y, z).sub(eyeOf(s)).normalize());
 const step = (e: ElfBrain) => {
   e.ringLeft = 3;

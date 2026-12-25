@@ -1,12 +1,12 @@
 import { Mesh, Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createCratesGeometry } from '../src/entities/Crates';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG, type ElfKind, type Level } from '../src/game/config';
 import { ElfBrain, type ElfState } from '../src/game/ElfBrain';
 import { ROUTES, type Stop } from '../src/game/route';
 import { SnowLoad } from '../src/game/SnowLoad';
 import { inSight, resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const route = ROUTES[0];
@@ -17,14 +17,13 @@ const place = (geometry: Mesh['geometry'], c: { x: number; z: number }, turn = 0
   m.updateMatrixWorld();
   return m;
 };
-const pine = createTreeGeometry();
 const stack = createCratesGeometry();
 const stacks = route.stops.flatMap((s) => s.crates!.flatMap((c) => (c ? [{ s, c }] : [])));
 const blocks = [
-  ...route.stops.flatMap((s) => s.trees).map((c) => place(pine, c)),
+  ...coversOf(route),
   ...stacks.map(({ s, c }) => Object.assign(place(stack, c, Math.atan2(s.x - c.x, s.z - c.z)), { userData: { crates: true } })),
 ];
-const eye = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight, s.z);
+const eye = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight + s.up, s.z);
 const aim = (s: Stop, x: number, y: number, z: number) => new Ray(eye(s), new Vector3(x, y, z).sub(eye(s)).normalize());
 const all: Level[] = ['ground', 'crates', 'tree'];
 const elf = (seed: number, level: Level, kind: ElfKind = 'pincher', levels: Level[] = [level], carrying = false) => new ElfBrain(seeded(seed * 7654321), route.stops[seed % 3], { kind, level, levels, carrying });
@@ -122,7 +121,8 @@ describe('Three levels', () => {
       expect(seen.has('ground')).toBe(false);
       if (seen.size === 2) climbed++;
     }
-    expect(climbed).toBeGreaterThan(10);
+    // Only where crates stand in front of a pine, which is not at the hill.
+    expect(climbed).toBeGreaterThan(6);
   });
 
   it('gets away upwards: back into hiding and out of the game', () => {

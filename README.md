@@ -60,7 +60,9 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 
 Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions; from wave 1.2 an owl and a badger join them. If you lose, an elf comes to laugh at you before the results; a press sends you on.
 
-Elves show themselves at three heights. In 1.1 they stay beside the trees. From 1.2 they also pop up over stacks of crates or jump on top, and in 1.3 they burst out of the branches as well, a moment after snow sprinkles down. The next elf usually picks a different height from the last. One who is hit up in a tree slides down and opens his parcel in the snow.
+The three stops of the Clearing differ in height and cover: an open field with pines, a hill where you look down on a pile of firewood, with the lights of Lantern Row far away, and a lane between two snowbanks. See [clearing-angles.md](docs/clearing-angles.md).
+
+Elves show themselves at three heights. In 1.1 they stay on the ground. From 1.2 they also pop up over crates, firewood and snowbanks, or jump on top, and in 1.3 they burst out of the branches as well, a moment after snow sprinkles down. The next elf usually picks a different height from the last. One who is hit up in a tree slides down and opens his parcel in the snow.
 
 Every cover tree has one branch heavy with snow. Shoot it and the snow buries whoever leans out below for two seconds, with his ring paused; an elf hiding behind that tree comes to look.
 

@@ -11,7 +11,7 @@ const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21
 const stop = ROUTES[2].stops[0];
 const covers = coversOf(ROUTES[2]);
 const T = CONFIG.thimble;
-const eye = new Vector3(stop.x, CONFIG.eyeHeight, stop.z);
+const eye = new Vector3(stop.x, CONFIG.eyeHeight + stop.up, stop.z);
 const shootAt = (b: ThimbleBrain, { x, y, z }: { x: number; y: number; z: number }) => resolveThimbleShot(new Ray(eye, new Vector3(x, y, z).sub(eye).normalize()), covers, b);
 const until = (b: ThimbleBrain, ...states: ThimbleState[]) => {
   for (let i = 0; i < 9000 && !states.includes(b.state); i++) b.update(1 / 60);

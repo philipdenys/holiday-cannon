@@ -1,6 +1,5 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { BossBrain, type BossState } from '../src/game/BossBrain';
 import { CONFIG } from '../src/game/config';
 import { ElfBrain } from '../src/game/ElfBrain';
@@ -8,20 +7,15 @@ import { Progress } from '../src/game/Progress';
 import { Round } from '../src/game/Round';
 import { ROUTES } from '../src/game/route';
 import { resolveBossShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const STOPS = ROUTES[0].stops;
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const stop = STOPS[0];
-const geometry = createTreeGeometry();
-const trees = STOPS.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
+const trees = coversOf(ROUTES[0]);
 const shootAt = (boss: BossBrain, { x, y, z }: { x: number; y: number; z: number }) => {
-  const eye = new Vector3(stop.x, CONFIG.eyeHeight, stop.z);
+  const eye = new Vector3(stop.x, CONFIG.eyeHeight + stop.up, stop.z);
   return resolveBossShot(new Ray(eye, new Vector3(x, y, z).sub(eye).normalize()), trees, boss).surface;
 };
 const until = (boss: BossBrain, state: BossState) => {

@@ -1,6 +1,5 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG } from '../src/game/config';
 import { CritterBrain, type CritterKind, type CritterState } from '../src/game/CritterBrain';
 import { ElfBrain } from '../src/game/ElfBrain';
@@ -8,17 +7,12 @@ import { OwlBrain } from '../src/game/OwlBrain';
 import { ROUTES, type Stop } from '../src/game/route';
 import { SnowLoad } from '../src/game/SnowLoad';
 import { resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const STOPS = ROUTES[0].stops;
 
-const EYE = (stop: Stop) => new Vector3(stop.x, CONFIG.eyeHeight, stop.z);
-const geometry = createTreeGeometry();
-const trees = STOPS.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
+const EYE = (stop: Stop) => new Vector3(stop.x, CONFIG.eyeHeight + stop.up, stop.z);
+const trees = coversOf(ROUTES[0]);
 const KINDS: CritterKind[] = ['raccoon', 'hare', 'badger'];
 const PATHS = STOPS.flatMap((stop) => [[0, 1], [1, 0], [1, 2], [2, 1]].map(([from, to]) => ({ stop, from, to })));
 
@@ -27,7 +21,7 @@ function runUntil(c: CritterBrain, state: CritterState) {
   expect(c.state).toBe(state);
 }
 const shoot = (c: CritterBrain, elves: ElfBrain[] = []) => {
-  const eye = new Vector3(c.stop.x, CONFIG.eyeHeight, c.stop.z);
+  const eye = new Vector3(c.stop.x, CONFIG.eyeHeight + c.stop.up, c.stop.z);
   return resolveShot(new Ray(eye, new Vector3(c.x, c.y + 0.5, c.z).sub(eye).normalize()), trees, elves, [c]);
 };
 
@@ -36,13 +30,13 @@ describe('CritterBrain', () => {
     for (const kind of KINDS) {
       for (const { stop, from, to } of PATHS) {
         const c = new CritterBrain(kind, stop, from, to);
-        expect(shoot(c).surface).toBe('tree');
+        expect(shoot(c).surface).toMatch(/tree|crates/);
         let seen = 0;
         while (c.state !== 'gone') {
           c.update(1 / 60);
           if (shoot(c).critter) seen += 1 / 60;
         }
-        expect(shoot(c).surface).toBe('tree');
+        expect(shoot(c).surface).toMatch(/tree|crates/);
         expect(seen).toBeGreaterThan(0.6);
       }
     }

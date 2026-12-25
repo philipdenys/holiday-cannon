@@ -24,8 +24,10 @@ describe('opened mail', () => {
         const near = Math.hypot(s.x - s.stop.x, s.z - s.stop.z);
         const far = Math.hypot(f.ax - s.stop.x, f.az - s.stop.z);
         // Height at the elf's distance that lines up with the top of the gift.
-        const reach = CONFIG.eyeHeight - ((CONFIG.eyeHeight - CONFIG.openedMail.height) * far) / near;
-        expect(reach).toBeLessThan(0.1);
+        const eye = CONFIG.eyeHeight + s.stop.up;
+        const reach = eye - ((eye - CONFIG.openedMail.height) * far) / near;
+        // From the low lane it may cover his boots, no more.
+        expect(reach).toBeLessThan(s.stop.up < 0 ? 0.4 : 0.1);
       }
     }
   });

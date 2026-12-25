@@ -12,7 +12,7 @@ const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21
 const route = ROUTES[1];
 const trees = coversOf(route);
 const aim = (s: Stop, x: number, y: number, z: number) => {
-  const eye = new Vector3(s.x, CONFIG.eyeHeight, s.z);
+  const eye = new Vector3(s.x, CONFIG.eyeHeight + s.up, s.z);
   return new Ray(eye, new Vector3(x, y, z).sub(eye).normalize());
 };
 const elf = (seed: number, kind: ElfKind, stop = route.stops[seed % 3]) => new ElfBrain(seeded(seed * 331), stop, { kind });
@@ -88,7 +88,7 @@ describe('Skitter', () => {
   it('is only marked by the ring while he can be seen', () => {
     for (let seed = 1; seed < 20; seed++) {
       const e = elf(seed, 'skitter');
-      const eye = new Vector3(e.stop.x, CONFIG.eyeHeight, e.stop.z);
+      const eye = new Vector3(e.stop.x, CONFIG.eyeHeight + e.stop.up, e.stop.z);
       expect(inSight(eye, trees, e)).toBe(false);
       until(e, 'exposed');
       expect(inSight(eye, trees, e)).toBe(true);

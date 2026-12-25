@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../game/config';
 import { bridgeHeight, mailboxSpots, type BuildingKind, type Perch } from '../game/route';
@@ -43,7 +43,7 @@ export class Kit {
 }
 
 type Tints = { tree: string; snow: string };
-const { cottage, stall, cart, hollow, post, wall, machine } = CONFIG.buildings;
+const { cottage, stall, cart, hollow, post, wall, machine, logs, bank } = CONFIG.buildings;
 
 /** A small elf cottage, gable to the street: door on the left, window on the right, and a chimney wide enough for an elf. */
 function cottageGeometry(snow: string) {
@@ -247,6 +247,50 @@ function machineGeometry(snow: string) {
   return k.geometry();
 }
 
+/** Firewood for a winter that nobody came back for. The sawn ends face the sledge. */
+function logsGeometry(snow: string) {
+  const k = new Kit();
+  const { radius: r, long, rows, turn } = logs;
+  rows.forEach((count, row) => {
+    for (let i = 0; i < count; i++) {
+      const [x, y] = [(i - (count - 1) / 2) * r * 2.04, r + row * r * 1.76];
+      // No two are quite as long.
+      const end = long / 2 + ((row * 5 + i * 3) % 4) * 0.05;
+      k.add(paint(new CylinderGeometry(r, r, end * 2, 8).toNonIndexed().rotateX(Math.PI / 2).translate(x, y, 0), COLORS.woodDark));
+      for (const s of [-1, 1]) k.wheel(COLORS.parcel, [x, y, s * end], r * 0.84, 0.03).wheel(COLORS.wood, [x, y, s * (end + 0.01)], r * 0.4, 0.03);
+    }
+  });
+  // Snow on the top row, and on what sticks out below it.
+  k.lump(snow, [0, logs.top - 0.1, 0], [r * 0.95, 0.16, long / 2 + 0.04]);
+  rows.slice(0, -1).forEach((count, row) => {
+    for (const s of [-1, 1]) k.lump(snow, [s * ((count - 1) / 2) * r * 2.12, r * 1.95 + row * r * 1.76, 0], [r * 0.62, 0.11, long / 2 + 0.02]);
+  });
+  return k.geometry().rotateY(turn);
+}
+
+/** Snow a plough left beside the road: rounded at the end near the middle of the view, and running on past the other edge. */
+const bankGeometry = (away: 1 | -1) => (snow: string) => {
+  const k = new Kit();
+  const { wide, high, deep, off } = bank;
+  k.add(paint(new IcosahedronGeometry(1, 3).scale(wide, high, deep).translate(away * off, 0, 0), snow));
+  k.lump(snow, [away * (off + 1.2), 0, 1.5], [3.4, 0.9, 1.6]).lump(snow, [away * (off + 5), 0, -0.6], [4, 2.1, 2.2]);
+  return k.geometry();
+};
+
+/** Cottages with their lights on, too far away to see more of them. */
+export function createVillage(snow: string) {
+  const root = new Group();
+  const k = new Kit();
+  const lit = new Kit();
+  for (const [x, z, s] of [[-5.2, 1, 1], [-2.6, -1, 1.25], [0.3, 0.6, 1], [2.7, -1.2, 1.35], [5.3, 0.4, 1.05]]) {
+    k.box('#2A3A60', [x, s, z], [2 * s, 2 * s, 1.6 * s]).box(snow, [x - 0.56 * s, 2.3 * s, z], [1.5 * s, 0.2 * s, 1.9 * s], [0, 0, 0.7]).box(snow, [x + 0.56 * s, 2.3 * s, z], [1.5 * s, 0.2 * s, 1.9 * s], [0, 0, -0.7]);
+    for (const w of [-0.42, 0.42]) lit.box(COLORS.lantern, [x + w * s, 1.05 * s, z + 0.82 * s], [0.42 * s, 0.56 * s, 0.05]);
+  }
+  // The lights reach further than the houses.
+  root.add(new Mesh(k.geometry(), material), new Mesh(lit.geometry(), new MeshBasicMaterial({ vertexColors: true, fog: false })));
+  return root;
+}
+
 /** A heap of undelivered mail for the background. Seen from the front only. */
 export function createHeapGeometry(snow: string) {
   const k = new Kit();
@@ -401,7 +445,7 @@ export const clearOfHatches = (kind: BuildingKind) => {
     z < 0 || Math.abs(x) * hollow.wide > hollow.half + 0.35 || hatches.every(({ edge }) => y * hollow.tall < edge - 0.6 || y * hollow.tall > edge + hollow.opening + 0.55);
 };
 
-const make = { cottage: cottageGeometry, stall: stallGeometry, cart: cartGeometry, hollow: hollowGeometry, post: postGeometry, wall: wallGeometry, machine: machineGeometry };
+const make = { cottage: cottageGeometry, stall: stallGeometry, cart: cartGeometry, hollow: hollowGeometry, post: postGeometry, wall: wallGeometry, machine: machineGeometry, logs: logsGeometry, leftBank: bankGeometry(-1), rightBank: bankGeometry(1) };
 
 /** What a parcel and the eye meet; the same shape on screen and in the rules. */
 export const createBuildingGeometry = (kind: BuildingKind, { snow, tree }: Tints = COLORS) => make[kind](snow, tree);
