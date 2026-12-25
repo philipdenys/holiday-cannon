@@ -52,7 +52,9 @@ export type Region = {
   /** Trees with a stack of crates in front, per stop. Only there in waves that use them. */
   crates?: number[][];
   /** Buildings on the spots of the trees, per stop. */
-  buildings?: ('cottage' | 'stall' | 'cart')[][];
+  buildings?: ('cottage' | 'stall' | 'cart' | 'hollow' | 'post')[][];
+  /** Rope bridges per stop, each as [tree an elf comes from, tree it leads to]. */
+  bridges?: number[][][];
   /** How far elves lean out beside them: a wall hides more than a pine. */
   reach?: number;
   /** Stolen labels hang on every tree. */
@@ -298,7 +300,13 @@ export const CONFIG = {
     /** Seconds between the giggle, when the shutters open, and the elf. */
     warning: 0.55,
     cart: { half: 1.6, deep: 0.85, side: { edge: 1.45 }, heap: { y: 2.55 }, load: 2.95 },
+    /** Giant pines of the Sorting Pines: a pine this much wider and taller, with hatches `front` of its middle. */
+    hollow: { wide: 1.08, tall: 1.4, half: 0.58, opening: 1.2, low: { edge: 0.95, front: 2 }, high: { edge: 3.2, front: 1.7 }, load: 5 },
+    /** The same pine, with a row of mailboxes instead of the low hatch. */
+    post: { front: 3.3, edge: 1.42, load: 5 },
   },
+  /** Rope bridges: height at the trees, how far they sag, and how far out an elf runs. */
+  bridge: { height: 3.3, sag: 0.35, half: 0.42, out: 2.75 },
   levels: {
     /** Chance that the next elf picks a different level from the last one. */
     change: 0.85,
@@ -378,12 +386,15 @@ export const CONFIG = {
       name: 'The Sorting Pines',
       bend: 1,
       stops: [
-        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.4, 15.5], [0.4, 14], [6.5, 16.5]] },
-        { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-5.6, 12], [0.4, 15], [5.8, 11.5]] },
-        { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-6.2, 14.5], [0.3, 16.5], [6.4, 13.5]] },
+        { x: 0, z: 6, yaw: 0, time: 16, trees: [[-6.4, 15.5], [0.4, 16.5], [6.5, 16.5]] },
+        { x: 15, z: 1, yaw: -1.15, time: 16, trees: [[-6, 13.5], [0.4, 17], [6.1, 13.2]] },
+        { x: 25.7, z: 12.65, yaw: -2.3, time: 16, trees: [[-6.2, 14.5], [0.3, 17], [6.4, 14]] },
       ],
       lanterns: [[], [], []],
       signs: [[], [], []],
+      buildings: [['hollow', 'post', 'hollow'], ['post', 'hollow', 'hollow'], ['hollow', 'hollow', 'post']],
+      bridges: [[[0, 1]], [[2, 1]], [[0, 1], [2, 1]]],
+      reach: 2.8,
       labels: true,
     },
   ] as Region[],
@@ -404,7 +415,7 @@ export const CONFIG = {
     { name: '2.2', title: 'Wicks', region: 1, pace: [1, 1.05, 1.1], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.25, wicks: 0.5, levels: ['ground', 'crates', 'tree'], stars: [11, 16], oldNames: true, note: 'Names on the old signposts. Elf names.' },
     { name: '2.3', title: 'The long way round', region: 1, pace: [0.95, 1, 1.05], dash: 1.1, crew: [2, 2, 2], stolen: 0.4, skitters: 0.25, wicks: 0.25, levels: ['ground', 'ground', 'crates', 'tree'], stars: [12, 17], crossings: true, oldNames: true, stampTalk: true, note: 'Asked about the stamp. Radio trouble, apparently.' },
     { name: 'Boss 2', title: 'The Label Run', region: 1, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [15, 35], boss: true, chase: true, duration: 90, lost: 'The labels got away', note: 'No presents aboard. Labels, sorted by name.' },
-    { name: '3.1', title: 'Hatstands', region: 2, pace: [0.85, 0.9, 0.95], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, wicks: 0.1, hatstands: 0.5, stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
+    { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
   ] as Wave[],
 };
 

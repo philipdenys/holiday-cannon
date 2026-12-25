@@ -3,7 +3,7 @@ import { CONFIG, type Level, type Region } from './config';
 type Point = { x: number; z: number };
 /** Hiding spot (a) behind a tree as seen from the stop, and the player's right (r) there. */
 type Frame = { ax: number; az: number; rx: number; rz: number };
-export type BuildingKind = 'cottage' | 'stall' | 'cart';
+export type BuildingKind = 'cottage' | 'stall' | 'cart' | 'hollow' | 'post';
 type Spot = Point & { y: number };
 /** A place in or on a building where an elf shows himself. */
 export type Perch = {
@@ -18,7 +18,7 @@ export type Perch = {
   /** Where he sits after a hit. */
   land: Point;
 };
-export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: BuildingKind[]; perches?: Perch[][]; /** How far elves lean out here, if more than usual. */ reach?: number };
+export type Stop = { x: number; z: number; yaw: number; trees: Point[]; frames: Frame[]; /** Middle of the crates in front of each tree, if any. */ crates?: (Point | null)[]; /** Buildings instead of trees, and where elves appear in each. */ buildings?: BuildingKind[]; perches?: Perch[][]; /** Ends of each rope bridge. */ bridges?: [Point, Point][]; /** How far elves lean out here, if more than usual. */ reach?: number };
 export type Pose = {
   x: number;
   z: number;
@@ -54,7 +54,7 @@ function frame(tree: Point, eye: Point): Frame {
 function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
   // (-rz, rx) points back towards the player.
   const spot = (x: number, z: number) => ({ x: at.x + rx * x - rz * z, z: at.z + rz * x + rx * z });
-  const { cottage, stall, cart } = CONFIG.buildings;
+  const { cottage, stall, cart, hollow, post } = CONFIG.buildings;
   if (kind === 'cottage') {
     const { deep, door, window, chimney } = cottage;
     return [
@@ -70,11 +70,33 @@ function perchesOf(kind: BuildingKind, at: Point, { rx, rz }: Frame): Perch[] {
       { name: 'awning', level: 'tree', hide: { ...spot(0.5, -1.5), y: 0.9 }, show: { ...spot(0.5, 0.1), y: roof + 0.06 }, over: true, land: spot(0.6, 2.9) },
     ];
   }
+  if (kind === 'hollow' || kind === 'post') {
+    const hatch = (name: string, level: Level, { edge, front }: typeof hollow.low): Perch => ({ name, level, hide: { ...spot(0, 0.1), y: edge - 0.6 }, show: { ...spot(0, front + 0.4), y: 0 }, edge, land: spot(0.5, 3.4) });
+    const high = hatch('high hatch', 'tree', hollow.high);
+    if (kind === 'hollow') return [hatch('low hatch', 'crates', hollow.low), high];
+    const behind = post.front - 0.6;
+    return [
+      { name: 'mailbox', level: 'crates', hide: { ...spot(0, behind), y: CONFIG.crates.crouch }, show: { ...spot(0, behind), y: 0 }, edge: post.edge, land: spot(0.2, post.front + 1.2) },
+      // Clear of the mailboxes.
+      { ...high, land: spot(0.2, post.front + 1.2) },
+    ];
+  }
   const { side, heap } = cart;
   return [
     { name: 'side', level: 'crates', hide: { ...spot(-0.2, 0.3), y: CONFIG.crates.crouch }, show: { ...spot(-0.2, 0.35), y: 0 }, edge: side.edge, land: spot(-0.2, 2.8) },
     { name: 'heap', level: 'tree', hide: { ...spot(0.3, -1.5), y: 0.4 }, show: { ...spot(0.3, -0.4), y: heap.y }, over: true, land: spot(0.5, 2.8) },
   ];
+}
+
+/** Height of a rope bridge, `k` of the way across. */
+export const bridgeHeight = (k: number) => CONFIG.bridge.height - CONFIG.bridge.sag * 4 * k * (1 - k);
+
+/** An elf comes out of one tree and stops where everyone can see him, short of the middle. */
+function bridgePerch(from: Point, to: Point, { rx, rz }: Frame): Perch {
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  const k = CONFIG.bridge.out / length;
+  const at = { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k };
+  return { name: 'bridge', level: 'tree', hide: { ...from, y: CONFIG.bridge.height }, show: { ...at, y: bridgeHeight(k) + 0.05 }, land: { x: at.x - rz * 1.6, z: at.z + rx * 1.6 } };
 }
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -94,7 +116,11 @@ export class Route {
       const crates = trees.map((t, c) => (region.crates?.[i].includes(c) ? { x: t.x - frames[c].rz * front, z: t.z + frames[c].rx * front } : null));
       const buildings = region.buildings?.[i];
       const perches = buildings?.map((kind, c) => perchesOf(kind, trees[c], frames[c]));
-      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates, buildings, perches, reach: region.reach };
+      const bridges = region.bridges?.[i].map(([from, to]): [Point, Point] => {
+        perches?.[from].push(bridgePerch(trees[from], trees[to], frames[from]));
+        return [trees[from], trees[to]];
+      });
+      return { x: s.x, z: s.z, yaw: s.yaw, trees, frames, crates, buildings, perches, bridges, reach: region.reach };
     });
   }
 

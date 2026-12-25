@@ -948,7 +948,7 @@ export class Game {
           this.button.point(pan);
         }
       }
-      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(e.brain.perchAt ? 'windows' : 'crates');
+      if (state === 'hidden' && e.brain.level === 'crates' && !this.ride) this.radioCue(!e.brain.perchAt ? 'crates' : this.round.wave.region === 1 ? 'windows' : 'hatches');
       // His lantern squeaks as it flares up, well before he shows himself.
       if (e.brain.flaring && !e.warned) {
         e.warned = true;

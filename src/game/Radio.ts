@@ -23,6 +23,7 @@ export const LINES = {
   'wave 1.3': { lines: ['They’ve found their running legs.'], tip: true },
   crates: { lines: ['Someone’s behind those crates.'], tip: true },
   windows: { lines: ['Watch the doors and windows, Stamps.'], tip: true },
+  hatches: { lines: ['Those trees have hatches, Stamps.'], tip: true },
   treetop: { lines: ['Snow falling? Look up, Stamps.'], tip: true },
   'wave 2.1': { lines: ['Small ones. Shoot when they stop to breathe.'], tip: true },
   'wave 2.2': { lines: ['Wicks. Watch where it starts to glow.'], tip: true },

@@ -1,20 +1,14 @@
-import { Mesh, Ray, Vector3 } from 'three';
+import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createTreeGeometry } from '../src/entities/tree';
 import { CONFIG, type ElfKind } from '../src/game/config';
 import { ElfBrain, type ElfState } from '../src/game/ElfBrain';
 import { ROUTES, type Stop } from '../src/game/route';
 import { inSight, resolveShot } from '../src/systems/shooting';
+import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const route = ROUTES[2];
-const geometry = createTreeGeometry();
-const trees = route.stops.flatMap((s) => s.trees).map((c) => {
-  const m = new Mesh(geometry);
-  m.position.set(c.x, 0, c.z);
-  m.updateMatrixWorld();
-  return m;
-});
+const trees = coversOf(route);
 const eye = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight, s.z);
 const aim = (s: Stop, x: number, y: number, z: number) => new Ray(eye(s), new Vector3(x, y, z).sub(eye(s)).normalize());
 const elf = (seed: number, kind: ElfKind) => new ElfBrain(seeded(seed * 7654321), route.stops[seed % 3], { kind });

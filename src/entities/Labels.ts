@@ -31,7 +31,7 @@ function material() {
 }
 
 /** Points all over a pine where a label can hang. */
-export function hang(random: () => number, density: number): Hung[] {
+export function hang(random: () => number, density: number, free: (at: Vector3) => boolean = () => true): Hung[] {
   return TIERS.flatMap(([y, h, r], tier) =>
     // Along the rim of each tier, and halfway up its slope.
     [0.02, 0.36].flatMap((k) => {
@@ -43,7 +43,7 @@ export function hang(random: () => number, density: number): Hung[] {
         return { at: new Vector3(Math.sin(a) * around, y + h * k + (random() - 0.5) * 0.25, Math.cos(a) * around), turn: a + (random() - 0.5) * 0.5, phase: random() * 6 };
       });
     }),
-  );
+  ).filter(({ at }) => free(at));
 }
 
 /** Many labels in one go. `lift` is how far the wind blows each one out. */

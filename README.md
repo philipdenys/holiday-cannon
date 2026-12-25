@@ -64,4 +64,6 @@ After 2.3 comes the second boss, the Label Run: Captain Brindle's long sledge ra
 
 Region 3, the Sorting Pines, has begun: the elves' forest, under a green aurora, with a stolen label on every branch. Wave 3.1 brings Hatstands in puffy orange caps. A Hatstand pushes a second hat out on a stick first, then looks out on the other side with a stifled snort. The hat on the stick has a snowball face, never blinks and gets no ring; shooting it wastes the parcel and your combo. Add `?wave=3.1` to the address to go straight there.
 
+The Sorting Pines has cover of its own: giant hollow pines with a low and a high hatch that flap open just before someone appears, rows of empty mailboxes in front of some pines, and rope bridges that elves run out onto. Parcels fly between the ropes, but not through the planks. Hatstands stay on the ground, since they need both sides of a tree; almost everyone else goes up.
+
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

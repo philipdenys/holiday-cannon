@@ -2,13 +2,11 @@ import { Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type ElfKind, type Level } from '../src/game/config';
 import { ElfBrain } from '../src/game/ElfBrain';
-import { ROUTES, type Stop } from '../src/game/route';
+import { ROUTES, type Route, type Stop } from '../src/game/route';
 import { inSight, resolveShot } from '../src/systems/shooting';
 import { coversOf } from './covers';
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const route = ROUTES[1];
-const blocks = coversOf(route);
 const eyeOf = (s: Stop) => new Vector3(s.x, CONFIG.eyeHeight, s.z);
 const aim = (s: Stop, x: number, y: number, z: number) => new Ray(eyeOf(s), new Vector3(x, y, z).sub(eyeOf(s)).normalize());
 const step = (e: ElfBrain) => {
@@ -17,11 +15,11 @@ const step = (e: ElfBrain) => {
 };
 
 /** Every place at every stop, for both sizes of elf. */
-const everywhere = (check: (e: ElfBrain, at: string) => void) => {
+const everywhere = (route: Route, check: (e: ElfBrain, at: string) => void) => {
   const seen = new Set<string>();
   for (const kind of ['pincher', 'skitter'] as ElfKind[]) {
     for (const level of ['crates', 'tree'] as Level[]) {
-      for (let seed = 1; seed < 130; seed++) {
+      for (let seed = 1; seed < 400; seed++) {
         const stop = route.stops[seed % 3];
         const e = new ElfBrain(seeded(seed * 7919), stop, { kind, level, levels: [level] });
         const at = `${kind} ${seed % 3}.${e.cover} ${e.perchAt?.name}`;
@@ -31,18 +29,20 @@ const everywhere = (check: (e: ElfBrain, at: string) => void) => {
       }
     }
   }
-  // Three places in each cottage, two in each stall and cart, for both kinds of elf.
+  // Every place was used, by both kinds of elf.
   expect(seen.size).toBe(2 * route.stops.flatMap((s) => s.perches!.flat()).length);
 };
 
-describe('buildings in Lantern Row', () => {
+describe.each([['Lantern Row', ROUTES[1]], ['the Sorting Pines', ROUTES[2]]] as const)('cover in %s', (_, route) => {
+  const blocks = coversOf(route);
+
   it('hide an elf completely, warn, and then show him clearly', () => {
-    everywhere((e, at) => {
+    everywhere(route, (e, at) => {
       const s = e.tuning.scale;
       let warned = 0;
       for (let i = 0; i < 9000 && e.state === 'hidden'; i++) {
         // What is below the snow needs no wall to hide it.
-        for (const y of [0.42, 1.05].map((h) => e.y + h * s).filter((h) => h > 0)) expect([at, resolveShot(aim(e.stop, e.x, y, e.z), blocks, []).surface]).toEqual([at, 'crates']);
+        for (const y of [0.42, 1.05].map((h) => e.y + h * s).filter((h) => h > 0)) expect([at, resolveShot(aim(e.stop, e.x, y, e.z), blocks, []).surface]).toEqual([at, expect.stringMatching(/tree|crates/)]);
         if (e.lurking) {
           warned += 1 / 60;
           expect(e.stirring).toBe(e.perchAt);
@@ -58,7 +58,7 @@ describe('buildings in Lantern Row', () => {
   });
 
   it('let him drop into the snow in plain sight after a hit', () => {
-    everywhere((e, at) => {
+    everywhere(route, (e, at) => {
       for (let i = 0; i < 9000 && e.state !== 'exposed'; i++) step(e);
       e.startle();
       e.deliver();

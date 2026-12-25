@@ -37,7 +37,8 @@ export class SnowLoadView {
     this.root.position.set(x, y - 0.12, z);
     this.root.rotation.y = Math.atan2(-rz * load.side, rx * load.side);
     // On a building it is a board sticking out from under the roof.
-    const built = !!load.stop.buildings;
+    const kind = load.stop.buildings?.[load.cover];
+    const built = !!kind && kind !== 'hollow' && kind !== 'post';
     const needles: Mesh = built ? mesh(box, COLORS.woodDark, 1, 0, 0, 2.2, 0.12, 0.5) : mesh(bough, colors.tree);
     if (!built) needles.scale.set(1, 0.62, 0.9);
     this.arm.position.x = 0.35;

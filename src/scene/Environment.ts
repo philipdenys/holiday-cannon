@@ -1,11 +1,11 @@
 import {
   BufferAttribute, Color, Fog, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, Vector3,
 } from 'three';
-import { Building } from '../entities/Buildings';
+import { Building, clearOfHatches, createBridge } from '../entities/Buildings';
 import { hang, Labels } from '../entities/Labels';
 import { createCrates } from '../entities/Crates';
-import { createTreeGeometry } from '../entities/tree';
 import { CONFIG } from '../game/config';
+import { createTreeGeometry } from '../entities/tree';
 import { ahead, type Perch, type Pose, type Route } from '../game/route';
 import { StreetLight } from '../game/StreetLight';
 import { Lantern, Signpost } from '../entities/Street';
@@ -47,7 +47,9 @@ function distanceToLine(x: number, z: number, ax: number, az: number, bx: number
 export class Environment {
   readonly trees: Mesh[] = [];
   readonly root = new Group();
-  /** Lantern Row has these where other regions have pines. */
+  /** Planks of the rope bridges. */
+  private bridges: Mesh[] = [];
+  /** Cottages and hollow pines, where the Clearing has plain pines. */
   private buildings: { building: Building; perches: Perch[] }[] = [];
   /** Stacks of crates, out of the way in waves that do not use them. */
   private stacks: Mesh[] = [];
@@ -87,7 +89,7 @@ export class Environment {
     route.stops.forEach((stop, s) =>
       stop.buildings?.forEach((kind, i) => {
         const at = stop.trees[i];
-        const building = new Building(kind, look.snow, NAMES[s][i]);
+        const building = new Building(kind, look, NAMES[s][i]);
         building.mesh.position.set(at.x, 0, at.z);
         building.mesh.rotation.y = Math.atan2(stop.x - at.x, stop.z - at.z);
         building.mesh.updateMatrixWorld();
@@ -116,6 +118,11 @@ export class Environment {
         this.stacks.push(stack);
         scene.add(stack);
       });
+    }
+    for (const ends of route.stops.flatMap((s) => s.bridges ?? [])) {
+      const { planks, ropes } = createBridge(ends);
+      this.bridges.push(planks);
+      scene.add(planks, ropes);
     }
     this.crates = false;
 
@@ -181,11 +188,14 @@ export class Environment {
       scene.add(this.aurora.root);
     }
     if (route.region.labels) {
-      for (const tree of this.trees) {
-        const labels = new Labels(hang(rnd, 9));
+      const { wide, tall } = CONFIG.buildings.hollow;
+      const kinds = route.stops.flatMap((s) => s.buildings ?? []);
+      this.trees.forEach((tree, i) => {
+        const labels = new Labels(hang(rnd, 13, clearOfHatches(kinds[i])));
+        labels.mesh.scale.set(wide, tall, wide);
         this.labels.push(labels);
         tree.add(labels.mesh);
-      }
+      });
       scene.add(Labels.onForest(spots, rnd, 1.5));
     }
   }
@@ -196,7 +206,7 @@ export class Environment {
 
   /** Everything that stops a parcel. */
   get blocks() {
-    return this.stacks[0]?.visible ? [...this.trees, ...this.stacks] : this.trees;
+    return [...this.trees, ...this.bridges, ...(this.stacks[0]?.visible ? this.stacks : [])];
   }
 
   set snowing(on: boolean) {

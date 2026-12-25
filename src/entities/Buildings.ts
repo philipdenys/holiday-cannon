@@ -1,10 +1,10 @@
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../game/config';
-import type { BuildingKind, Perch } from '../game/route';
+import { bridgeHeight, type BuildingKind, type Perch } from '../game/route';
 import { COLORS } from '../scene/palette';
 import { fadedName } from './Street';
-import { paint } from './tree';
+import { createTreeGeometry, paint } from './tree';
 
 const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
 type V3 = [number, number, number];
@@ -23,8 +23,13 @@ class Kit {
     return this;
   }
 
-  wheel(color: string, [x, y, z]: V3, r: number) {
-    this.parts.push(paint(new CylinderGeometry(r, r, 0.12, 10).toNonIndexed().rotateX(Math.PI / 2).translate(x, y, z), color));
+  add(g: BufferGeometry) {
+    this.parts.push(g);
+    return this;
+  }
+
+  wheel(color: string, [x, y, z]: V3, r: number, deep = 0.12) {
+    this.parts.push(paint(new CylinderGeometry(r, r, deep, 10).toNonIndexed().rotateX(Math.PI / 2).translate(x, y, z), color));
     return this;
   }
 
@@ -37,7 +42,8 @@ class Kit {
   }
 }
 
-const { cottage, stall, cart } = CONFIG.buildings;
+type Tints = { tree: string; snow: string };
+const { cottage, stall, cart, hollow, post } = CONFIG.buildings;
 
 /** A small elf cottage, gable to the street: door on the left, window on the right, and a chimney wide enough for an elf. */
 function cottageGeometry(snow: string) {
@@ -123,25 +129,119 @@ function cartGeometry(snow: string) {
   return k.geometry();
 }
 
-const make = { cottage: cottageGeometry, stall: stallGeometry, cart: cartGeometry };
+/** A wooden dormer that sticks out of the foliage, with a little balcony that hides whatever of an elf is below the sill. */
+function dormer(k: Kit, snow: string, { edge, front }: typeof hollow.low) {
+  const { half: w, opening: h } = hollow;
+  k.box(COLORS.wood, [0, edge + h / 2, front / 2], [w * 2, h, front]);
+  k.box(COLORS.barnHole, [0, edge + h / 2, front + 0.01], [w * 2 - 0.2, h - 0.08, 0.04]);
+  for (const s of [-1, 1]) k.box(COLORS.woodDark, [s * (w - 0.04), edge + h / 2, front + 0.02], [0.14, h, 0.12]);
+  k.box(COLORS.woodDark, [0, edge + h, front - 0.1], [w * 2 + 0.24, 0.13, 0.5]).box(snow, [0, edge + h + 0.13, front - 0.2], [w * 2 + 0.3, 0.18, 0.62]);
+  k.box(COLORS.wood, [0, edge - 0.27, front + 0.38], [w * 2 + 0.1, 0.54, 0.78]).box(COLORS.woodDark, [0, edge - 0.02, front + 0.78], [w * 2 + 0.18, 0.09, 0.08]);
+}
+
+/** The giant pine. No trunk shows; the hatches open in the foliage. */
+function pine(k: Kit, tints: Tints) {
+  // Turned a little, so no seam faces the sledge: a parcel aimed dead centre could slip through one.
+  k.add(createTreeGeometry(10, tints).rotateY(0.15).scale(hollow.wide, hollow.tall, hollow.wide));
+  dormer(k, tints.snow, hollow.high);
+}
+
+function hollowGeometry(snow: string, tree: string) {
+  const k = new Kit();
+  pine(k, { snow, tree });
+  dormer(k, snow, hollow.low);
+  return k.geometry();
+}
+
+/** Mailboxes in front of the pine, doors hanging open. Nobody has written in years. */
+function postGeometry(snow: string, tree: string) {
+  const k = new Kit();
+  pine(k, { snow, tree });
+  const z = post.front;
+  for (const x of [-0.95, 0.95]) k.box(COLORS.woodDark, [x, 0.4, z], [0.18, 0.8, 0.18]);
+  // Planks down to the snow, or his boots would show.
+  for (let i = 0; i < 2; i++) k.box(i % 2 ? COLORS.wood : COLORS.woodDark, [0, 0.18 + i * 0.32, z - 0.1], [2.1, 0.3, 0.08]);
+  k.box(COLORS.woodDark, [0, 0.72, z], [2.5, 0.12, 0.7]);
+  for (const [i, x] of [-0.82, 0, 0.82].entries()) {
+    const color = i % 2 ? COLORS.stone : COLORS.tealFaded;
+    k.box(color, [x, 0.95, z], [0.7, 0.36, 0.72]).wheel(color, [x, 1.1, z], 0.35, 0.72);
+    k.box(COLORS.barnHole, [x, 0.96, z + 0.37], [0.54, 0.3, 0.02]).wheel(COLORS.barnHole, [x, 1.1, z + 0.365], 0.27, 0.02);
+    // The door, hanging down from its lower edge.
+    k.box(color, [x, 0.6, z + 0.41], [0.6, 0.38, 0.04], [0.16, 0, 0]);
+    k.lump(snow, [x, 1.42, z], [0.3, 0.09, 0.34]);
+  }
+  return k.geometry();
+}
+
+/** Planks an elf can stand on, in world coordinates; these stop a parcel. */
+export function createBridgeGeometry([a, b]: [{ x: number; z: number }, { x: number; z: number }]) {
+  return alongBridge(a, b, (k, at, turn, step) => k.box(step % 2 ? COLORS.wood : COLORS.crate, at, [0.4, 0.08, CONFIG.bridge.half * 2], turn), 0.46);
+}
+
+/** Ropes and knots; far too thin to stop one. */
+function ropeGeometry([a, b]: [{ x: number; z: number }, { x: number; z: number }]) {
+  return alongBridge(a, b, (k, [x, y, z], turn, step) => {
+    const [ox, oz] = [Math.sin(turn[1]) * CONFIG.bridge.half, Math.cos(turn[1]) * CONFIG.bridge.half];
+    for (const s of [-1, 1]) {
+      k.box(COLORS.sack, [x + ox * s, y + 0.72, z + oz * s], [0.5, 0.05, 0.05], turn);
+      if (step % 2) k.box(COLORS.sack, [x + ox * s, y + 0.36, z + oz * s], [0.04, 0.72, 0.04], turn);
+    }
+  }, 0.46);
+}
+
+function alongBridge(a: { x: number; z: number }, b: { x: number; z: number }, put: (k: Kit, at: V3, turn: V3, step: number) => void, every: number) {
+  const k = new Kit();
+  const length = Math.hypot(b.x - a.x, b.z - a.z);
+  const count = Math.round(length / every);
+  const turn: V3 = [0, Math.atan2(-(b.z - a.z), b.x - a.x), 0];
+  for (let i = 0; i < count; i++) {
+    const at = (i + 0.5) / count;
+    put(k, [a.x + (b.x - a.x) * at, bridgeHeight(at) - 0.02, a.z + (b.z - a.z) * at], turn, i);
+  }
+  return k.geometry();
+}
+
+/** A rope bridge between two pines: `planks` stop parcels, the ropes don't. */
+export function createBridge(ends: [{ x: number; z: number }, { x: number; z: number }]) {
+  const planks = new Mesh(createBridgeGeometry(ends), material);
+  const ropes = new Mesh(ropeGeometry(ends), material);
+  planks.castShadow = ropes.castShadow = planks.receiveShadow = true;
+  planks.userData.crates = true;
+  return { planks, ropes };
+}
+
+/** Whether a label can hang at this point of a giant pine without covering a hatch. */
+export const clearOfHatches = (kind: BuildingKind) => {
+  const hatches = kind === 'hollow' ? [hollow.low, hollow.high] : [hollow.high];
+  return ({ x, y, z }: { x: number; y: number; z: number }) =>
+    z < 0 || Math.abs(x) * hollow.wide > hollow.half + 0.35 || hatches.every(({ edge }) => y * hollow.tall < edge - 0.6 || y * hollow.tall > edge + hollow.opening + 0.55);
+};
+
+const make = { cottage: cottageGeometry, stall: stallGeometry, cart: cartGeometry, hollow: hollowGeometry, post: postGeometry };
 
 /** What a parcel and the eye meet; the same shape on screen and in the rules. */
-export const createBuildingGeometry = (kind: BuildingKind, snow: string = COLORS.snow) => make[kind](snow);
+export const createBuildingGeometry = (kind: BuildingKind, { snow, tree }: Tints = COLORS) => make[kind](snow, tree);
 
 const cache = new Map<string, BufferGeometry>();
 
 /** One building with whatever opens in it. */
 export class Building {
   readonly mesh: Mesh;
-  private leaves: { leaf: Group; perch: string; turn: number; at: number }[] = [];
+  private leaves: { leaf: Group; perch: string; turn: number; at: number; up?: boolean }[] = [];
   private name: Mesh | null = null;
 
-  constructor(kind: BuildingKind, snow: string, name: string) {
+  constructor(kind: BuildingKind, tints: Tints, name: string) {
     let g = cache.get(kind);
-    if (!g) cache.set(kind, (g = createBuildingGeometry(kind, snow)));
+    if (!g) cache.set(kind, (g = createBuildingGeometry(kind, tints)));
     this.mesh = new Mesh(g, material);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
-    this.mesh.userData.crates = true;
+    const tree = kind === 'hollow' || kind === 'post';
+    // Parcels rustle through a pine; they knock on anything else.
+    this.mesh.userData.crates = !tree;
+    if (tree) {
+      if (kind === 'hollow') this.flap('low hatch', hollow.low);
+      this.flap('high hatch', hollow.high);
+    }
     if (kind !== 'cottage') return;
     const { deep, door, window } = cottage;
     this.hinge('door', [door.x - 0.45, 1.02, deep + 0.09], 0.9, 1.98, 1, -1.9, COLORS.wood);
@@ -171,12 +271,29 @@ export class Building {
     this.leaves.push({ leaf, perch, turn, at: 0 });
   }
 
+  /** A hatch that swings out and up. */
+  private flap(perch: string, { edge, front }: typeof hollow.low) {
+    const [w, h] = [hollow.half * 2 - 0.12, hollow.opening - 0.06];
+    const kit = new Kit().box(COLORS.tealFaded, [0, -h / 2, 0], [w, h, 0.07]);
+    // Upright boards and a crossbar, painted like the shutters the elves left behind.
+    for (const x of [-0.18, 0.18]) kit.box(COLORS.woodDark, [x, -h / 2, 0.036], [0.03, h, 0.02]);
+    kit.box(COLORS.wood, [0, -h * 0.5, 0.05], [w - 0.04, 0.12, 0.04]);
+    kit.box(COLORS.brass, [0, -h * 0.9, 0.06], [0.2, 0.06, 0.06]);
+    const m = new Mesh(kit.geometry(), material);
+    m.castShadow = true;
+    const leaf = new Group();
+    leaf.position.set(0, edge + hollow.opening - 0.03, front + 0.12);
+    leaf.add(m);
+    this.mesh.add(leaf);
+    this.leaves.push({ leaf, perch, turn: -2.5, at: 0, up: true });
+  }
+
   /** Doors and shutters swing open where someone is about to show himself. */
   update(dt: number, stirring: (Perch | undefined)[], cover: Perch[]) {
     for (const l of this.leaves) {
       const open = stirring.some((p) => p && p.name === l.perch && cover.includes(p));
       l.at = Math.min(1, Math.max(0, l.at + (open ? dt / 0.22 : -dt / 0.35)));
-      l.leaf.rotation.y = l.turn * l.at * (2 - l.at);
+      l.leaf.rotation[l.up ? 'x' : 'y'] = l.turn * l.at * (2 - l.at);
     }
   }
 }
