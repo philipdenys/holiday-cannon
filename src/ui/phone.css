@@ -4,3 +4,5 @@ body.playing #phone { display: none; }
 #phone button:focus-visible { outline: 3px solid var(--parcel); outline-offset: 3px; }
 #phone .code { width: 264px; padding: 20px; background: var(--paper); border: 2px solid var(--navy); box-shadow: 0.5em 0.5em 0 #1d274755; display: grid; gap: 12px; font-size: 14px; line-height: 1.45; }
 #phone img { display: block; }
+/* The buttons in the corner of the start page make room for it. */
+body:has(#phone) .card .extra { top: 3.7em; }
