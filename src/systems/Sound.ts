@@ -5,7 +5,7 @@ import { Synth, VOWELS } from './synth';
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, scratch: 5, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, gasp: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -32,6 +32,8 @@ const vary = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
 /** Every sound in the game, made on the spot. No audio files. Positions run from -1, left, to 1, right. */
 export class Sound {
   private synth: Synth | null = null;
+  /** 0 is a night without wind. */
+  wind: (strength: number) => void = () => {};
   muted = false;
 
   constructor(private createContext: () => BaseAudioContext = () => new AudioContext()) {}
@@ -40,7 +42,7 @@ export class Sound {
   unlock() {
     if (!this.synth) {
       this.synth = new Synth(this.createContext(), this.muted ? 0 : VOLUME);
-      this.synth.wind(0.03);
+      this.wind = this.synth.wind(0.03);
     }
     const { ctx } = this.synth;
     if (ctx instanceof AudioContext) void ctx.resume();
@@ -146,6 +148,15 @@ export class Sound {
   rustle(pan: number) {
     this.play('rustle', pan, 0.2, (s, out) => {
       for (let i = 0; i < 14; i++) s.noise(out, i * 0.05 + Math.random() * 0.03, 0.05, { freq: 3400 + Math.random() * 2600, q: 1.3, vol: (0.7 - i * 0.04) * (0.5 + Math.random() * 0.5), attack: 0.008 });
+    });
+  }
+
+  /** A pen on paper, one letter long. */
+  scratch() {
+    this.play('scratch', 0, 0.1, (s, out) => {
+      const f = 2600 * vary(0.25);
+      s.noise(out, 0, 0.07, { freq: [f, f * 1.4], q: 2.5, vol: 0.5, attack: 0.02 });
+      if (Math.random() < 0.6) s.noise(out, 0.08, 0.05, { freq: [f * 1.3, f * 0.9], q: 2.5, vol: 0.35, attack: 0.015 });
     });
   }
 

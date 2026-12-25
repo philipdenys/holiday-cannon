@@ -5,6 +5,7 @@ import { Button } from '../entities/Button';
 import { BossView } from '../entities/BossView';
 import { RunView } from '../entities/RunView';
 import { createHat, ThimbleView } from '../entities/ThimbleView';
+import { TwistView } from '../entities/TwistView';
 import { CritterView } from '../entities/CritterView';
 import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
@@ -33,6 +34,7 @@ import type { StreetLight } from './StreetLight';
 import { ThimbleBrain, type Hat, type ThimbleState } from './ThimbleBrain';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
+import { Twist } from './Twist';
 import { Round } from './Round';
 import { ROUTES, type Pose, type Run, type Stop } from './route';
 
@@ -54,6 +56,8 @@ export class Game {
   /** The Label Run, fought on a moving road. */
   chase: { brain: RunBrain; view: RunView; last: RunState } | null = null;
   thimble: { brain: ThimbleBrain; view: ThimbleView; last: ThimbleState } | null = null;
+  /** The scene after Thimble's last hit. It stays once it is over, so she keeps standing there. */
+  twist: { scene: Twist; view: TwistView } | null = null;
   /** Branches with snow that a parcel can bring down. */
   loads: { load: SnowLoad; view: SnowLoadView }[] = [];
   /** Opened gifts in the snow, the story clue of some waves. */
@@ -76,7 +80,9 @@ export class Game {
   private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   /** `?talk=spotter` opens that conversation at the start of its wave. */
   private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
-  private preview = this.jump !== null || !!this.jumpTalk;
+  /** `?talk=twist` skips the fight. */
+  private jumpTwist = new URLSearchParams(location.search).get('talk') === Twist.id;
+  private preview = this.jump !== null || !!this.jumpTalk || this.jumpTwist;
   private progress = new Progress(undefined, this.preview);
   private radio = this.preview ? new Radio(null) : new Radio();
   private heard = this.preview ? new HeardTalks(null) : new HeardTalks();
@@ -114,13 +120,13 @@ export class Game {
     this.camera.add(this.button.root);
     this.scene.add(this.camera);
     // On an open page a phone presses the main button; the mouse never gets here then.
-    input.onFire = () => this.sheet.press() || this.pressTalk() || this.fire();
+    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.fire();
     input.onReload = () => {
       if (!this.round.reload()) return;
       this.sound.reload();
       this.radio.learned('reloadKey');
     };
-    input.onPause = () => (this.talk ? this.talk.skip() : this.togglePause());
+    input.onPause = () => (this.talk ? this.talk.skip() : this.skipTwist() || this.togglePause());
     input.onChoose = (reply) => this.talk?.press(reply);
     input.onMute = () => this.sound.toggleMute();
     input.onLost = () => this.round.state === 'playing' && this.togglePause();
@@ -194,7 +200,7 @@ export class Game {
     this.round.state = 'ready';
     this.enter(0);
     this.clearField();
-    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? null, () => this.startBarn());
+    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : null), () => this.startBarn());
   }
 
   /** Everything that stops a parcel. */
@@ -213,7 +219,9 @@ export class Game {
     this.elves.length = 0;
     if (this.boss) this.scene.remove(this.boss.view.root);
     this.boss = null;
+    this.leaveTwist();
     if (this.thimble) this.scene.remove(this.thimble.view.root);
+    this.thimble?.view.dispose();
     this.thimble = null;
     if (this.chase) this.scene.remove(this.chase.view.root);
     this.chase = this.road.run = null;
@@ -306,6 +314,11 @@ export class Game {
     else if (this.round.wave.thimble) this.addThimble();
     else if (this.round.wave.boss) this.addBoss();
     this.nextTalk = this.jumpTalk?.wave === this.round.wave.name ? this.jumpTalk : this.talkAt(0);
+    if (this.jumpTwist && this.thimble) {
+      this.nextTalk = null;
+      this.thimble.brain.giveUp();
+      this.hitThimble(new Vector3(this.thimble.brain.x, 1.2, this.thimble.brain.z));
+    }
   }
 
   update(dt: number) {
@@ -317,6 +330,7 @@ export class Game {
       if (this.ride) this.updateRide(this.round.state === 'playing' ? dt : 0);
       else if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
+      if (this.twist) this.updateTwist(dt);
       if (this.boss) this.updateBoss(dt);
       else if (this.thimble) this.updateThimble(dt);
       else if (this.chase) this.updateChase(dt);
@@ -333,13 +347,14 @@ export class Game {
       this.effects.update(dt);
       this.updateRadio(dt);
       this.button.update(dt);
-      this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
+      this.cannon.update(dt, this.aimPoint, this.twist ? CONFIG.cannon.magazine : this.round.ammo, this.round.reloadLeft);
       // The last parcel may still be in the air when the clock runs out.
       if (this.round.state === 'over' && this.ride) this.leaveBarn();
       else if (this.round.state === 'over' && !this.finished) this.finish(dt);
     }
     this.environment.update(dt, this.time, this.pose);
     this.aim();
+    this.twist?.view.aim(this.camera);
     this.updateRing();
     this.hud.update(dt, this.round, this.input.aim, this.bossHits());
     this.renderer.render(this.scene, this.camera);
@@ -409,7 +424,8 @@ export class Game {
   private finished = false;
   private finish(dt: number) {
     this.endDelay += dt;
-    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.round.won ? CONFIG.boss.farewell : 0.7)) return;
+    if (this.twist && !this.twist.scene.done) return;
+    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.twist ? 0 : this.round.won ? CONFIG.boss.farewell : 0.7)) return;
     this.finished = true;
     this.hud.hush();
     const { round, waveIndex: wave } = this;
@@ -936,6 +952,7 @@ export class Game {
       this.effects.snow(new Vector3(brain.x, 0.3, brain.z), 14);
       this.hud.hush();
       this.round.win();
+      if (this.jumpTwist || !this.heard.has(Twist)) this.startTwist();
       return;
     }
     this.effects.confetti(point);
@@ -943,6 +960,79 @@ export class Game {
     if (brain.phase === 1) return this.say('Stay inside, all of you!', 'Thimble');
     this.round.held = true;
     this.say('Enough. Hats down, everyone.', 'Thimble');
+  }
+
+  private startTwist() {
+    const { brain, view: thimble } = this.thimble!;
+    const scene = new Twist(calm.matches);
+    const view = new TwistView(scene, thimble, this.camera, brain.stop);
+    thimble.play(scene);
+    this.scene.add(view.root);
+    // The view is about to leave the sledge, and they stay on it.
+    view.sledge.add(this.cannon.root, this.button.root);
+    this.twist = { scene, view };
+    this.hud.skippable = true;
+  }
+
+  private updateTwist(dt: number) {
+    const { scene, view } = this.twist!;
+    if (scene.done) return;
+    const { shot, letters, stamp, line } = scene;
+    scene.update(dt);
+    const now = scene.line;
+    if (now && now.text !== line?.text) this.hud.say(now.text, readingTime(now.text), now.who);
+    if (now && (now.text !== line?.text || now.words > line.words)) this.sound.syllable(now.who);
+    if (scene.letters > letters) this.sound.scratch();
+    if (scene.stamp > 0 && stamp === 0) this.sound.stamp();
+    if (scene.shot !== shot) {
+      if (shot === 'sitting') this.sound.wind(0.1);
+      if (scene.shot === 'clearing') this.sound.wind(1);
+    }
+    const { shots, mitten } = CONFIG.twist;
+    this.button.wondering = scene.shot === 'button' ? scene.t - shots[3].from : null;
+    this.cannon.rest(scene.shot === 'rack' ? Math.min(1, Math.max(0, (scene.t - mitten) / 0.6)) : 0);
+    this.cannon.level = scene.shot === 'button' || scene.shot === 'rack';
+    view.update();
+    if (scene.shot === 'clearing') this.boardAgain();
+    if (!scene.done) return;
+    this.heard.add(Twist);
+    this.leaveScene();
+  }
+
+  /** False when there is nothing to skip, so the press is a shot. */
+  private skipTwist() {
+    if (!this.twist || this.twist.scene.done) return false;
+    const { scene, view } = this.twist;
+    scene.skip();
+    if (!scene.done) return true;
+    // Everything as it is at the end: she stands, the village looks on.
+    view.update();
+    this.heard.add(Twist);
+    this.leaveScene();
+    return true;
+  }
+
+  /** Cannon and Button belong to the view again. */
+  private boardAgain() {
+    if (this.cannon.root.parent === this.camera) return;
+    this.camera.add(this.cannon.root, this.button.root);
+  }
+
+  private leaveScene() {
+    this.boardAgain();
+    this.button.wondering = null;
+    this.cannon.rest(0);
+    this.cannon.level = false;
+    this.sound.wind(1);
+    this.hud.skippable = false;
+    this.hud.hush();
+  }
+
+  private leaveTwist() {
+    if (!this.twist) return;
+    this.leaveScene();
+    this.scene.remove(this.twist.view.root);
+    this.twist = null;
   }
 
   /** Somebody held up a hat to draw the parcel, and it worked. */

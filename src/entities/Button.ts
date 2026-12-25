@@ -27,6 +27,8 @@ export class Button {
   /** An old postmark beside the label, too faded to read. */
   private stamp = new Group();
   private turn = 0;
+  /** Seconds since he began to wonder whether there is one for him, or null. */
+  wondering: number | null = null;
 
   constructor() {
     const { root, face } = this;
@@ -78,6 +80,7 @@ export class Button {
 
   reset() {
     this.pointing = this.cheering = this.showing = 0;
+    this.wondering = null;
     this.stamp.visible = false;
   }
 
@@ -118,6 +121,17 @@ export class Button {
     this.face.head.rotation.set(busy ? -0.05 : 0.3, 0, busy ? 0 : Math.sin(c * 1.1) * 0.12);
     this.face.mouth.visible = this.cheering > 0;
     this.face.smile.visible = !this.face.mouth.visible;
+    this.face.hat[0].rotation.x = this.wondering === null ? 0.12 : -0.2;
+    if (this.wondering !== null) {
+      // First the parcels behind him, then his own scarf, and he takes hold of the end of it.
+      const down = clamp((this.wondering - 1.5) / 0.6);
+      this.turn = 1.25 - 0.75 * down;
+      this.root.rotation.y = this.turn;
+      this.parcel.visible = false;
+      this.face.head.rotation.set(0.05 + 0.2 * down, 0, 0);
+      this.arms[0].rotation.set(-0.15, 0, -0.2);
+      this.arms[1].rotation.set(-0.3 - 0.75 * down, 0, 0.2 - 0.55 * down);
+    }
     this.face.hat.forEach((h, i) => i && (h.rotation.z = -0.45 + Math.sin(c * 3 + i) * 0.05));
   }
 }

@@ -45,6 +45,8 @@ body.playing, body.playing #scene { cursor: none; }
 #line { position: fixed; left: 50%; top: calc(var(--u) * 6.2); transform: translateX(-50%); font-size: calc(var(--u) * 1.35); pointer-events: none; }
 #line { white-space: nowrap; }
 #line b { font: 400 0.85em 'Patrick Hand', cursive; background: var(--navy); color: var(--paper); padding: 0.05em 0.5em; margin-right: 0.5em; }
+/* Ends a scene. So does a press anywhere else. */
+#skip { position: fixed; right: 1.6em; bottom: 1.2em; font-size: calc(var(--u) * 1.1); pointer-events: none; }
 #buttons { position: absolute; top: 3.3em; left: 50%; transform: translateX(-50%); display: flex; gap: 0.8em; padding: 0.4em 0.8em; }
 #buttons span { display: flex; gap: 0.25em; }
 #buttons i { width: 0.8em; height: 0.8em; border-radius: 50%; background: #c8963e; border: 2px solid var(--navy); }

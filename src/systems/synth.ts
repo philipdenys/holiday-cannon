@@ -170,7 +170,7 @@ export class Synth {
     osc.stop(t + length + 0.02);
   }
 
-  /** Wind that never stops. */
+  /** Wind that never stops. Returns a way to make it die down or come back: 0 to 1. */
   wind(level: number) {
     const src = this.ctx.createBufferSource();
     src.buffer = this.hiss;
@@ -190,8 +190,10 @@ export class Synth {
       lfo.connect(amount).connect(param);
       lfo.start();
     }
-    src.connect(filter).connect(gain).connect(this.master);
+    const hush = this.ctx.createGain();
+    src.connect(filter).connect(gain).connect(hush).connect(this.master);
     src.start();
+    return (strength: number) => hush.gain.setTargetAtTime(strength, this.ctx.currentTime, 0.5);
   }
 
   private air(t: number, length: number) {

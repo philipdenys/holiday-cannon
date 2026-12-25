@@ -170,6 +170,15 @@ export class ThimbleBrain {
     this.enter('startled', 1);
   }
 
+  /** Straight to her last stand, to look at the twist without a fight. */
+  giveUp() {
+    this.phase = CONFIG.thimble.phases.length - 1;
+    this.left = this.tuning.hits;
+    Object.assign(this, ahead(this.stop, ...CONFIG.thimble.stand));
+    this.guarded = false;
+    this.enter('waiting', Infinity);
+  }
+
   /** The parcel lands. Says whether that ends a phase, or the fight. */
   hit(): 'hit' | 'phase' | 'defeated' {
     this.guarded = true;

@@ -97,11 +97,11 @@ export class HeardTalks {
     }
   }
 
-  has(talk: Talk) {
+  has(talk: { id: string }) {
     return this.heard.has(talk.id);
   }
 
-  add(talk: Talk) {
+  add(talk: { id: string }) {
     if (!this.store) return;
     this.heard.add(talk.id);
     try {

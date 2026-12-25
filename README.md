@@ -49,7 +49,7 @@ Every cover tree has one branch heavy with snow. Shoot it and the snow buries wh
 
 Odile, the depot mechanic, talks to you over the radio. She explains something the first two times it matters, then leaves it, and calls out when the cannon is empty. Her lines are in `src/game/Radio.ts`.
 
-Conversations break up the shooting. Every wave and boss has one: before 1.1 and the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait. Two drawn portraits face each other, and in three talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved.
+Conversations break up the shooting. Every wave and boss has one: before 1.1 and the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait. Two drawn portraits face each other, and in three talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved. The last hit on Thimble leads into a 30-second scene without portraits; it plays after the first win, any press skips it, and `?talk=twist` opens it without the fight.
 
 The scenery tells the story too: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
 

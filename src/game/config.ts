@@ -285,6 +285,32 @@ export const CONFIG = {
       { hits: 1, speed: 0, exposed: [0, 0], dash: 0, shake: 0, count: 0 },
     ],
   },
+  /** The twist, in seconds after the last hit on Thimble. */
+  twist: {
+    end: 30,
+    /** Presses are ignored this long. */
+    guard: 1,
+    /** Seconds for the view to reach the label, and her face. */
+    glide: 1.7,
+    shots: [
+      { shot: 'sitting', from: 0 },
+      { shot: 'label', from: 4 },
+      { shot: 'face', from: 13.8 },
+      { shot: 'button', from: 20 },
+      { shot: 'rack', from: 23.7 },
+      { shot: 'clearing', from: 26 },
+    ] as const,
+    ink: { from: 6.2, each: 0.19 },
+    stamp: 12.3,
+    /** Tove's mitten comes to rest on the top parcel. */
+    mitten: 24.2,
+    rise: 26.2,
+    /** The elves behind the hats step out, one after the other. */
+    faces: 26.6,
+    villagers: [{ cover: 0, side: 1, kind: 'hatstand' }, { cover: 2, side: -1, kind: 'pincher' }, { cover: 1, side: 1, kind: 'skitter' }, { cover: 0, side: -1, kind: 'wick' }, { cover: 2, side: 1, kind: 'stacker' }] as { cover: number; side: 1 | -1; kind: ElfKind }[],
+    /** Where the view stands and looks, measured from Tove's eyes: right, up and backwards. */
+    views: { button: { from: [-0.92, -0.76, -1.45], at: [-1.12, -0.77, -2.35] }, rack: { from: [1.68, -0.5, -1.55], at: [1.34, -0.95, -2.5] } },
+  },
   /** Snow on a branch that a parcel can bring down. */
   snowLoad: {
     /** Where it hangs: this far beside the trunk, this high. */
@@ -478,7 +504,7 @@ export const CONFIG = {
     { name: '3.1', title: 'Hatstands', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.2, wicks: 0.05, hatstands: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], note: 'Labels on every tree. Not one elf’s name.' },
     { name: '3.2', title: 'Stackers', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [1, 2, 2], stolen: 0.35, skitters: 0.15, hatstands: 0.15, stackers: 0.35, levels: ['crates', 'tree', 'tree'], stars: [11, 16], mailboxes: true, note: 'Eleven mailboxes, one per year. All empty.' },
     { name: '3.3', title: 'Mixed crews', region: 2, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 2, 2], stolen: 0.2, skitters: 0.2, wicks: 0.15, hatstands: 0.2, stackers: 0.2, levels: ['ground', 'crates', 'tree'], stars: [11, 16], frightened: true, note: 'They weren’t playing. They were hiding from me.' },
-    { name: 'Boss 3', title: 'Thimble', region: 2, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [20, 40], boss: true, thimble: true, duration: 90, lost: 'She led you in circles', note: 'She stopped running. I fired anyway.' },
+    { name: 'Boss 3', title: 'Thimble', region: 2, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [20, 40], boss: true, thimble: true, duration: 90, lost: 'She led you in circles', note: 'They were theirs. Every single one.' },
   ] as Wave[],
 };
 

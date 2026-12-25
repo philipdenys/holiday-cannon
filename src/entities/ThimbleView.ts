@@ -1,12 +1,14 @@
-import { CylinderGeometry, Group } from 'three';
+import { CylinderGeometry, Group, Vector3 } from 'three';
 import { CONFIG, type ElfKind } from '../game/config';
 import type { Hat, ThimbleBrain } from '../game/ThimbleBrain';
+import type { Twist } from '../game/Twist';
 import { addOutline } from '../scene/outline';
 import { COLORS } from '../scene/palette';
 import { createDeadMailbox } from './Buildings';
 import { createHead } from './ElfView';
 import { ball, box, clamp, mesh, pop } from './parts';
 import { createPile } from './SnowLoadView';
+import { TwistLabel } from './TwistLabel';
 
 const torso = new CylinderGeometry(0.18, 0.31, 0.74, 8);
 const collar = new CylinderGeometry(0.2, 0.17, 0.12, 8);
@@ -66,6 +68,9 @@ export class ThimbleView {
   private hats = new Map<Hat, Group>();
   private setOutline: (on: boolean) => void;
   private clock = 0;
+  /** Set when the last parcel is the one that tells her. */
+  private twist: Twist | null = null;
+  private label: TwistLabel | null = null;
 
   constructor(private brain: ThimbleBrain) {
     const { body, face, figure } = this;
@@ -121,6 +126,32 @@ export class ThimbleView {
     mailbox.position.set(x, 0, z);
     mailbox.rotation.y = Math.atan2(brain.stop.x - x, brain.stop.z - z) - 0.35;
     this.root.add(figure, mailbox);
+  }
+
+  /** From here on she follows the scene. */
+  play(twist: Twist) {
+    this.twist = twist;
+    this.label = new TwistLabel();
+    this.label.mesh.position.y = 0.149;
+    this.parcel.add(this.label.mesh);
+  }
+
+  dispose() {
+    this.label?.dispose();
+  }
+
+  /** Middle of the label, the way it faces and its top edge, in the world. */
+  get labelPose() {
+    this.root.updateMatrixWorld(true);
+    const at = this.parcel.localToWorld(new Vector3(0, 0.15, 0));
+    const way = (x: number, y: number, z: number) => new Vector3(x, y, z).transformDirection(this.parcel.matrixWorld);
+    return { at, out: way(0, 1, 0), up: way(0, 0, -1) };
+  }
+
+  /** Her face, and the way to look her in the eye. */
+  get facePose() {
+    this.root.updateMatrixWorld(true);
+    return { at: this.body.localToWorld(new Vector3(0, 1.5, 0.2)), out: new Vector3(0, 0, 1).transformDirection(this.figure.matrixWorld) };
   }
 
   update(dt: number, eye: { x: number; z: number }) {
@@ -247,6 +278,32 @@ export class ThimbleView {
         tilt = Math.sin(t * 1.3) * 0.07;
         frown = -0.15;
         droop = 0.9;
+        if (!this.twist) break;
+        const { t: now, letters, stamp, risen } = this.twist;
+        this.label!.update(this.twist);
+        tilt *= 1 - clamp((now - 3) / 1);
+        // She has found the side with the label, and holds it to the light.
+        const lit = clamp((now - 3.6) / 1.2);
+        this.parcel.rotation.x = 0.45 + 0.4 * lit;
+        // Eyes wide when it says her name; then she looks up.
+        wide = letters ? 1.15 : 1;
+        frown = stamp ? -0.3 : -0.15;
+        const { shots } = CONFIG.twist;
+        const up = clamp((now - shots[2].from - 0.7) / 0.7);
+        nod = 0.42 - 0.36 * up;
+        if (!risen) break;
+        // On her feet, the parcel under her arm. Still closed.
+        const stand = risen * risen * (3 - 2 * risen);
+        lift = -(HIP - 0.13) * (1 - stand);
+        legForward = [1.42 * (1 - stand), 1.42 * (1 - stand)];
+        legSpread = 0.3 * (1 - stand);
+        this.parcel.position.set(-0.4 * stand, 0.58 + 0.34 * stand, 0.5 - 0.42 * stand);
+        this.parcel.rotation.set(0.85 * (1 - stand), 0, 1.45 * stand);
+        armForward = [1.15 - 0.95 * stand, 1.15 - 1.1 * stand];
+        armOut = [-0.1 + 0.75 * stand, -0.1 + 0.25 * stand];
+        nod = 0.06 * (1 - stand);
+        frown = 0.05;
+        droop = 0.5;
         break;
       }
     }

@@ -25,6 +25,9 @@ export function createParcel(size = 1) {
   return g;
 }
 
+/** Of the whole thing, against the camera, in a wide window. */
+const HEIGHT = 0.06;
+
 /** Cannon, mittens, rack and sledge front. Sits just in front of the camera. */
 export class Cannon {
   readonly root = new Group();
@@ -33,10 +36,14 @@ export class Cannon {
   private rack: Group[] = [];
   private muzzle = new Group();
   private recoil = 0;
+  private fitted = HEIGHT;
+  /** Tove's right hand, on the handle or on top of the parcels. */
+  private hand = new Group();
+  private resting = new Group();
 
   constructor() {
     const { root, pivot, barrel, muzzle } = this;
-    root.position.set(0, 0.06, -0.75);
+    root.position.set(0, HEIGHT, -0.75);
     pivot.position.set(0.42, -0.86, -2.35);
     // Built pointing down -z, the way the camera looks.
     barrel.add(part(tube(0.17, 0.24, 1.25), COLORS.wood, 0, 0, -0.35));
@@ -58,7 +65,7 @@ export class Cannon {
     // Mittens on the handles
     for (const s of [-1, 1]) {
       const handle = part(new CylinderGeometry(0.035, 0.035, 0.3, 7).rotateZ(Math.PI / 2), COLORS.woodDark, s * 0.33, -0.04, 0.22);
-      const hand = new Group();
+      const hand = s === 1 ? this.hand : new Group();
       hand.position.set(s * 0.43, -0.03, 0.24);
       hand.add(part(ball, COLORS.mitten, 0, 0, 0, 0.115, 0.1, 0.13), part(ball, COLORS.mitten, -s * 0.085, 0.045, 0.02, 0.05, 0.045, 0.07));
       const sleeve = part(new CylinderGeometry(0.12, 0.17, 0.62, 8), COLORS.coat, s * 0.05, -0.21, 0.36);
@@ -95,7 +102,23 @@ export class Cannon {
       this.rack.push(p);
       rack.add(p);
     });
+    // Only during the twist: her arm comes from the driver's side.
+    const toShoulder = new Vector3(-0.75, 0.42, 0.5).normalize();
+    const sleeve = part(new CylinderGeometry(0.11, 0.2, 1.8, 8), COLORS.coat);
+    sleeve.position.copy(toShoulder).multiplyScalar(0.98);
+    sleeve.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), toShoulder);
+    this.resting.add(part(ball, COLORS.mitten, 0, 0, 0, 0.12, 0.08, 0.14), part(ball, COLORS.mitten, -0.1, 0, -0.01, 0.05, 0.045, 0.08), sleeve);
+    this.resting.visible = false;
+    rack.add(this.resting);
     root.add(rack);
+  }
+
+  /** 0: both hands on the cannon. 1: one of them lies on the top parcel. */
+  rest(k: number) {
+    this.hand.visible = k === 0;
+    this.resting.visible = k > 0;
+    const rise = 1 - k * (2 - k);
+    this.resting.position.set(0.17 - rise * 0.35, 0.49 + rise * 0.4, 0.02 + rise * 0.5);
   }
 
   muzzlePosition(out = new Vector3()) {
@@ -104,7 +127,12 @@ export class Cannon {
 
   /** Keeps the sledge at the bottom edge when the window is tall. */
   fit(tanHalfFov: number, tanBase: number) {
-    this.root.position.y = 0.06 - (tanHalfFov - tanBase) * 3.1;
+    this.root.position.y = this.fitted = HEIGHT - (tanHalfFov - tanBase) * 3.1;
+  }
+
+  /** At its own height again while the view is elsewhere, whatever the window. */
+  set level(on: boolean) {
+    this.root.position.y = on ? HEIGHT : this.fitted;
   }
 
   fire() {

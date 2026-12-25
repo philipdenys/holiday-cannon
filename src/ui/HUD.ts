@@ -91,6 +91,11 @@ export class HUD {
     $('line').hidden = true;
   }
 
+  /** Shows that a scene can be ended. */
+  set skippable(on: boolean) {
+    $('skip').hidden = !on;
+  }
+
   /** A line at the top of the screen, with the speaker's name in front when someone says it. */
   say(text: string, seconds: number, who?: string) {
     const name = document.createElement('b');

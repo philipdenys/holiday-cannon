@@ -307,7 +307,7 @@ Every boss is beaten with the normal cannon and the normal rule: hit what is exp
 - **Phase 2:** village elves show hats as decoys to protect her.
 - **Phase 3:** she steps into the open and stops running. The player must still choose to fire.
 - **As built:** four parcels in phase 1, four in phase 2, one in phase 3. The clock stops for good when she steps out, so nothing but the player ends the fight. She never opens a parcel: she holds each one at arm’s length, and sits down with the last one.
-- **Entrance and defeat:** she reads your job title aloud, unimpressed; the hit reveals her name on the label. The name belongs to the twist scene, which is still to be built.
+- **Entrance and defeat:** she reads your job title aloud, unimpressed; the hit reveals her name on the label. The name appears in the twist scene, right after the last hit.
 - **Consequence:** the twist. Elves become allies.
 
 ### 4. Postmaster Hobb and the Great Franker
@@ -510,11 +510,13 @@ The player gets a breather and the characters get to talk. The full script is in
 | Region 4 | Elf | “Over here! I live here!” |
 | Region 4 | Hobb | “Those parcels do not exist.” |
 
-### The twist (20 seconds)
+### The twist (30 seconds)
+
+**In the game now:** the full script is number 13 in [conversations.md](conversations.md).
 
 1. Thimble sits in the snow, turning the parcel over. No taunt, no music.
-2. Letters surface on the label, one at a time.
-3. **Thimble:** “That’s my name.”
+2. Letters surface on the label, one at a time. The red stamp sharpens until it can be read: NO SUCH ADDRESS.
+3. **Thimble:** “That’s my name.” Then: “Posted eleven years ago.”
 4. **Button:** “Is there one for...” He looks down at the scarf he has worn since wave one.
 5. Tove looks at the sledge, stacked with blank parcels.
 6. **Tove:** “Get in. We’re behind schedule.”
