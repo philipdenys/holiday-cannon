@@ -40,8 +40,6 @@ export const LINES = {
   /** Tove has just counted them out loud. */
   mailboxes: { lines: ['One for every year. Maybe this one.'], who: 'Button', urgent: true, silence: 8 },
   'no name': { lines: ['None of these says Button. I checked.'], who: 'Button' },
-  joins: { lines: ['I’m your spotter now. I brought a scarf.'], who: 'Button' },
-  'blank label': { lines: ['This one’s blank too. I checked twice.'], who: 'Button' },
   five: { lines: ['Five! That’s all my fingers!'], who: 'Button', urgent: true },
   pines: { lines: ['Nothing gets delivered through a pine, Stamps.'], tip: true },
   reloadKey: { lines: ['Press R while they’re hiding, Stamps.'], tip: true },

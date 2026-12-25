@@ -1,6 +1,6 @@
 import { CONFIG, type Wave } from './config';
 
-export type RoundState = 'ready' | 'playing' | 'paused' | 'over';
+export type RoundState = 'ready' | 'playing' | 'talking' | 'paused' | 'over';
 
 /** Score, ammunition and clock. Knows nothing about rendering. */
 export class Round {

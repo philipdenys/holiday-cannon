@@ -37,6 +37,7 @@
         ['squeak', 'A Wick’s lantern: he is about to look out', () => sound.squeak(pan())],
         ['clang', 'A street lantern is hit', () => sound.clang(pan())],
         ['chatter', 'Button, seven words', () => sound.chatter(7)],
+        ['syllable', 'Button and Tove in conversation, six words each', () => ['Button', 'Tove'].forEach((who, i) => { for (let k = 0; k < 6; k++) setTimeout(() => sound.syllable(who), i * 1200 + k * 150); })],
         ['fire', 'Click five times: her hiccup rises', () => sound.fire((left = left ? left - 1 : 4))],
         ['reload', 'Breath in, five parcels, clunk', () => sound.reload()],
         ['dry', 'Clicking while empty', () => sound.dry()],

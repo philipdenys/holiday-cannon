@@ -1,10 +1,11 @@
 import { CONFIG } from '../game/config';
+import type { Who } from '../game/conversations';
 import { Synth, VOWELS } from './synth';
 
 const VOLUME = 0.8;
 /** Loudness per sound. Cues the player must react to are the loudest after the cannon. */
 const LEVELS = {
-  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
+  doors: 2.6, hay: 4.6, snort: 0.79, rustle: 3, cardboard: 5.1, topple: 3.7, brace: 0.46, squeak: 1.5, clang: 0.97, jingle: 1, chatter: 0.37, syllable: 0.4, giggle: 1, chitter: 0.88, thump: 1.8, yelp: 0.51, snatch: 0.62, radio: 0.44, creak: 1.4, flump: 4.7, harrumph: 0.83, slide: 0.96, deflate: 1.3, fire: 2.3, hit: 1.2,
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85,
 };
 
@@ -14,6 +15,12 @@ const WOOD = [[1, 1], [2.4, 0.4], [4.1, 0.15]];
 /** A major pentatonic scale, so every combination sounds friendly. */
 const SCALE = [784, 880, 988, 1175, 1319, 1568];
 const { ee, eh, ah, oh, oo } = VOWELS;
+
+/** `size` is that of the throat, `swing` how much the pitch moves about. */
+const VOICES: Record<Who, { pitch: number; size: number; swing: number; length: number; pan: number }> = {
+  Button: { pitch: 390, size: 1.25, swing: 0.16, length: 0.12, pan: -0.4 },
+  Tove: { pitch: 215, size: 1.05, swing: 0.04, length: 0.13, pan: 0.4 },
+};
 
 const vary = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
 
@@ -155,6 +162,17 @@ export class Sound {
         const p = 390 * vary(0.14);
         s.voice(out, i * 0.15 * vary(0.05), 0.12, { pitch: [p, p * vary(0.2)], vowel: mouth[Math.floor(Math.random() * 5)], to: mouth[Math.floor(Math.random() * 5)], size: 1.25, vol: 0.8, breath: 0.25 });
       }
+    });
+  }
+
+  /** One word in a conversation: Button high and quick, Tove low and flat. */
+  syllable(who: Who) {
+    const { pitch, size, swing, length, pan } = VOICES[who];
+    this.play('syllable', pan, 0.05, (s, out) => {
+      const mouth = [ee, ah, oh, eh, oo];
+      const any = () => mouth[Math.floor(Math.random() * 5)];
+      const p = pitch * vary(swing);
+      s.voice(out, 0, length, { pitch: [p, p * vary(swing)], vowel: any(), to: any(), size, vol: 0.8, breath: 0.2 });
     });
   }
 

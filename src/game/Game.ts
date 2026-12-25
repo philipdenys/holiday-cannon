@@ -16,11 +16,14 @@ import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
 import { inSight, resolveBossShot, resolveRunShot, resolveShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
+import { DialogueBox } from '../ui/DialogueBox';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
 import { BarnRide } from './BarnRide';
 import { BossBrain, type BossState } from './BossBrain';
 import { CONFIG, type ElfKind, type Level } from './config';
+import { Conversation, HeardTalks } from './Conversation';
+import { TALKS, type Talk } from './conversations';
 import { Progress } from './Progress';
 import { CritterBrain, type CritterKind } from './CritterBrain';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
@@ -34,6 +37,7 @@ import { ROUTES, type Pose, type Run, type Stop } from './route';
 type Elf = { brain: ElfBrain; view: ElfView; kind: number; last: ElfState; warned?: boolean };
 const ASPECT = 16 / 9;
 const FOV = 46;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** A lantern, a hat on a stick or a tower of parcels keeps both hands busy. */
 const handsFree = (kind: ElfKind) => kind === 'pincher' || kind === 'skitter';
@@ -67,9 +71,16 @@ export class Game {
   private sheet = new Sheet();
   /** `?wave=2.1`, `?boss` or `?boss=2` in the address picks that wave and opens everything for the visit, without saving. */
   private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
-  private preview = this.jump !== null;
+  /** `?talk=spotter` opens that conversation at the start of its wave. */
+  private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
+  private preview = this.jump !== null || !!this.jumpTalk;
   private progress = new Progress(undefined, this.preview);
   private radio = this.preview ? new Radio(null) : new Radio();
+  private heard = this.preview ? new HeardTalks(null) : new HeardTalks();
+  /** The conversation going on now, and the one that starts as soon as the last parcel has landed. */
+  private talk: Conversation | null = null;
+  private nextTalk: Talk | null = null;
+  private box = new DialogueBox();
   /** Shots into a tree since the last hit, and magazines emptied without using R. */
   private blocked = 0;
   private emptied = 0;
@@ -99,13 +110,14 @@ export class Game {
     this.camera.add(this.button.root);
     this.scene.add(this.camera);
     // On an open page a phone presses the main button; the mouse never gets here then.
-    input.onFire = () => this.sheet.press() || this.fire();
+    input.onFire = () => this.sheet.press() || this.pressTalk() || this.fire();
     input.onReload = () => {
       if (!this.round.reload()) return;
       this.sound.reload();
       this.radio.learned('reloadKey');
     };
-    input.onPause = () => this.togglePause();
+    input.onPause = () => (this.talk ? this.talk.skip() : this.togglePause());
+    input.onChoose = (reply) => this.talk?.press(reply);
     input.onMute = () => this.sound.toggleMute();
     input.onLost = () => this.round.state === 'playing' && this.togglePause();
     window.addEventListener('blur', () => input.onLost());
@@ -177,7 +189,7 @@ export class Game {
     this.round.state = 'ready';
     this.enter(0);
     this.clearField();
-    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump, () => this.startBarn());
+    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? null, () => this.startBarn());
   }
 
   /** Everything that stops a parcel. */
@@ -188,6 +200,8 @@ export class Game {
 
   private clearField(keepBranches = false) {
     this.ride = null;
+    this.talk = this.nextTalk = null;
+    this.box.close();
     this.barn.root.visible = false;
     if (this.environment instanceof Environment) this.environment.snowing = true;
     for (const e of this.elves) this.scene.remove(e.view.root);
@@ -283,11 +297,14 @@ export class Game {
     this.say(this.round.wave.title);
     if (this.round.wave.chase) this.addChase();
     else if (this.round.wave.boss) this.addBoss();
+    this.nextTalk = this.jumpTalk?.wave === this.round.wave.name ? this.jumpTalk : this.talkAt(0);
   }
 
   update(dt: number) {
     this.time += dt;
-    if (this.round.state !== 'paused') {
+    if (this.nextTalk) this.openTalk();
+    if (this.talk) this.updateTalk(dt);
+    else if (this.round.state !== 'paused') {
       this.round.update(dt);
       if (this.ride) this.updateRide(this.round.state === 'playing' ? dt : 0);
       else if (!this.round.wave.boss) this.travel();
@@ -295,7 +312,7 @@ export class Game {
       if (this.boss) this.updateBoss(dt);
       else if (this.chase) this.updateChase(dt);
       else {
-        if (this.round.state === 'playing' && !this.ride) this.updateSpawning(dt);
+        if (this.round.state === 'playing' && !this.ride && !this.nextTalk) this.updateSpawning(dt);
         this.updateCritter(dt);
       }
       this.updateElves(dt);
@@ -317,6 +334,54 @@ export class Game {
     this.updateRing();
     this.hud.update(dt, this.round, this.input.aim, this.bossHits());
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** What is still to be said on arriving at a stop of this wave. */
+  private talkAt(stop: number) {
+    // Opened directly, it has been heard at the start already.
+    if (this.jumpTalk) return null;
+    return TALKS.find((t) => t.wave === this.round.wave.name && t.stop === stop && !this.heard.has(t)) ?? null;
+  }
+
+  /** The clock stands still from here on; score, combo, parcels and reload keep as they are. */
+  private openTalk() {
+    if (this.round.state !== 'playing' || this.effects.busy || !this.nextTalk) return;
+    this.talk = new Conversation(this.nextTalk, calm.matches);
+    this.nextTalk = null;
+    this.round.state = 'talking';
+    this.queued = false;
+    this.hud.hush();
+    // He cannot sit on the sledge and stand in the picture.
+    this.button.root.visible = false;
+    this.box.open();
+  }
+
+  private updateTalk(dt: number) {
+    const talk = this.talk!;
+    const { words, line } = talk;
+    talk.update(dt);
+    if (talk.words > words) this.sound.syllable(line.who);
+    this.box.update(talk, this.input.aim);
+    // Confetti still settles, and the cannon follows the crosshair.
+    this.effects.update(dt);
+    this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
+    if (!talk.done) return;
+    this.heard.add(talk.talk);
+    this.talk = null;
+    this.box.close();
+    this.button.root.visible = this.round.wave.region > 0;
+    this.round.state = 'playing';
+    this.respawn = CONFIG.elf.respawnDelay;
+    this.sound.bells(1);
+  }
+
+  /** False when nobody is talking, so the press is a shot. */
+  private pressTalk() {
+    if (!this.talk) return false;
+    const at = this.box.at(this.input.aim);
+    if (at === 'skip') this.talk.skip();
+    else this.talk.press(at);
+    return true;
   }
 
   private endDelay = 0;
@@ -376,10 +441,6 @@ export class Game {
       this.say('Delivered. I think.', 'Tove');
     }
     if (round.elapsed < CONFIG.radio.intro[1]) this.radioCue(`wave ${round.wave.name}` as Cue);
-    if (this.button.root.visible && this.round.wave.name === '2.1') {
-      if (round.elapsed > 7) this.radioCue('joins');
-      if (this.pose.stop > 0 && !this.pose.gliding) this.radioCue('blank label');
-    }
     if (round.wave.name === '3.1' && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('no name');
     if (round.wave.mailboxes && this.pose.stop === 1 && !this.pose.gliding && !this.radio.busy) {
       if (!this.asked) {
@@ -426,7 +487,8 @@ export class Game {
       // Whoever is still about slips off, without counting as an escape.
       for (const e of this.elves) if (e.brain.hittable || e.brain.state === 'hidden') e.brain.flee();
       this.critter?.brain.flee();
-      if (!leaving) {
+      // Before a conversation nobody races along, so the snow is empty when it starts.
+      if (!leaving && !this.talkAt(stop)) {
         this.addRunner(this.route.runnerPath(stop), stop);
         this.radioCue('race');
       }
@@ -435,6 +497,7 @@ export class Game {
       for (const e of this.elves) if (e.brain.stop !== stops[stop]) e.brain.state = 'gone';
       this.removeCritter();
       this.respawn = CONFIG.elf.respawnDelay;
+      this.nextTalk = this.talkAt(stop);
     } else if (stop === stops.length - 1 && !gliding && left < CONFIG.lastDash && !this.lastDashDone) {
       this.lastDashDone = true;
       this.addRunner(this.route.lastDashPath(), stop);
@@ -527,6 +590,8 @@ export class Game {
   }
 
   private fire() {
+    // Someone is about to speak, and waits only for the parcel in the air.
+    if (this.nextTalk) return;
     if (this.round.coolingDown) {
       this.queued = true;
       return;
@@ -907,7 +972,7 @@ export class Game {
   private updateCritter(dt: number) {
     if (this.round.state === 'playing') {
       this.critterIn -= dt;
-      if (!this.ride && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
+      if (!this.ride && !this.nextTalk && this.critterIn <= 0 && !this.critter && !this.pose.gliding && this.pose.left >= CONFIG.critter.lastCall) this.addCritter();
     }
     if (!this.critter) return;
     const { brain, view } = this.critter;

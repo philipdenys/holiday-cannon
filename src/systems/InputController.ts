@@ -6,6 +6,8 @@ export interface AimInput {
   onReload: () => void;
   onPause: () => void;
   onMute: () => void;
+  /** Picks the first or second answer in a conversation: 0 or 1. */
+  onChoose: (reply: number) => void;
   /** The controller dropped out, so the player cannot aim any more. */
   onLost: () => void;
 }
@@ -16,6 +18,7 @@ export class MouseInput implements AimInput {
   onReload = () => {};
   onPause = () => {};
   onMute = () => {};
+  onChoose: (reply: number) => void = () => {};
   onLost = () => {};
 
   constructor(surface: HTMLElement) {
@@ -34,6 +37,7 @@ export class MouseInput implements AimInput {
       if (e.code === 'KeyR') this.onReload();
       if (e.code === 'Escape' || e.code === 'KeyP') this.onPause();
       if (e.code === 'KeyM') this.onMute();
+      if (e.code === 'Digit1' || e.code === 'Digit2') this.onChoose(Number(e.code.at(-1)) - 1);
     });
   }
 }

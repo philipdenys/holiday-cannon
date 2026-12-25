@@ -29,9 +29,10 @@ export class HUD {
       this.lineTimer -= dt;
       if (this.lineTimer <= 0) $('line').hidden = true;
     }
+    const talking = round.state === 'talking';
     document.body.classList.toggle('playing', playing);
-    $('hud').hidden = !playing;
-    if (!playing) return;
+    $('hud').hidden = !playing && !talking;
+    if (!playing && !talking) return;
     $('score').textContent = String(round.score);
     $('wave').textContent = round.wave.boss || round.wave.ride ? round.wave.title : `Wave ${round.wave.name}`;
     this.showButtons(boss);
@@ -51,7 +52,7 @@ export class HUD {
     const reloading = round.reloadLeft > 0;
     $('reload').hidden = !reloading;
     $('reload-bar').style.width = `${(1 - round.reloadLeft / CONFIG.cannon.reload) * 100}%`;
-    $('crosshair').classList.toggle('busy', reloading);
+    $('crosshair').classList.toggle('busy', reloading && playing);
     $('crosshair').style.transform = `translate(${((aim.x + 1) / 2) * innerWidth}px, ${((1 - aim.y) / 2) * innerHeight}px)`;
   }
 

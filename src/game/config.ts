@@ -276,6 +276,8 @@ export const CONFIG = {
     dazzle: 1.8,
     bonus: 50,
   },
+  /** Conversations: letters per second, and seconds in which a press is ignored, so a last shot skips nothing. */
+  talk: { letters: 42, guard: 0.35 },
   /** Odile. `gap`: seconds of silence after she speaks. `repeatTip`: rounds in which she explains the same thing. */
   radio: { gap: 4, repeatTip: 2, intro: [2.6, 8], hurry: 15 },
   /** Where opened gifts lie, as [right, ahead] of each stop: in view, low, and off the sledge's track. */
