@@ -47,7 +47,7 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `OwlBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `OwlBrain.ts`, `Laugh.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts`, `Skins.ts`, `HatTurns.ts` and `route.ts`
 - `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
 - `src/ui/`: score labels, pages, sound captions, postmark ring, the conversation box and its portraits
 - `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
@@ -58,7 +58,7 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 
 ## Status
 
-Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions; from wave 1.2 an owl and a badger join them.
+Region 1 has its three waves: 1.1 One Pincher, 1.2 Two at once and 1.3 Faster dashes. Each is 60 seconds with three stops, two glides and a last dash. Finishing a wave opens the next, and the browser remembers your best stars and score. A raccoon and a hare cross the stops as distractions; from wave 1.2 an owl and a badger join them. If you lose, an elf comes to laugh at you before the results; a press sends you on.
 
 Elves show themselves at three heights. In 1.1 they stay beside the trees. From 1.2 they also pop up over stacks of crates or jump on top, and in 1.3 they burst out of the branches as well, a moment after snow sprinkles down. The next elf usually picks a different height from the last. One who is hit up in a tree slides down and opens his parcel in the snow.
 
@@ -68,7 +68,7 @@ Odile, the depot mechanic, talks to you over the radio. She explains something t
 
 Before the first wave 1.1 comes a 29-second opening scene: how Tove got the job, and why the cannon fires parcels. Any press skips it. After that, “Opening” on the start page shows it again, and `?talk=opening` always does.
 
-Conversations break up the shooting. Every wave and boss after 1.1 has one: before the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait. Two drawn portraits face each other, and in six talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved. The last hit on Thimble leads into a 30-second scene without portraits; it plays after the first win, any press skips it, and `?talk=twist` opens it without the fight.
+Conversations break up the shooting. Every wave and boss after 1.1 has one: before the bosses it comes first, in the other waves it starts when the sledge reaches a stop. The clock, combo and parcels wait, and the view and the cannon stand still. Two drawn portraits face each other, and in six talks you choose Tove's reply, which changes the next line but not the story. The browser remembers which talks you have heard, so replaying a wave skips them. Add `?talk=` and a name to the address to open one, for example `?talk=spotter`; the names are in the script, and nothing is saved. The last hit on Thimble leads into a 30-second scene without portraits; it plays after the first win, any press skips it, and `?talk=twist` opens it without the fight.
 
 The scenery tells the story too: opened gifts lie along the route in 1.2 with the toys still inside, in 1.3 their labels are torn off, and the boss's pockets turn out to be full of them.
 

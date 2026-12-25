@@ -25,6 +25,7 @@
       const pan = () => Number(document.querySelector('#pan').value);
       let left = 5, streak = 0;
       const all = [
+        ['laugh', 'You lost the wave', () => sound.laugh(pan())],
         ['giggle', 'An elf is about to lean out', () => sound.giggle(pan())],
         ['gasp', 'The same, but he is afraid', () => sound.gasp(pan())],
         ['hail', 'An elf who wants his mail is about to show himself', () => sound.hail(pan())],

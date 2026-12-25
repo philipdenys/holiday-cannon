@@ -477,6 +477,21 @@ export class ElfView {
         }
         break;
       }
+      case 'laughing': {
+        // One hand on his belly and the other one pointing at the player; now and then he doubles up.
+        const ha = Math.abs(Math.sin(c * 11));
+        const doubled = clamp(Math.sin(c * 1.9) * 3 - 1.6);
+        armForward = [1.55 * (1 - doubled) + 0.8 * doubled, 0.8];
+        armOut = [0.05 - 0.4 * doubled, -0.45];
+        headNod = -0.3 + 0.75 * doubled;
+        headTilt = Math.sin(c * 5.5) * 0.12;
+        lift = ha * 0.07;
+        squash = 1 - 0.05 * ha - 0.08 * doubled;
+        open = 0.8 + 0.5 * ha;
+        wide = 0.45;
+        droop = 0.5 + ha * 0.15;
+        break;
+      }
       case 'startled':
         lift = 0.06;
         wide = 1.45;

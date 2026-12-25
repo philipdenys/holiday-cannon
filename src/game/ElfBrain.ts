@@ -16,6 +16,7 @@ export type ElfState =
   | 'delivered'
   | 'leaving'
   | 'escaping'
+  | 'laughing' // at a lost wave; the game decides where
   | 'gone';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);

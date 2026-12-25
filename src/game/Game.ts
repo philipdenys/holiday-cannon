@@ -38,6 +38,7 @@ import { Settings } from './Settings';
 import { prize, Skins, type SkinId } from './Skins';
 import { CritterBrain, type CritterKind } from './CritterBrain';
 import { OwlBrain } from './OwlBrain';
+import { Laugh, laughsAt } from './Laugh';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
 import { SnowLoad } from './SnowLoad';
 import type { StreetLight } from './StreetLight';
@@ -161,7 +162,7 @@ export class Game {
     this.camera.add(this.seat.root);
     this.scene.add(this.camera);
     // On an open page a phone presses the main button; the mouse never gets here then.
-    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.skipEnding() || this.shoot();
+    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.skipEnding() || this.skipLaugh() || this.shoot();
     input.onReload = () => {
       if (!this.round.reload()) return;
       this.sound.reload(this.settings.speed);
@@ -309,6 +310,7 @@ export class Game {
     this.chase = this.road.run = null;
     this.effects.wind = 0;
     this.removeCritter();
+    this.endLaugh();
     this.effects.clear();
     if (!keepBranches) this.loadBranches();
     for (const l of this.environment.lights) l.reset();
@@ -467,6 +469,7 @@ export class Game {
         view.update(dt);
       }
       for (const l of this.environment.lights) l.update(dt);
+      if (this.laugh) this.updateLaugh(dt);
       this.effects.update(dt);
       this.updateRadio(dt);
       this.button.update(dt);
@@ -478,6 +481,7 @@ export class Game {
       else if (this.round.state === 'over' && !this.finished) this.finish(dt);
     }
     this.environment.update(dt, this.time, this.pose);
+    this.easing = Math.max(0, this.easing - dt / 0.4);
     this.aim();
     this.twist?.view.aim(this.camera);
     this.ending?.view.aim(this.camera);
@@ -513,12 +517,13 @@ export class Game {
     talk.update(dt);
     if (talk.words > words) this.sound.syllable(line.who);
     this.box.update(talk, this.input.aim);
-    // Confetti still settles, and the cannon follows the crosshair.
+    // Confetti still settles. The cannon waits where it was, see `aim`.
     this.effects.update(dt);
     this.cannon.update(dt, this.aimPoint, this.round.ammo, this.round.reloadLeft);
     if (!talk.done) return;
     this.heard.add(talk.talk);
     this.talk = null;
+    this.easing = 1;
     this.box.close();
     this.button.root.visible = this.round.wave.region > 0;
     this.round.state = 'playing';
@@ -539,12 +544,62 @@ export class Game {
     return true;
   }
 
+  /** Somebody is laughing at a lost wave. */
+  private laugh: { state: Laugh; brain: ElfBrain; view: ElfView } | null = null;
+
+  private startLaugh() {
+    // The last one about, if he has his hands free.
+    const last = this.elves.at(-1)?.brain;
+    const brain = new ElfBrain(Math.random, last?.stop ?? this.route.stops[0], { kind: last?.kind === 'skitter' ? 'skitter' : 'pincher' });
+    const [right, ahead] = CONFIG.laugh.at;
+    const { x, z, yaw } = this.pose;
+    brain.x = x + Math.cos(yaw) * right - Math.sin(yaw) * ahead;
+    brain.z = z - Math.sin(yaw) * right - Math.cos(yaw) * ahead;
+    brain.state = 'laughing';
+    const view = new ElfView(brain, 0);
+    view.root.visible = false;
+    this.laugh = { state: new Laugh(), brain, view };
+    this.scene.add(view.root);
+  }
+
+  private updateLaugh(dt: number) {
+    const { state, brain, view } = this.laugh!;
+    const before = state.up;
+    if (state.update(dt)) this.sound.laugh(this.panOf(brain));
+    view.update(dt, this.pose);
+    view.root.visible = state.up > 0;
+    view.root.position.y -= (1 - state.up) * 2.3;
+    if (before === 0 && state.up > 0) {
+      const at = new Vector3(brain.x, 0.2, brain.z);
+      this.effects.snow(at, 26);
+      this.sound.flump(this.panOf(brain));
+    }
+  }
+
+  private endLaugh() {
+    if (this.laugh) this.scene.remove(this.laugh.view.root);
+    this.laugh = null;
+  }
+
+  /** False when nobody is laughing, or he is there already. */
+  private skipLaugh() {
+    return !!this.laugh && !this.finished && this.laugh.state.skip();
+  }
+
+  /** Where the view looks, where it was during a conversation, and how much of that is left: 1 to 0. */
+  private looking = { x: 0, y: 0 };
+  private held = { x: 0, y: 0 };
+  private easing = 0;
   private endDelay = 0;
   private finished = false;
   private finish(dt: number) {
     this.endDelay += dt;
     if ((this.twist && !this.twist.scene.done) || (this.ending && !this.ending.scene.done)) return;
     if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.twist || this.ending ? 0 : this.round.won ? (this.franker ? CONFIG.franker : CONFIG.boss).farewell : 0.7)) return;
+    if (this.round.failed && laughsAt(this.round.wave)) {
+      if (!this.laugh) this.startLaugh();
+      if (!this.laugh!.state.done) return;
+    }
     this.finished = true;
     this.hud.hush();
     const { round, waveIndex: wave } = this;
@@ -760,7 +815,12 @@ export class Game {
   }
 
   private aim() {
-    const { x, y } = this.input.aim;
+    // Nothing moves behind a conversation. Afterwards the view catches up with the crosshair.
+    if (!this.talk) {
+      if (this.easing === 0) Object.assign(this.looking, this.input.aim);
+      else for (const axis of ['x', 'y'] as const) this.looking[axis] = this.input.aim[axis] + (this.held[axis] - this.input.aim[axis]) * this.easing ** 2 * (3 - 2 * this.easing);
+    } else Object.assign(this.held, this.looking);
+    const { x, y } = this.looking;
     // The view follows the aim a little; it never turns freely.
     const { pose } = this;
     const bump = this.calm ? 0 : pose.gliding ? Math.sin(pose.progress * Math.PI) : this.chase ? (0.5 * this.chase.brain.speed) / CONFIG.run.speed : 0;
@@ -804,6 +864,8 @@ export class Game {
       return;
     }
     this.queued = false;
+    // A shot goes where the crosshair is.
+    this.easing = 0;
     if (!this.round.fire()) {
       if (this.round.state === 'playing') this.sound.dry();
       return;

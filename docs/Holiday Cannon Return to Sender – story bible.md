@@ -110,6 +110,7 @@ The sledge drives the camera. Each wave is three staged stops joined by short gl
 - **Threat turn:** a giggle, bell or stamp sounds first, then the camera turns towards it. The crosshair stays under the player’s control.
 - **Postmark ring:** a thick cream circle with tick marks and a navy edge on both sides, like a round postmark, surrounds one target. Ticks vanish clockwise while the circle shrinks, and at zero it stamps shut. Size and ticks show the time left, so colour is never the only signal. It foreshadows Hobb’s stamp.
 - **Escape rule:** a target whose ring stamps shut gets away. Three escapes end the wave.
+- **Losing:** an elf jumps out of the snow in front of the sledge, points at Tove and laughs, and then the results come. To the elves it is a game, so this stops where the game stops: not among the frightened elves of wave 3.3, and not from Thimble on.
 - **Region four:** the ring shows how long until a Frank reaches the elf. A stamped parcel counts as an escape.
 - **Bosses:** they use a timer only, with no escapes.
 - **Stolen-parcel shot:** hitting the parcel in an elf’s arms recovers the mail for a bonus. The elf ducks back and can still be hit. In region four the precision target is a Frank’s raised stamp arm.

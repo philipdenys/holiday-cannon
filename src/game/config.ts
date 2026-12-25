@@ -235,6 +235,8 @@ export const CONFIG = {
     /** The penalty alone never closes the ring: it leaves at least this much. */
     ringFloor: 0.4,
   },
+  /** An elf who laughs at a lost wave: seconds until he jumps up, until the results, until a press ends it, and when he is heard. `at` is where: beside and ahead of the view. */
+  laugh: { wait: 0.5, time: 3.1, guard: 0.9, sounds: [0.65, 1.95], at: [-0.95, 5.5] },
   /** The Tall Order. It takes `hits` parcels to shake an elf out of the coat, three times over. */
   boss: {
     hits: 3,
