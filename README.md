@@ -1,6 +1,6 @@
 # Holiday Cannon
 
-A first-person target shooter in Three.js. Story and style live in the [story bible](<Holiday Cannon Return to Sender – story bible.md>), scope in the [game plan](holiday-cannon-game-plan.md).
+A first-person target shooter in Three.js. Story and style live in the [story bible](<docs/Holiday Cannon Return to Sender – story bible.md>), scope in the [game plan](docs/holiday-cannon-game-plan.md).
 
 ## Run it
 

@@ -282,7 +282,7 @@ src/
 Before building detailed 3D assets, design these screens/states:
 
 1. **Title / start screen** — game title, short premise, Play button, controls hint.
-2. **Gameplay HUD** — first-person view, cannon, crosshair, score, combo, wave/time indicator, escape boxes, ammunition. Mockup: [gameplay-hud-mockup.jpeg](images/gameplay-hud-mockup.jpeg), for the interface only.
+2. **Gameplay HUD** — first-person view, cannon, crosshair, score, combo, wave/time indicator, escape boxes, ammunition. Mockup: [gameplay-hud-mockup.jpeg](../images/gameplay-hud-mockup.jpeg), for the interface only.
 3. **Target encounter** — target peeking from behind a tree, with a clear exposed/hiding state.
 4. **Hit feedback** — parcel impact, ribbon/confetti burst, score popup and combo update.
 5. **Pause screen** — resume, restart and settings.

@@ -145,7 +145,7 @@ Elves appear at three heights, so the player's aim moves up and down as well as 
 
 **Ignore:** the painterly finish, the slim elves in red coats, the red ribbon on the cannon's parcel, the purple gift wrap, the visible trunks, the ring without its navy edge, and the confetti that starts before impact.
 
-![First-person action scene: the cannon fires a brown parcel at a close elf, a cream postmark ring surrounds a running elf, and a third elf peeks out by a lantern](images/action-scene.png)
+![First-person action scene: the cannon fires a brown parcel at a close elf, a cream postmark ring surrounds a running elf, and a third elf peeks out by a lantern](../images/action-scene.png)
 
 ## Progression map
 
@@ -197,13 +197,13 @@ Tove is the right lead because she shares the elves’ problem without knowing i
 
 **Ignore:** the patterned parcels, since the side rack holds exactly five plain brown, blank-labelled ones; the fine wood grain and wrapping pattern; and the age of her face, which needs to read as 24.
 
-![Low-poly model sheet of Tove in front, side and back views, beside the wood-and-brass parcel cannon](images/tove-model-sheet.png)
+![Low-poly model sheet of Tove in front, side and back views, beside the wood-and-brass parcel cannon](../images/tove-model-sheet.png)
 
 **Early concept: personality and props only.** Reference for her expression, mittens, sledge and ledger.
 
 **Ignore:** the inked style, the younger face and the small brass cannon.
 
-![Inked concept sheet of Tove with mittens, coat sleeve, brass cannon, sledge and ledger](images/tove-early-concept.png)
+![Inked concept sheet of Tove with mittens, coat sleeve, brass cannon, sledge and ledger](../images/tove-early-concept.png)
 
 ## Supporting cast
 
@@ -239,7 +239,7 @@ They are former sorters struck from the register. Shared look: oversized hat, ro
 
 **Ignore:** the ink outlines and soft shading, since the finish follows the Tove model sheet; the cream hat trim and pom-pom, since the hat is plain red; the visible tree trunk; and the ribbon and missing blank label on the brown parcel.
 
-![Model sheet of the Pincher elf in front, side and back views, with peek, taunt, dash and sitting poses](images/pincher-model-sheet.jpeg)
+![Model sheet of the Pincher elf in front, side and back views, with peek, taunt, dash and sitting poses](../images/pincher-model-sheet.jpeg)
 
 ### The Franks (machines)
 
@@ -430,7 +430,7 @@ The interface looks like post office stationery, and it stays at the screen edge
 
 **Ignore:** the visible trunks and the elf hiding behind one; the slim elf with hat trim and pom-pom; the tall rack; the smooth 3D-render finish; and the missing band of gift paper on the cannon.
 
-![Gameplay mockup with paper-label HUD, a cream postmark ring around an elf, a crosshair and five brown parcels in a rack](images/gameplay-hud-mockup.jpeg)
+![Gameplay mockup with paper-label HUD, a cream postmark ring around an elf, a crosshair and five brown parcels in a rack](../images/gameplay-hud-mockup.jpeg)
 
 ### Gameplay view
 
@@ -438,11 +438,11 @@ The interface looks like post office stationery, and it stays at the screen edge
 
 **Ignore:** the smooth 3D-render finish, the visible trunks, the slim elf in a red coat and the coloured parcels. The rack also sits lower in the game, so it never covers an elf.
 
-![First-person view over the cannon into a snowy clearing, with an elf peeking from behind the left pine](images/gameplay-view.png)
+![First-person view over the cannon into a snowy clearing, with an elf peeking from behind the left pine](../images/gameplay-view.png)
 
 **Counter-example.** Same framing with a smaller elf behind a bare trunk, which shows why trunks make cover unclear. Do not build this.
 
-![Earlier first-person view with a small elf behind a bare tree trunk](images/gameplay-view-earlier.png)
+![Earlier first-person view with a small elf behind a bare tree trunk](../images/gameplay-view-earlier.png)
 
 ## Dialogue and cinematics
 
