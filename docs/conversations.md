@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all seventeen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** the first seventeen are in the game; the ending, numbers eighteen to twenty, is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -310,6 +310,75 @@ Note in the ledger: **“The oldest one was for him.”**
 - Odile says the rack is empty, not the shed: one more parcel is still in there, and it belongs to the ending.
 
 **Not in this script:** what happens after the last hit (his name on the label, the mittens, the lever) and the ending at dawn. Those are scenes, like number 13, and get a script of their own.
+
+## 18. For the cold mornings (draft, not in the game)
+
+After the last hit on Hobb · **a scene, not a talk**: no portraits, no text box, no replies · *The label says who the oldest parcel was for.*
+
+26 seconds, built like number 13.
+
+| Seconds | We see | We hear |
+|---|---|---|
+| 0–3 | Hobb’s window, from the sledge. The parcel lies on the sill. He looks at it and does not dare touch it. | Wind, and the machine humming |
+| 3–6 | The view glides in until the label fills the screen. The label is blank, with his own red stamp across it: NO SUCH ADDRESS. | The hum drops |
+| 6–9.5 | Ink rises under the stamp, one letter at a time: *Postmaster Hobb* / *Depot 9*. | One soft pen scratch per letter |
+| 9.5–14 | His ink-stained fingers pull the string. The double bow comes undone. A pair of knitted mittens, one a little bigger than the other, and a card: *For the cold mornings.* | Paper, unfolded carefully |
+| 14–19.5 | His face. He takes off his spectacles. | **Hobb:** There were too many. |
+| | He looks out of the window, for the first time. The elves look back. | **Hobb:** I only meant one year. |
+| 19.5–22 | He puts on one mitten and pulls the lever down with it. | One heavy clunk, and the hum dies away |
+| 22–26 | From the sledge again. NO SUCH goes out first. ADDRESS stays lit a moment longer, and then goes out too. Behind the depot the sky turns gold. | **Tove:** Delivered. |
+
+Then the ledger opens, with the note it already has: **“The oldest one was for him.”** Its first button reads **“Morning”** and leads to number 19.
+
+## 19. The sledge (draft, not in the game)
+
+After the ledger of Boss 4 · **a scene** · *The register is put right, and the last parcel finds its owner.*
+
+30 seconds. Gold dawn over the depot yard, with the machine dark and quiet behind it.
+
+| Seconds | We see | We hear |
+|---|---|---|
+| 0–3 | Hobb sits behind a crate with the register open, one mitten on, writing. A queue of elves winds past the jammed hatches. Button is first. | A pen, and a sleigh bell far away |
+| 3–9 | Button leans over the crate to see it being written. | **Button:** Button. Two Ts. |
+| | Hobb dips his pen. | **Hobb:** Address? |
+| | Button looks round at Tove, then points. | **Button:** The sledge. |
+| 9–12 | Hobb writes it down. Along the queue: three elves who no longer share a coat, Captain Brindle saluting, a Frank with a ribbon around him carrying parcels. | The pen again |
+| 12–16 | Thimble sits at the reins of the sledge. She holds out one last parcel. | **Thimble:** This one’s been looking for you. |
+| 16–22 | The label fills the screen: eleven addresses in eleven different hands, each one crossed out. In the space below them, ink rises: *Tove Brandt* / *The sledge, Depot 9*. Nobody crosses it out. | One soft pen scratch per letter |
+| 22–27 | Tove, in full, for the first time since she took the job. She sits down in the snow with the parcel in her lap, exactly as the first elf did in wave 1.1. Button sits down beside her. | **Odile:** Well, Stamps? Open it. |
+| 27–30 | She pulls the string. Cut, before we see what is inside. | Paper tears. Then silence |
+
+**Title card:** *Holiday Cannon*, and under it: *Everyone gets one.* On the start page that line ends with “Eventually.” Here it no longer does.
+
+## 20. The map (draft, not in the game)
+
+After the title card · **a scene** · *The door to a sequel, and a last joke.*
+
+8 seconds.
+
+| Seconds | We see | We hear |
+|---|---|---|
+| 0–4 | Odile’s workshop. She pulls a dust sheet off a wall map: dozens of depots, each with a small shed drawn behind it. | Cloth, and dust |
+| 4–8 | Her finger stops at the nearest pin. It stands in a desert. | **Odile:** Stamps? Pack something light. |
+
+Then the start page.
+
+**Rules for all three**
+
+- A click, tap, `Esc` or the **Skip** button ends the scene. Presses in the first second do nothing, so the last shot never skips it.
+- They play after the first win. After that, Hobb only looks at the parcel, as he does now, and the ledger opens. “Morning” stays there, so the ending can always be seen again. `?talk=mittens`, `?talk=morning` and `?talk=map` always play them.
+- With reduced motion the view cuts instead of gliding, and all the ink appears at once.
+
+**Why it goes like this**
+
+- Hobb’s name rises under his own stamp. In the first year he voided all elf mail, and so his own present as well. Nobody has to say it.
+- He gives his reason in two short lines and does not ask to be forgiven. What he does next is his answer: he turns it off himself, and writes the names back by hand.
+- NO SUCH goes out before ADDRESS. For one moment the sign says the opposite of what he meant.
+- “Two Ts” answers talk 9, where Button had read forty-one labels and none of them said Button. Now one page does.
+- Tove moved house eleven times, and her mail always arrived after she had left. This time it finds her, because Button has just had the sledge written down as an address.
+- Nobody says who sent her parcel, or what is in it.
+
+**Compared with the story bible:** Hobb’s two lines, the card and Thimble’s line are unchanged. New are Button’s name in the register, the twelfth address on Tove’s label, the order in which the lights go out, and the lines for Tove and Odile. Hobb’s scene takes 26 seconds instead of 20.
 
 ## Short lines that change with them
 
