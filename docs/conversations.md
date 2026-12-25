@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all sixteen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** the first sixteen are in the game; number seventeen is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -265,6 +265,51 @@ Note in the ledger: **“Button won’t let me fire the oldest one.”**
 - Hobb’s last line brings the boss: from here on he works the machine himself.
 
 **On the sledge:** this parcel has string and a double bow, unlike the plain ones, so it can be recognised beside Button and again in the last shot. After the talk he holds it up for a moment. The string is cream; red stays reserved.
+
+## 17. Which window (draft, not in the game)
+
+Before Boss 4, Hobb and the Great Franker · **reply choice** · *Hobb has locked himself in his biggest machine. He is not after Tove or the elves: he is terrified of being seen.*
+
+- **Hobb** (neutral): The depot is closed. I have locked myself in the Great Franker.
+- **Tove** (puzzled): You’re hiding in a stamping machine?
+- **Hobb** (neutral): It voids the whole depot at once. By dawn, nothing was ever sent.
+  - Tove: **The elves are watching.** → **Hobb** (puzzled): Watching? Through which window?
+  - Tove: **They still live here.** → **Hobb** (puzzled): Not on paper. I made sure of that.
+- **Tove** (neutral): Come out, Hobb. It’s only mail.
+- **Hobb** (puzzled): It is eleven years of mail, courier. Kindly stand back.
+
+*The yard goes dark. Then the lights come on one by one, until they spell NO SUCH ADDRESS across the front of the machine.*
+
+Short lines during the fight:
+
+| When | Who | Line |
+|---|---|---|
+| The lights spell it out | Odile | He put it in lights. Of course. |
+| The stamp arms fall for the first time | Odile | Arms fall, hatch opens. Jam it, Stamps. |
+| First hatch jammed | Hobb | That hatch was serviced on Tuesday! |
+| Phase 2 begins | Hobb | Franks! Form an orderly queue! |
+| The elves point out a hatch | An elf | That one next! Up there! |
+| First hatch jammed with their help | Button | They’re helping! Everybody’s helping! |
+| Phase 3 begins, nothing left to load | Odile | Rack’s empty, Stamps. That was the last. |
+| Button holds up the double bow | Button | Not the last. I kept this one. |
+| Hobb’s window starts to open | Hobb | Don’t look at me. Please. |
+| You wait 7 seconds | Button | Go on. It’s waited long enough. |
+| You miss him there | Button | Got it back! Mind the bow. |
+| The last hit | *nobody* | *silence* |
+
+Note in the ledger: **“The oldest one was for him.”**
+
+**Why it goes like this**
+
+- The first line says where he is and what the machine is called, so the talk makes sense without the waves before it.
+- What the machine does comes before the choice, so every player knows what is at stake. The reply only shows which fear is bigger: being watched, or being found out.
+- “Through which window?” is a joke here. In phase 3 it is the window you aim at.
+- “It’s only mail” is Tove being kind in her own way. It is the one thing he cannot believe.
+- He gives no excuse yet. “There were too many. I only meant one year” stays for the scene after the last hit.
+- Nobody says who the oldest parcel is for. Button gives it up without knowing. The label tells it, as it did with Thimble.
+- Odile says the rack is empty, not the shed: one more parcel is still in there, and it belongs to the ending.
+
+**Not in this script:** what happens after the last hit (his name on the label, the mittens, the lever) and the ending at dawn. Those are scenes, like number 13, and get a script of their own.
 
 ## Short lines that change with them
 
