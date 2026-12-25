@@ -119,7 +119,8 @@ body.talking #ammo, body.talking #reload, body.talking #buttons, body.talking #r
 #talk .name { position: absolute; top: -1.05em; left: 1em; font: 1.9em 'Patrick Hand', cursive; background: var(--navy); color: var(--paper); padding: 0.05em 0.9em; }
 #talk .name.right { left: auto; right: 1em; }
 #talk .more { position: absolute; right: 1em; bottom: 0.35em; font-size: 1.6em; animation: nod 0.7s infinite alternate; }
-#talk .replies { position: absolute; left: 50%; bottom: 15.8em; transform: translateX(-50%); display: grid; gap: 1em; }
+/* Side by side just above the sheet, so they cover coats and never a face. */
+#talk .replies { position: absolute; left: 50%; bottom: 14.1em; transform: translateX(-50%); display: flex; gap: 1.4em; }
 /* Parcel labels: one corner cut off, with a hole for the string. */
 #talk .reply { background: radial-gradient(circle at 1.05em 50%, var(--navy) 0.24em, transparent 0.27em) var(--paper); font: 2em 'Patrick Hand', cursive; padding: 0.45em 1.2em 0.45em 2em; white-space: nowrap; clip-path: polygon(0.8em 0, 100% 0, 100% 100%, 0.8em 100%, 0 70%, 0 30%); animation: appear 0.25s; }
 #talk .reply b { font: 700 0.6em Inter, sans-serif; border: 2px solid var(--navy); padding: 0 0.4em; margin-right: 0.8em; vertical-align: 0.15em; }

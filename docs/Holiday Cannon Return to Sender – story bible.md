@@ -485,7 +485,7 @@ The player gets a breather and the characters get to talk. The full script is in
 | 3.1 | Button | Clue: no label carries an elf’s name |
 | 3.2 | Button | Clue: eleven empty mailboxes |
 | 3.3 | Button | The mood turns: the elves are afraid of Tove |
-| Before Boss 3 | Thimble | She has looked Tove up and is not impressed, with a reply |
+| Before Boss 3 | Thimble | She protects the village from someone who is only here for one night, with a reply |
 
 ### Opening (25 seconds)
 

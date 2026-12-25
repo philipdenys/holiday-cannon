@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `whole-entry`. Number thirteen, the twist, is a draft and is not in the game yet.
+**Status:** all twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`. Number thirteen, the twist, is a draft and is not in the game yet.
 
 ## 1. One night, one route
 
@@ -124,14 +124,14 @@ Wave 3.3, stop 2 · *The mood turns: the elves are afraid of Tove. No joke until
 
 Later in the wave, at stop 3, Thimble calls one short line from the dark: “Haven’t you people taken enough?”
 
-## 12. The whole entry
+## 12. One night only
 
-Before Boss 3, Thimble · **reply choice** · *She has looked Tove up, and is not impressed. Not a joke: two stubborn people who both mean it.*
+Before Boss 3, Thimble · **reply choice** · *She protects her home from someone who will be gone tomorrow. Not a joke: two stubborn people who both mean it.*
 
-- **Thimble** (neutral): “Night Courier, Outer Route. Temporary.” That’s the whole entry.
-  - Tove: **You looked me up?** → **Thimble** (neutral): I look everyone up. It’s what a register is for.
-  - Tove: **Your crews are scared of me.** → **Thimble** (happy): They’re scared of the coat. I’m not.
-- **Thimble** (neutral): There’s a village behind me. Turn the sledge around.
+- **Thimble** (neutral): Night courier. One night, and you go home. We live here.
+  - Tove: **I’m just doing my job.** → **Thimble** (neutral): So were we, once.
+  - Tove: **Your crews stole the mail.** → **Thimble** (happy): Only the labels. Count the toys.
+- **Thimble** (neutral): The village is behind me. Turn the sledge around.
 - **Tove** (neutral): I have a parcel to deliver.
 - **Thimble** (puzzled): Then be sure of the address.
 
