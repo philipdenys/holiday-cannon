@@ -2,6 +2,8 @@
 export interface AimInput {
   /** Aim position, -1 to 1 on both axes, y up. */
   readonly aim: { x: number; y: number };
+  /** The fire button is down. A phone only taps. */
+  readonly held: boolean;
   onFire: () => void;
   onReload: () => void;
   onPause: () => void;
@@ -14,6 +16,7 @@ export interface AimInput {
 
 export class MouseInput implements AimInput {
   readonly aim = { x: 0, y: 0 };
+  held = false;
   onFire = () => {};
   onReload = () => {};
   onPause = () => {};
@@ -29,8 +32,11 @@ export class MouseInput implements AimInput {
     window.addEventListener('pointermove', move);
     surface.addEventListener('pointerdown', (e) => {
       move(e);
-      if (e.button === 0) this.onFire();
+      if (e.button !== 0) return;
+      this.held = true;
+      this.onFire();
     });
+    for (const end of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(end, () => (this.held = false));
     surface.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.metaKey || e.ctrlKey) return;

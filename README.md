@@ -13,6 +13,23 @@ Open the address it prints. `npm test` runs the rule tests, `npm run build` type
 
 **Controls:** mouse to aim, click to fire, `R` reload, `P` or `Esc` pause, `M` mute. In a conversation, click for the next line, aim and click to pick a reply (or press `1` or `2`), and press `P`, `Esc` or **Skip** to end it.
 
+### Settings
+
+**Settings** is on the start page and the pause page. The browser remembers what you choose, also on a visit with `?wave=` or `?talk=`.
+
+| Setting | What it does |
+|---|---|
+| Difficulty | Gentle: rings close 1.5 times slower, parcels reach further, five escapes instead of three, and 35% more time for a boss. Tough: rings close faster, aim must be better, and bosses get 15% less time. Stars ask the same at every level. Counts from the next wave you start |
+| Game speed | 100%, 85% or 70% while you play |
+| Hold to fire | Keep the mouse button down for a parcel every half second. Not on the phone |
+| Less motion | No swaying camera, and scenes cut instead of gliding. Follows the computer's own setting unless you switch it on |
+| Text size | Normal or large |
+| Outlines | Thicker lines around elves, so they stand out without relying on colour |
+| Sound captions | Giggles, gasps and footsteps in words, on the side they come from. They also work with the sound off |
+| Volume | Off, half or full. `M` switches between off and the last one |
+
+The choices are in `src/game/Settings.ts`, the numbers behind them in `difficulty`, `speed` and `volume` in `src/game/config.ts`.
+
 ### Aim with an iPhone
 
 ```sh
@@ -30,9 +47,9 @@ While this runs, other devices on your Wi-Fi can load the game's files from port
 ## Where things are
 
 - `src/game/config.ts`: every tuning value (timings, speeds, tree positions, waves)
-- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts` and `route.ts`
+- `src/game/`: rules, without any rendering in `Round.ts`, `ElfBrain.ts`, `BossBrain.ts`, `FrankerBrain.ts`, `RunBrain.ts`, `CritterBrain.ts`, `SnowLoad.ts`, `StreetLight.ts`, `Radio.ts`, `Conversation.ts`, `Twist.ts`, `Ending.ts`, `Settings.ts` and `route.ts`
 - `src/game/conversations.ts`: every conversation, as data. The script is [docs/conversations.md](docs/conversations.md), and a test checks that every line in the game is in it
-- `src/ui/`: score labels, pages, postmark ring, the conversation box and its portraits
+- `src/ui/`: score labels, pages, sound captions, postmark ring, the conversation box and its portraits
 - `src/assets/portraits/`: the portraits, cut from the drawn sheets in `images/` by `tools/cut-portraits.sh` (macOS only). The prompts behind the sheets are in [docs/portrait-prompts.md](docs/portrait-prompts.md)
 - `src/entities/`: elves, boss, animals, Button, cannon, trees, lanterns and effects
 - `src/scene/`: palette, lighting, forest and the elf outline

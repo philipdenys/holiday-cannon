@@ -1,10 +1,11 @@
 import { CONFIG, type Wave } from './config';
+import type { Difficulty } from './Settings';
 
 export type RoundState = 'ready' | 'playing' | 'talking' | 'paused' | 'over';
 
 /** Score, ammunition and clock. Knows nothing about rendering. */
 export class Round {
-  constructor(public wave: Wave = CONFIG.waves[0]) {
+  constructor(public wave: Wave = CONFIG.waves[0], public difficulty: Difficulty = CONFIG.difficulty.normal) {
     this.timeLeft = this.duration;
   }
 
@@ -33,8 +34,8 @@ export class Round {
   /** Franks with a parcel in the works. */
   jams = 0;
 
-  start(wave: Wave = this.wave) {
-    Object.assign(this, new Round(wave));
+  start(wave: Wave = this.wave, difficulty = this.difficulty) {
+    Object.assign(this, new Round(wave, difficulty));
     this.state = 'playing';
   }
 
@@ -51,19 +52,22 @@ export class Round {
   }
 
   get duration() {
-    return this.wave.duration ?? CONFIG.round.duration;
+    const normal = this.wave.duration ?? CONFIG.round.duration;
+    return this.wave.boss ? Math.round(normal * this.difficulty.clock) : normal;
   }
 
   get failed() {
     if (this.wave.boss) return this.state === 'over' && !this.won;
-    return this.escapes >= CONFIG.round.maxEscapes;
+    return this.escapes >= this.difficulty.escapes;
   }
 
   /** One star for finishing the wave, more for deliveries, or for beating a boss sooner. */
   get stars() {
     if (this.failed) return 0;
     const [two, three] = this.wave.stars;
-    if (this.wave.boss) return this.timeLeft >= three ? 3 : this.timeLeft >= two ? 2 : 1;
+    // Stars go by how long the fight took, whatever is on the clock.
+    const left = (this.wave.duration ?? 0) - this.elapsed;
+    if (this.wave.boss) return left >= three ? 3 : left >= two ? 2 : 1;
     if (this.hits >= three && this.accuracy >= 0.6) return 3;
     return this.hits >= two ? 2 : 1;
   }
@@ -148,7 +152,7 @@ export class Round {
     return this.trick(CONFIG.frank.bonus);
   }
 
-  /** An elf got away. The third one ends the round. */
+  /** An elf got away. The last one allowed ends the round. */
   escape() {
     if (this.state !== 'playing') return;
     this.escapes++;

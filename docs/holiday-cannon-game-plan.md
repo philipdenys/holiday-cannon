@@ -222,7 +222,7 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 5. [x] **The opening:** a scene before wave 1.1 instead of the first conversation. Script: number 1 in [conversations.md](conversations.md).
 6. [x] **The ending:** Hobb's mittens, dawn at the depot, the title card and the map. Script: numbers 18 to 20 in [conversations.md](conversations.md).
 
-**Next:** what is left in the list below, such as challenge waves, cannon skins and settings.
+**Next:** what is left in the list below, such as challenge waves and cannon skins.
 
 Full scope of V3:
 
@@ -232,7 +232,7 @@ Full scope of V3:
 - Regions 2–4, the remaining elf crews, the Franks, bosses 2–4 and all story scenes.
 - Challenge waves.
 - Unlockable cannon skins and cosmetic rewards.
-- Difficulty and accessibility settings.
+- Difficulty and accessibility settings. **Built:** eight settings, listed in the README.
 
 ### V4 — Phone peripheral
 **Started early, on 24 December 2026.** Our own controller for iPhone Safari; see "Aim with an iPhone" in the README. Still to do: tune it on a real iPhone. MIRA (mirastation.com) was considered and dropped: its host runs on Windows and Batocera only, and its terms exclude commercial and public use.

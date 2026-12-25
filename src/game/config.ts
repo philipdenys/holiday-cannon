@@ -118,9 +118,19 @@ export type ElfTuning = typeof ELF;
 export const CONFIG = {
   /** Phone as controller: degrees from the middle to the edge of the screen, and smoothing in seconds. */
   phone: { x: 20, y: 12, smoothing: 0.03 },
-  round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5, maxEscapes: 3 },
-  cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, parcelSpeed: 52 },
+  round: { duration: 60, pointsPerHit: 100, recoveryBonus: 150, maxMultiplier: 5 },
+  cannon: { magazine: 5, reload: 1.3, cooldown: 0.3, /** Seconds between parcels while the mouse button is held, if that is switched on. */ hold: 0.5, parcelSpeed: 52 },
   elf: ELF,
+  /** Chosen on the settings page. `ring` stretches the time before an elf gets away and `clock` that of a boss fight;
+   *  `reach` is added to every elf's and boss's `forgiveness`; `escapes` end a wave. Normal is what everything here is tuned for. */
+  difficulty: {
+    gentle: { ring: 1.5, reach: 0.15, escapes: 5, clock: 1.35 },
+    normal: { ring: 1, reach: 0, escapes: 3, clock: 1 },
+    tough: { ring: 0.8, reach: -0.06, escapes: 3, clock: 0.85 },
+  },
+  /** How fast time passes while playing. */
+  speed: { full: 1, slower: 0.85, slowest: 0.7 },
+  volume: { off: 0, half: 0.4, full: 1 },
   /** What sets the other elf types apart from the Pincher above. */
   kinds: {
     pincher: {},

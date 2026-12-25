@@ -2,6 +2,7 @@ import '@fontsource/patrick-hand/latin-400.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-700.css';
 import './ui/style.css';
+import './ui/settings.css';
 import { PCFShadowMap, WebGLRenderer } from 'three';
 import { Game } from './game/Game';
 import { MouseInput } from './systems/InputController';

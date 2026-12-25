@@ -1,0 +1,30 @@
+/* The page */
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24em, 100%), 1fr)); gap: 1.2em 3em; align-items: start; }
+.settings section { display: grid; gap: 0.9em; }
+.card .settings h2 { font-size: 1.9em; }
+.setting { display: grid; gap: 0.3em; }
+.setting h3 { font: 700 1em Inter, sans-serif; }
+.setting p { font-size: 0.9em; }
+.setting div { display: flex; flex-wrap: wrap; }
+.card .setting button { font-size: 1.25em; padding: 0.2em 0.9em; background: none; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); margin-right: -2px; }
+.card .setting button:not(:disabled):hover { background: #1d274715; }
+/* The tick says it too, for whoever cannot tell the shades apart. */
+.card .setting button[aria-checked='true'], .card .setting button[aria-checked='true']:hover { background: var(--navy); color: var(--paper); }
+.setting button[aria-checked='true']::before { content: '✓ '; }
+.card .setting button:focus-visible { position: relative; z-index: 1; }
+
+/* Sounds in words */
+#captions { position: fixed; inset: 0; pointer-events: none; font-size: var(--u); }
+#captions .paper { position: absolute; bottom: 9em; font-size: 1.3em; background: var(--navy); color: var(--paper); }
+#captions .left { left: 1.2em; }
+#captions .right { right: 1.2em; }
+#captions .middle { left: 50%; bottom: auto; top: 7.4em; transform: translateX(-50%); }
+
+/* Large text */
+html.large { --u: clamp(15px, 2.8vh, 34px); }
+/* The portraits do not grow along, so the answers stay lower and smaller than the rest: clear of every face. */
+html.large #talk .replies { bottom: 12.8em; }
+html.large #talk .reply { font-size: 1.7em; }
+
+/* Less motion, chosen here instead of in the system. */
+html.calm #title.told div, html.calm .bump, html.calm #talk, html.calm #talk * { animation: none; transition: none; }

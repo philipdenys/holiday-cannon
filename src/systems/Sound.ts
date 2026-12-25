@@ -9,6 +9,8 @@ const LEVELS = {
   tear: 1.1, delight: 0.37, miss: 6.5, stamp: 2.8, recover: 1, bells: 0.67, dry: 0.98, reload: 1, finish: 0.85, hum: 0.5, power: 1.6, title: 0.6,
 };
 
+export type Cue = keyof typeof LEVELS;
+
 const GLOCKENSPIEL = [[1, 1], [2.76, 0.35], [5.4, 0.12]];
 const SLEIGH_BELL = [[1, 1], [1.52, 0.7], [2.34, 0.5], [3.1, 0.3]];
 const WOOD = [[1, 1], [2.4, 0.4], [4.1, 0.15]];
@@ -34,26 +36,30 @@ export class Sound {
   private synth: Synth | null = null;
   /** 0 is a night without wind. */
   wind: (strength: number) => void = () => {};
-  muted = false;
+  /** Hears about every sound, also while they are switched off. */
+  onCue: (cue: Cue, pan: number) => void = () => {};
+  private level = 1;
 
   constructor(private createContext: () => BaseAudioContext = () => new AudioContext()) {}
 
   /** Browsers only allow sound after a click, so call this from one. */
   unlock() {
     if (!this.synth) {
-      this.synth = new Synth(this.createContext(), this.muted ? 0 : VOLUME);
+      this.synth = new Synth(this.createContext(), VOLUME * this.level);
       this.wind = this.synth.wind(0.03);
     }
     const { ctx } = this.synth;
     if (ctx instanceof AudioContext) void ctx.resume();
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.synth) this.synth.volume = this.muted ? 0 : VOLUME;
+  /** From 0, off, to 1. */
+  set volume(level: number) {
+    this.level = level;
+    if (this.synth) this.synth.volume = VOLUME * level;
   }
 
-  private play(name: keyof typeof LEVELS, pan: number, echo: number, make: (s: Synth, out: AudioNode) => void) {
+  private play(name: Cue, pan: number, echo: number, make: (s: Synth, out: AudioNode) => void) {
+    this.onCue(name, pan);
     if (this.synth) make(this.synth, this.synth.strip(LEVELS[name], pan, echo));
   }
 
@@ -305,10 +311,11 @@ export class Sound {
     });
   }
 
-  /** A long breath in while five parcels drop into place, then a satisfied clunk just as she is ready. */
-  reload() {
+  /** A long breath in while five parcels drop into place, then a satisfied clunk just as she is ready. `speed` below 1 is a slower game. */
+  reload(speed = 1) {
     this.play('reload', 0, 0.15, (s, out) => {
-      const { reload, magazine } = CONFIG.cannon;
+      const { magazine } = CONFIG.cannon;
+      const reload = CONFIG.cannon.reload / speed;
       s.noise(out, 0, reload * 0.86, { freq: [420, 1500], q: 3, vol: 0.45, attack: 0.7 });
       s.voice(out, 0.05, reload * 0.8, { pitch: [150, 260], vowel: oo, to: ee, vol: 0.12, breath: 0.8, attack: 0.6, vibrato: 0.05 });
       for (let i = 0; i < magazine; i++) {

@@ -1,5 +1,6 @@
 import { CONFIG, type ElfKind, type ElfTuning, type Level, type Random } from './config';
 import type { Perch, Run, Stop } from './route';
+import type { Difficulty } from './Settings';
 
 export type ElfState =
   | 'hidden'
@@ -45,6 +46,7 @@ export type ElfOptions = {
   afraid?: boolean;
   /** Wants to be hit: longer in view, and he gives up when his ring closes. */
   willing?: boolean;
+  difficulty?: Difficulty;
 };
 
 /** Decides where one elf is and what he is doing. Knows nothing about rendering. */
@@ -106,6 +108,10 @@ export class ElfBrain {
   constructor(private random: Random, readonly stop: Stop, options: ElfOptions = {}) {
     this.kind = options.kind ?? 'pincher';
     this.tuning = { ...CONFIG.elf, ...CONFIG.kinds[this.kind] };
+    if (options.difficulty) {
+      this.tuning.ringTime *= options.difficulty.ring;
+      this.tuning.forgiveness += options.difficulty.reach;
+    }
     if (stop.reach) {
       const more = Math.max(0, stop.reach - this.tuning.peekReach);
       this.tuning.peekReach += more;

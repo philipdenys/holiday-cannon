@@ -44,6 +44,12 @@ const cream = hull(COLORS.cream, 5);
 // The inner line marks its pixels by incrementing, so the outer line skips them.
 navy.stencilZPass = IncrementStencilOp;
 
+/** Thicker lines stand out better from the trees, whatever the colours. */
+export function setOutlineStrength(strong: boolean) {
+  navy.uniforms.pixels.value = strong ? 5 : 2.5;
+  cream.uniforms.pixels.value = strong ? 11 : 5;
+}
+
 const smoothed = new Map<BufferGeometry, BufferGeometry>();
 function smooth(geometry: BufferGeometry) {
   let g = smoothed.get(geometry);

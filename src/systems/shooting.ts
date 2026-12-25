@@ -173,8 +173,9 @@ export function inSight(eye: Vector3, trees: Mesh[], { x, y, z, tuning }: ElfBra
   });
 }
 
-/** The boss: a tree stops the parcel first, then his face counts, then the coat. */
-export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain, loads: SnowLoad[] = []): Shot {
+/** `help` is the extra reach of the chosen difficulty, here and for the other bosses.
+ *  The boss: a tree stops the parcel first, then his face counts, then the coat. */
+export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain, loads: SnowLoad[] = [], help = 0): Shot {
   const shot = resolveShot(ray, trees, [], [], loads);
   const reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
   const meets = ({ x, y, z, r }: BossBrain['head'], extra = 0) => {
@@ -183,14 +184,14 @@ export function resolveBossShot(ray: Ray, trees: Mesh[], boss: BossBrain, loads:
     return ray.intersectSphere(sphere, tmp) !== null && tmp.distanceTo(ray.origin) < reach;
   };
   const weak = boss.weakPoint;
-  if (weak && meets(weak, CONFIG.elf.forgiveness)) return { point: new Vector3(weak.x, weak.y, weak.z), elf: null, surface: 'boss' };
+  if (weak && meets(weak, CONFIG.elf.forgiveness + help)) return { point: new Vector3(weak.x, weak.y, weak.z), elf: null, surface: 'boss' };
   // An empty coat lets parcels pass.
   if (boss.state !== 'defeated' && boss.coat.some((c) => meets(c))) return { point: tmp.clone(), elf: null, surface: 'coat' };
   return shot;
 }
 
 /** Thimble: a tree stops the parcel first, then all of her counts, then the hats held up to protect her. */
-export function resolveThimbleShot(ray: Ray, trees: Mesh[], thimble: ThimbleBrain, loads: SnowLoad[] = []): Shot {
+export function resolveThimbleShot(ray: Ray, trees: Mesh[], thimble: ThimbleBrain, loads: SnowLoad[] = [], help = 0): Shot {
   const shot = resolveShot(ray, trees, [], [], loads);
   const reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
   const meets = (x: number, y: number, z: number, r: number) => {
@@ -198,7 +199,7 @@ export function resolveThimbleShot(ray: Ray, trees: Mesh[], thimble: ThimbleBrai
     sphere.radius = r;
     return ray.intersectSphere(sphere, tmp) !== null && tmp.distanceTo(ray.origin) < reach;
   };
-  if (thimble.hittable && thimble.body.some(({ x, y, z, r }) => meets(x, y, z, r + CONFIG.elf.forgiveness))) {
+  if (thimble.hittable && thimble.body.some(({ x, y, z, r }) => meets(x, y, z, r + CONFIG.elf.forgiveness + help))) {
     return { point: new Vector3(thimble.x, 1.2, thimble.z), elf: null, surface: 'boss' };
   }
   const { height, radius } = CONFIG.thimble.hat;
@@ -208,7 +209,7 @@ export function resolveThimbleShot(ray: Ray, trees: Mesh[], thimble: ThimbleBrai
 }
 
 /** The Great Franker: Franks in the queue stop the parcel first, then the open hatch or Hobb himself counts, then the elf who helps, and the rest is brass. */
-export function resolveFrankerShot(ray: Ray, trees: Mesh[], franker: FrankerBrain): Shot {
+export function resolveFrankerShot(ray: Ray, trees: Mesh[], franker: FrankerBrain, help = 0): Shot {
   const shot = resolveShot(ray, trees, []);
   let reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
   const { body } = CONFIG.frank;
@@ -228,7 +229,7 @@ export function resolveFrankerShot(ray: Ray, trees: Mesh[], franker: FrankerBrai
   const weak = franker.weakPoint;
   if (weak) {
     const at = franker.at(weak, 0.2);
-    if (meets(at, weak.r + CONFIG.elf.forgiveness)) return { point: new Vector3(at.x, at.y, at.z), elf: null, surface: 'boss' };
+    if (meets(at, weak.r + CONFIG.elf.forgiveness + help)) return { point: new Vector3(at.x, at.y, at.z), elf: null, surface: 'boss' };
   }
   const { hatches, caller, half, top } = CONFIG.franker;
   if (franker.caller !== null) {
@@ -251,7 +252,7 @@ export function resolveFrankerShot(ray: Ray, trees: Mesh[], franker: FrankerBrai
 }
 
 /** The Label Run: a tree between the sledges stops the parcel first, then heads count, then the hull and cargo. */
-export function resolveRunShot(ray: Ray, trees: Mesh[], run: RunBrain): Shot {
+export function resolveRunShot(ray: Ray, trees: Mesh[], run: RunBrain, help = 0): Shot {
   const shot = resolveShot(ray, trees, []);
   const reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
   const meets = ({ x, y, z, r }: { x: number; y: number; z: number; r: number }, extra = 0) => {
@@ -259,7 +260,7 @@ export function resolveRunShot(ray: Ray, trees: Mesh[], run: RunBrain): Shot {
     sphere.radius = r + extra;
     return ray.intersectSphere(sphere, tmp) !== null && tmp.distanceTo(ray.origin) < reach;
   };
-  const weak = run.weakPoints.find((w) => meets(w, CONFIG.elf.forgiveness));
+  const weak = run.weakPoints.find((w) => meets(w, CONFIG.elf.forgiveness + help));
   if (weak) return { point: new Vector3(weak.x, weak.y, weak.z), elf: null, sailor: weak.who, surface: 'boss' };
   if (run.dodger && meets(run.dodger)) return { point: tmp.clone(), elf: null, surface: 'dodged' };
   if (run.hull.some((b) => meets(b))) return { point: tmp.clone(), elf: null, surface: 'hull' };

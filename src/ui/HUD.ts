@@ -1,6 +1,7 @@
 import { CONFIG, type Wave } from '../game/config';
 import type { Progress } from '../game/Progress';
 import type { Round } from '../game/Round';
+import type { Setting, Settings, Values } from '../game/Settings';
 
 const $ = (id: string) => document.getElementById(id)!;
 const clock = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
@@ -12,7 +13,7 @@ export class HUD {
   private slots: HTMLElement[] = [];
   private lineTimer = 0;
   private combo = 1;
-  private escapes = -1;
+  private escapes = '';
   private buttons = '';
 
   constructor() {
@@ -43,10 +44,11 @@ export class HUD {
     $('combo').textContent = `x${combo}`;
     if (combo > this.combo) this.bump($('combo-label'));
     this.combo = combo;
-    if (round.escapes !== this.escapes) {
-      this.escapes = round.escapes;
-      $('escapes').innerHTML = Array.from({ length: CONFIG.round.maxEscapes }, (_, i) => `<span>${i < round.escapes ? POSTMARK : ''}</span>`).join('');
-      $('escapes').ariaLabel = `${round.escapes} of ${CONFIG.round.maxEscapes} got away`;
+    const { escapes } = round.difficulty;
+    if (`${round.escapes}/${escapes}` !== this.escapes) {
+      this.escapes = `${round.escapes}/${escapes}`;
+      $('escapes').innerHTML = Array.from({ length: escapes }, (_, i) => `<span>${i < round.escapes ? POSTMARK : ''}</span>`).join('');
+      $('escapes').ariaLabel = `${round.escapes} of ${escapes} got away`;
     }
     this.slots.forEach((s, i) => s.classList.toggle('empty', i >= round.ammo));
     const reloading = round.reloadLeft > 0;
@@ -115,7 +117,31 @@ export class HUD {
 const label = (w: Wave) => (w.ride ? w.title : w.boss ? `Boss: ${w.title}` : `${w.name} ${w.title}`);
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.4 4.8L18.2 22 12 18l-6.2 4 1.6-7.6L2 9.6 9 9z"/></svg>';
 
-/** Start, pause and results pages. */
+type Entry = { [K in Setting]: { name: K; title: string; note: string; words: Record<Values[K], string> } }[Setting];
+const SETTINGS: { title: string; entries: Entry[] }[] = [
+  {
+    title: 'Playing',
+    entries: [
+      { name: 'difficulty', title: 'Difficulty', note: 'Gentle gives you more time, easier aim and five escapes instead of three. Tough gives less time and asks for better aim. Counts from the next wave you start.', words: { gentle: 'Gentle', normal: 'Normal', tough: 'Tough' } },
+      { name: 'speed', title: 'Game speed', note: 'Slows everything down while you play.', words: { full: '100%', slower: '85%', slowest: '70%' } },
+      { name: 'hold', title: 'Hold to fire', note: 'Keep the mouse button down instead of clicking for every parcel.', words: { off: 'Off', on: 'On' } },
+      { name: 'motion', title: 'Less motion', note: 'No swaying camera, and scenes cut instead of gliding.', words: { system: 'As on my computer', less: 'On' } },
+    ],
+  },
+  {
+    title: 'Seeing and hearing',
+    entries: [
+      { name: 'text', title: 'Text size', note: 'For the score, the pages and the conversations.', words: { normal: 'Normal', large: 'Large' } },
+      { name: 'outlines', title: 'Outlines', note: 'Thicker lines around elves make them easier to find.', words: { normal: 'Normal', strong: 'Strong' } },
+      { name: 'captions', title: 'Sound captions', note: 'Puts giggles, gasps and footsteps in words, on the side they come from.', words: { off: 'Off', on: 'On' } },
+      { name: 'volume', title: 'Volume', note: 'M switches the sound off and on.', words: { off: 'Off', half: 'Half', full: 'Full' } },
+    ],
+  },
+];
+
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
+
+/** Start, settings, pause and results pages. */
 export class Sheet {
   private el = $('sheet');
   private main: HTMLButtonElement | undefined;
@@ -152,7 +178,7 @@ export class Sheet {
   }
 
   /** `pick` is the name of a wave to start on. `opening` shows the first scene again. */
-  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}, opening?: () => void) {
+  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}, settings = () => {}, escapes = 3, opening?: () => void) {
     const { barn } = CONFIG;
     const after = CONFIG.waves.findIndex((w) => w.name === barn.before);
     const names = CONFIG.waves.map((w) => w.name);
@@ -171,18 +197,41 @@ export class Sheet {
     this.show(
       `<h1>Holiday Cannon</h1><p class="tag">Everyone gets one. Eventually.</p>
       <p>Elves are raiding the mail route. Wait until one leans out from behind a tree, then send him a parcel.</p>
-      <p>Get him before the postmark ring closes. Three escapes end the wave. Shoot stolen gifts out of their arms for a bonus, or shoot a snowy branch to bury whoever is below.</p>
+      <p>Get him before the postmark ring closes. ${COUNT[escapes]} escapes end the wave. Shoot stolen gifts out of their arms for a bonus, or shoot a snowy branch to bury whoever is below.</p>
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
-      <div class="waves">${regions.join('')}</div>${opening ? '<button class="plain small">Opening</button>' : ''}`,
-      opening ? [...actions, opening] : actions,
+      <div class="waves">${regions.join('')}</div><div class="actions"><button class="plain small">Settings</button>${opening ? '<button class="plain small">Opening</button>' : ''}</div>`,
+      opening ? [...actions, settings, opening] : [...actions, settings],
       names.indexOf(pick ?? ''),
       true,
     );
   }
 
-  pause(resume: () => void, quit: () => void) {
-    this.show('<h2>Paused</h2><div class="actions"><button>Carry on</button><button class="plain">All waves</button></div>', [resume, quit]);
+  /** Every choice counts at once, except the difficulty of a wave that has begun. */
+  settings(settings: Settings, back: () => void) {
+    const entries = SETTINGS.flatMap((s) => s.entries);
+    const row = ({ name, title, note, words }: Entry) =>
+      `<div class="setting"><h3>${title}</h3><div role="radiogroup" aria-label="${title}">${Object.entries(words)
+        .map(([value, word]) => `<button role="radio" data-name="${name}" data-value="${value}">${word}</button>`)
+        .join('')}</div><p>${note}</p></div>`;
+    const mark = () => this.el.querySelectorAll<HTMLElement>('[data-name]').forEach((b) => (b.ariaChecked = String(settings.values[b.dataset.name as Setting] === b.dataset.value)));
+    const choose = entries.flatMap((e) =>
+      Object.keys(e.words).map((value) => () => {
+        settings.set(e.name, value as Values[typeof e.name]);
+        mark();
+      }),
+    );
+    this.show(
+      `<h1>Settings</h1><div class="settings">${SETTINGS.map((s) => `<section><h2>${s.title}</h2>${s.entries.map(row).join('')}</section>`).join('')}</div><button>Back</button>`,
+      [...choose, back],
+      choose.length,
+      true,
+    );
+    mark();
+  }
+
+  pause(resume: () => void, settings: () => void, quit: () => void) {
+    this.show('<h2>Paused</h2><div class="actions"><button>Carry on</button><button class="plain">Settings</button><button class="plain">All waves</button></div>', [resume, settings, quit]);
   }
 
   results(round: Round, newBest: boolean, next: Wave | undefined, go: { next: () => void; again: () => void; menu: () => void; morning?: () => void }) {
@@ -196,7 +245,7 @@ export class Sheet {
     ];
     const title = round.wave.boss
       ? round.failed ? round.wave.lost : `${round.wave.title} delivered`
-      : round.failed ? round.wave.lost ?? 'Three got away' : `Wave ${round.wave.name} delivered`;
+      : round.failed ? (round.wave.lost ?? 'Three got away').replace('Three', COUNT[round.difficulty.escapes]) : `Wave ${round.wave.name} delivered`;
     const buttons = round.failed
       ? '<button>Try again</button><button class="plain">All waves</button>'
       : go.morning

@@ -18,10 +18,11 @@ import { Barn } from '../scene/Barn';
 import { Environment } from '../scene/Environment';
 import { Road } from '../scene/Road';
 import { COLORS } from '../scene/palette';
-import { setOutlineResolution } from '../scene/outline';
+import { setOutlineResolution, setOutlineStrength } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
 import { inSight, resolveBossShot, resolveFrankerShot, resolveRunShot, resolveShot, resolveThimbleShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
+import { Captions } from '../ui/Captions';
 import { DialogueBox } from '../ui/DialogueBox';
 import { HUD, Sheet } from '../ui/HUD';
 import { PostmarkRing } from '../ui/PostmarkRing';
@@ -31,6 +32,7 @@ import { CONFIG, type ElfKind, type Level } from './config';
 import { Conversation, HeardTalks } from './Conversation';
 import { TALKS, type Talk } from './conversations';
 import { Progress } from './Progress';
+import { Settings } from './Settings';
 import { CritterBrain, type CritterKind } from './CritterBrain';
 import { RunBrain, type RunState, type Weak } from './RunBrain';
 import { SnowLoad } from './SnowLoad';
@@ -48,7 +50,7 @@ import { ROUTES, type Pose, type Run, type Stop } from './route';
 type Elf = { brain: ElfBrain; view: ElfView; kind: number; last: ElfState; warned?: boolean };
 const ASPECT = 16 / 9;
 const FOV = 46;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** A lantern, a hat on a stick or a tower of parcels keeps both hands busy. */
 const handsFree = (kind: ElfKind) => kind === 'pincher' || kind === 'skitter';
@@ -56,6 +58,8 @@ const handsFree = (kind: ElfKind) => kind === 'pincher' || kind === 'skitter';
 /** Connects the rules to the picture, the sound and the player. */
 export class Game {
   readonly round = new Round();
+  readonly settings = new Settings();
+  private captions = new Captions();
   readonly elves: Elf[] = [];
   /** The animal crossing right now, if any. */
   critter: { brain: CritterBrain; view: CritterView } | null = null;
@@ -132,27 +136,46 @@ export class Game {
   private time = 0;
   /** A click that came just too early; it fires as soon as the cannon can. */
   private queued = false;
+  /** Seconds until the next parcel while the button stays down. Null when it did not go down for a shot. */
+  private holding: number | null = null;
 
   constructor(private renderer: WebGLRenderer, private input: AimInput, private sound: Sound) {
     this.camera.add(this.cannon.root);
     this.camera.add(this.button.root);
     this.scene.add(this.camera);
     // On an open page a phone presses the main button; the mouse never gets here then.
-    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.skipEnding() || this.fire();
+    input.onFire = () => this.sheet.press() || this.pressTalk() || this.skipTwist() || this.skipEnding() || this.shoot();
     input.onReload = () => {
       if (!this.round.reload()) return;
-      this.sound.reload();
+      this.sound.reload(this.settings.speed);
       this.radio.learned('reloadKey');
     };
     input.onPause = () => (this.talk ? this.talk.skip() : this.skipTwist() || this.skipEnding() || this.togglePause());
     input.onChoose = (reply) => this.talk?.press(reply);
-    input.onMute = () => this.sound.toggleMute();
+    input.onMute = () => this.settings.toggleMute();
+    sound.onCue = (cue, pan) => this.captions.hear(cue, pan);
+    this.settings.onChange = () => this.applySettings();
+    this.applySettings();
     input.onLost = () => this.round.state === 'playing' && this.togglePause();
     window.addEventListener('blur', () => input.onLost());
     window.addEventListener('resize', () => this.resize());
     this.resize();
     this.warmUp();
     this.menu();
+  }
+
+  private get calm() {
+    return this.settings.values.motion === 'less' || reduced.matches;
+  }
+
+  private applySettings() {
+    const { values, volume } = this.settings;
+    this.sound.volume = volume;
+    setOutlineStrength(values.outlines === 'strong');
+    document.documentElement.classList.toggle('large', values.text === 'large');
+    document.documentElement.classList.toggle('calm', values.motion === 'less');
+    this.captions.on = values.captions === 'on';
+    if (!this.captions.on) this.captions.clear();
   }
 
   /** Draws one of everything while the start page loads, so the first elf causes no stutter. */
@@ -220,7 +243,11 @@ export class Game {
     this.round.state = 'ready';
     this.enter(0);
     this.clearField();
-    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : this.jumpEnding === 'opening' ? '1.1' : this.jumpEnding ? 'Boss 4' : null), () => this.startBarn(), this.heard.has(SCRIPTS.opening) ? () => this.start(0, false, true) : undefined);
+    this.startPage();
+  }
+
+  private startPage() {
+    this.sheet.start(this.progress, (wave) => this.start(wave), this.jump ?? this.jumpTalk?.wave ?? (this.jumpTwist ? 'Boss 3' : this.jumpEnding === 'opening' ? '1.1' : this.jumpEnding ? 'Boss 4' : null), () => this.startBarn(), () => this.sheet.settings(this.settings, () => this.startPage()), this.settings.difficulty.escapes, this.heard.has(SCRIPTS.opening) ? () => this.start(0, false, true) : undefined);
   }
 
   /** Everything that stops a parcel. */
@@ -257,8 +284,10 @@ export class Game {
     if (!keepBranches) this.loadBranches();
     for (const l of this.environment.lights) l.reset();
     this.hud.hush();
+    this.captions.clear();
     this.ring.hide();
     this.queued = false;
+    this.holding = null;
   }
 
   /** Off through the barn. Its far doors open onto the next wave. */
@@ -267,11 +296,11 @@ export class Game {
     const { wave } = CONFIG.barn;
     this.enter(wave.region);
     this.clearField();
-    this.round.start(wave);
+    this.round.start(wave, this.settings.difficulty);
     this.finished = false;
     this.endDelay = 0;
     this.layClues();
-    this.ride = new BarnRide(Math.random);
+    this.ride = new BarnRide(Math.random, this.round.difficulty);
     this.barn.root.visible = true;
     this.button.root.visible = false;
     this.sheet.hide();
@@ -320,7 +349,7 @@ export class Game {
     this.enter(CONFIG.waves[wave].region, CONFIG.waves[wave].chase);
     this.clearField(arriving);
     this.waveIndex = wave;
-    this.round.start(CONFIG.waves[wave]);
+    this.round.start(CONFIG.waves[wave], this.settings.difficulty);
     this.layClues();
     this.lastDashDone = false;
     this.finished = false;
@@ -365,6 +394,8 @@ export class Game {
   }
 
   update(dt: number) {
+    // Only the playing itself: scenes and conversations wait for the player as it is.
+    if (this.round.state === 'playing') dt *= this.settings.speed;
     this.time += dt;
     if (this.nextTalk) this.openTalk();
     if (this.talk) this.updateTalk(dt);
@@ -373,6 +404,7 @@ export class Game {
       if (this.ride) this.updateRide(this.round.state === 'playing' ? dt : 0);
       else if (!this.round.wave.boss) this.travel();
       if (this.queued && !this.round.coolingDown) this.fire();
+      this.keepFiring(dt);
       if (this.twist) this.updateTwist(dt);
       if (this.ending) this.updateEnding(dt);
       if (this.boss) this.updateBoss(dt);
@@ -403,6 +435,7 @@ export class Game {
     this.twist?.view.aim(this.camera);
     this.ending?.view.aim(this.camera);
     this.updateRing();
+    if (this.round.state !== 'paused') this.captions.update(dt);
     this.hud.update(dt, this.round, this.input.aim, this.bossHits());
     this.renderer.render(this.scene, this.camera);
   }
@@ -417,7 +450,7 @@ export class Game {
   /** The clock stands still from here on; score, combo, parcels and reload keep as they are. */
   private openTalk() {
     if (this.round.state !== 'playing' || this.effects.busy || !this.nextTalk) return;
-    this.talk = new Conversation(this.nextTalk, calm.matches);
+    this.talk = new Conversation(this.nextTalk, this.calm);
     this.nextTalk = null;
     this.round.state = 'talking';
     this.queued = false;
@@ -635,6 +668,7 @@ export class Game {
       levels: this.round.wave.levels,
       afraid: frightened,
       willing,
+      difficulty: this.round.difficulty,
     });
     this.lastLevel = brain.level;
     return brain;
@@ -672,12 +706,32 @@ export class Game {
     const { x, y } = this.input.aim;
     // The view follows the aim a little; it never turns freely.
     const { pose } = this;
-    const bump = pose.gliding ? Math.sin(pose.progress * Math.PI) : this.chase ? (0.5 * this.chase.brain.speed) / CONFIG.run.speed : 0;
+    const bump = this.calm ? 0 : pose.gliding ? Math.sin(pose.progress * Math.PI) : this.chase ? (0.5 * this.chase.brain.speed) / CONFIG.run.speed : 0;
     this.camera.position.set(pose.x, CONFIG.eyeHeight + Math.sin(this.time * 17) * 0.02 * bump, pose.z);
     this.camera.rotation.set(-0.075 + y * 0.012, pose.yaw - x * 0.02, -0.05 * bump, 'YXZ');
     this.camera.updateMatrixWorld();
     this.caster.setFromCamera(new Vector2(x, y), this.camera);
     this.caster.ray.at(16, this.aimPoint);
+  }
+
+  /** The player pressed the button. */
+  private shoot() {
+    this.holding = CONFIG.cannon.hold;
+    this.fire();
+  }
+
+  /** More parcels for as long as the button stays down, if the player wants that. */
+  private keepFiring(dt: number) {
+    if (this.holding === null) return;
+    if (!this.input.held || this.settings.values.hold === 'off' || this.round.state !== 'playing' || this.round.single) {
+      this.holding = null;
+      return;
+    }
+    this.holding -= dt;
+    // An empty cannon stays quiet; she goes on when she is loaded.
+    if (this.holding > 0 || this.round.reloadLeft > 0 || this.nextTalk) return;
+    this.holding = CONFIG.cannon.hold;
+    this.fire();
   }
 
   private fire() {
@@ -695,19 +749,20 @@ export class Game {
     this.aim();
     const trees = this.blocks;
     const loads = this.loads.map((l) => l.load);
+    const help = this.round.difficulty.reach;
     const shot = this.chase
-      ? resolveRunShot(this.caster.ray, trees, this.chase.brain)
+      ? resolveRunShot(this.caster.ray, trees, this.chase.brain, help)
       : this.boss
-      ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
+      ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads, help)
       : this.thimble
-      ? resolveThimbleShot(this.caster.ray, trees, this.thimble.brain, loads)
+      ? resolveThimbleShot(this.caster.ray, trees, this.thimble.brain, loads, help)
       : this.franker
-      ? resolveFrankerShot(this.caster.ray, trees, this.franker.brain)
+      ? resolveFrankerShot(this.caster.ray, trees, this.franker.brain, help)
       : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights, this.franks.map((f) => f.brain));
     this.cannon.fire();
     this.sound.fire(this.round.ammo);
     if (this.round.reloadLeft > 0) {
-      this.sound.reload();
+      this.sound.reload(this.settings.speed);
       this.emptied++;
       this.radioCue('empty');
     }
@@ -1173,7 +1228,7 @@ export class Game {
 
   private startTwist() {
     const { brain, view: thimble } = this.thimble!;
-    const scene = new Twist(calm.matches);
+    const scene = new Twist(this.calm);
     const view = new TwistView(scene, thimble, this.camera, brain.stop);
     thimble.play(scene);
     this.scene.add(view.root);
@@ -1246,7 +1301,7 @@ export class Game {
 
   private startEnding(id: SceneId) {
     this.leaveEnding();
-    const scene = new EndingScene(SCRIPTS[id], calm.matches);
+    const scene = new EndingScene(SCRIPTS[id], this.calm);
     this.sheet.hide();
     this.hud.hush();
     this.aim();
@@ -1687,7 +1742,7 @@ export class Game {
         }
         if (state === 'escaping' && e.brain.gotAway) {
           this.round.escape();
-          if (this.round.state === 'playing') this.radioCue(this.round.escapes === CONFIG.round.maxEscapes - 1 ? 'lastChance' : e.brain.voided ? 'voided' : e.brain.willing ? 'gave up' : 'escape');
+          if (this.round.state === 'playing') this.radioCue(this.round.escapes === this.round.difficulty.escapes - 1 ? 'lastChance' : e.brain.voided ? 'voided' : e.brain.willing ? 'gave up' : 'escape');
           this.ring.stampShut();
           this.sound.stamp();
           this.hud.popup(e.brain.voided ? 'Voided!' : e.brain.willing ? 'Too late!' : 'Got away!', at.x, at.y + 0.15, 'away');
@@ -1710,14 +1765,19 @@ export class Game {
   private togglePause() {
     if (this.round.state === 'playing') {
       this.round.state = 'paused';
-      this.sheet.pause(
-        () => this.togglePause(),
-        () => this.menu(),
-      );
+      this.pausePage();
     } else if (this.round.state === 'paused') {
       this.round.state = 'playing';
       this.sheet.hide();
     }
+  }
+
+  private pausePage() {
+    this.sheet.pause(
+      () => this.togglePause(),
+      () => this.sheet.settings(this.settings, () => this.pausePage()),
+      () => this.menu(),
+    );
   }
 
   private resize() {

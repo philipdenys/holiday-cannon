@@ -2,6 +2,7 @@ import { CONFIG, type Random } from './config';
 import { CritterBrain } from './CritterBrain';
 import { ElfBrain, type Nook } from './ElfBrain';
 import type { Pose, Stop } from './route';
+import type { Difficulty } from './Settings';
 
 const { barn } = CONFIG;
 const mix = (a: number, b: number, k: number) => a + (b - a) * Math.min(1, Math.max(0, k));
@@ -59,7 +60,7 @@ export class BarnRide {
   private due = [...barn.elves];
   private raccoonDue = true;
 
-  constructor(private random: Random) {}
+  constructor(private random: Random, private difficulty?: Difficulty) {}
 
   get pose(): Pose {
     const d = Math.min(barn.length, travelled(this.t));
@@ -96,6 +97,6 @@ export class BarnRide {
     // In the loft he comes from behind the hay at the back; below he straightens up.
     const hide = place === 'loft' ? { ...inBarn(x + side * 1.7, d + 0.3), y: loft } : { ...show, y: CONFIG.crates.crouch };
     const nook: Nook = { hide, show, land: inBarn(side * 2.1, d - 1.9), wait: barn.warning, up };
-    return new ElfBrain(this.random, stopAt(x, d), { kind, nook });
+    return new ElfBrain(this.random, stopAt(x, d), { kind, nook, difficulty: this.difficulty });
   }
 }
