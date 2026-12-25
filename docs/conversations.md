@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** the first sixteen are in the game; number seventeen is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** all seventeen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -266,7 +266,7 @@ Note in the ledger: **“Button won’t let me fire the oldest one.”**
 
 **On the sledge:** this parcel has string and a double bow, unlike the plain ones, so it can be recognised beside Button and again in the last shot. After the talk he holds it up for a moment. The string is cream; red stays reserved.
 
-## 17. Which window (draft, not in the game)
+## 17. Which window
 
 Before Boss 4, Hobb and the Great Franker · **reply choice** · *Hobb has locked himself in his biggest machine. He is not after Tove or the elves: he is terrified of being seen.*
 

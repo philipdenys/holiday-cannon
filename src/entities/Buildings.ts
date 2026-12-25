@@ -10,7 +10,7 @@ const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true
 type V3 = [number, number, number];
 
 /** Painted boxes and lumps, gathered into one mesh. +z faces the player, +x is the player's right. */
-class Kit {
+export class Kit {
   private parts: BufferGeometry[] = [];
 
   box(color: string, [x, y, z]: V3, [w, h, d]: V3, [rx, ry, rz]: V3 = [0, 0, 0]) {

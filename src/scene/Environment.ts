@@ -181,6 +181,7 @@ export class Environment {
         const speakers = createLoudspeakers(look.snow);
         speakers.position.set(post.x, 0, post.z);
         speakers.rotation.y = stop.yaw;
+        this.speakers.push(speakers);
         scene.add(speakers);
       });
     }
@@ -244,9 +245,21 @@ export class Environment {
     for (const s of this.stacks) s.visible = on;
   }
 
+  /** Empties the first stop, to make room for something bigger. */
+  private bare = false;
+  private speakers: Mesh[] = [];
+  set cleared(on: boolean) {
+    this.bare = on;
+    const { trees, belts } = this.route.stops[0];
+    this.trees.forEach((t, i) => (t.visible = !on || i >= trees.length));
+    if (this.speakers[0]) this.speakers[0].visible = !on;
+    this.belts.forEach((b, i) => (b.root.visible = !on || i >= (belts?.length ?? 0)));
+  }
+
   /** Everything that stops a parcel. */
   get blocks() {
-    return [...this.trees, ...this.bridges, ...this.belts.map((b) => b.deck), ...(this.stacks[0]?.visible ? this.stacks : [])];
+    const { trees, belts } = this.route.stops[0];
+    return [...this.trees.slice(this.bare ? trees.length : 0), ...this.bridges, ...this.belts.slice(this.bare ? belts?.length : 0).map((b) => b.deck), ...(this.stacks[0]?.visible ? this.stacks : [])];
   }
 
   /** Eleven empty mailboxes at the second stop. */

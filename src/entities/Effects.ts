@@ -78,10 +78,10 @@ export class Effects {
   }
 
   /** Sends a parcel through the air. `land` runs when it arrives, never before. With `drift` it is aimed at passing scenery. */
-  launch(from: Vector3, to: Vector3, land: () => void, drift = false) {
-    const group = this.spare.pop() ?? createParcel(1.7);
+  launch(from: Vector3, to: Vector3, land: () => void, drift = false, special?: Group) {
+    const group = special ?? this.spare.pop() ?? createParcel(1.7);
     this.fly(group, from, to, from.distanceTo(to) / CONFIG.cannon.parcelSpeed, 0.35, () => {
-      this.spare.push(group);
+      if (!special) this.spare.push(group);
       land();
     }, drift);
     for (let i = 0; i < 6; i++) this.puffs.emit(from, 1.4, 0.4, COLORS.snow, 0.05, 0.5, 4, -0.5);

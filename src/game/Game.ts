@@ -1,5 +1,5 @@
 import { Group, Object3D, PerspectiveCamera, Scene, Vector2, Vector3, Raycaster, WebGLRenderer } from 'three';
-import { Cannon } from '../entities/Cannon';
+import { Cannon, createKeepsake } from '../entities/Cannon';
 import { Effects } from '../entities/Effects';
 import { Button } from '../entities/Button';
 import { BossView } from '../entities/BossView';
@@ -7,6 +7,7 @@ import { RunView } from '../entities/RunView';
 import { createHat, ThimbleView } from '../entities/ThimbleView';
 import { TwistView } from '../entities/TwistView';
 import { FrankView } from '../entities/FrankView';
+import { FrankerView } from '../entities/FrankerView';
 import { CritterView } from '../entities/CritterView';
 import { createDecoy, createStolenParcel, ElfView } from '../entities/ElfView';
 import { scatterOpenedMail } from '../entities/OpenedMail';
@@ -17,7 +18,7 @@ import { Road } from '../scene/Road';
 import { COLORS } from '../scene/palette';
 import { setOutlineResolution } from '../scene/outline';
 import type { AimInput } from '../systems/InputController';
-import { inSight, resolveBossShot, resolveRunShot, resolveShot, resolveThimbleShot } from '../systems/shooting';
+import { inSight, resolveBossShot, resolveFrankerShot, resolveRunShot, resolveShot, resolveThimbleShot } from '../systems/shooting';
 import type { Sound } from '../systems/Sound';
 import { DialogueBox } from '../ui/DialogueBox';
 import { HUD, Sheet } from '../ui/HUD';
@@ -36,6 +37,7 @@ import { ThimbleBrain, type Hat, type ThimbleState } from './ThimbleBrain';
 import { Radio, readingTime, speaker, type Cue } from './Radio';
 import { ElfBrain, type ElfState } from './ElfBrain';
 import { FrankBrain, type FrankState } from './FrankBrain';
+import { FrankerBrain, type FrankerState } from './FrankerBrain';
 import { Twist } from './Twist';
 import { Round } from './Round';
 import { ROUTES, type Pose, type Run, type Stop } from './route';
@@ -60,6 +62,8 @@ export class Game {
   /** The Label Run, fought on a moving road. */
   chase: { brain: RunBrain; view: RunView; last: RunState } | null = null;
   thimble: { brain: ThimbleBrain; view: ThimbleView; last: ThimbleState } | null = null;
+  /** Hobb in his machine. `fetched`: seconds until Button has the last parcel back, after a miss. */
+  franker: { brain: FrankerBrain; view: FrankerView; last: FrankerState; fetched: number | null; loaded: boolean } | null = null;
   /** The scene after Thimble's last hit. It stays once it is over, so she keeps standing there. */
   twist: { scene: Twist; view: TwistView } | null = null;
   /** Branches with snow that a parcel can bring down. */
@@ -80,8 +84,8 @@ export class Game {
   private cannon = new Cannon();
   private hud = new HUD();
   private sheet = new Sheet();
-  /** `?wave=2.1`, `?boss`, `?boss=2` or `?boss=3` in the address picks that wave and opens everything for the visit, without saving. */
-  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
+  /** `?wave=2.1`, `?boss`, `?boss=2`, `?boss=3` or `?boss=4` in the address picks that wave and opens everything for the visit, without saving. */
+  private jump = new URLSearchParams(location.search).get('wave') ?? (new URLSearchParams(location.search).has('barn') ? 'Barn' : null) ?? ({ '2': 'Boss 2', '3': 'Boss 3', '4': 'Boss 4' }[new URLSearchParams(location.search).get('boss') ?? ''] ?? (new URLSearchParams(location.search).has('boss') ? 'Boss' : null));
   /** `?talk=spotter` opens that conversation at the start of its wave. */
   private jumpTalk = TALKS.find((t) => t.id === new URLSearchParams(location.search).get('talk'));
   /** `?talk=twist` skips the fight. */
@@ -163,6 +167,7 @@ export class Game {
       new FrankView(new FrankBrain(Math.random, stops[0], () => [])),
       new BossView(new BossBrain(Math.random, stops[0])),
       new ThimbleView(new ThimbleBrain(Math.random, stops[0])),
+      new FrankerView(new FrankerBrain(Math.random, stops[0])),
     ];
     for (const view of views) {
       view.update(0, this.pose);
@@ -233,6 +238,9 @@ export class Game {
     if (this.thimble) this.scene.remove(this.thimble.view.root);
     this.thimble?.view.dispose();
     this.thimble = null;
+    if (this.franker) this.scene.remove(this.franker.view.root, this.franker.view.yard);
+    this.franker = null;
+    this.cannon.single = false;
     if (this.chase) this.scene.remove(this.chase.view.root);
     this.chase = this.road.run = null;
     this.effects.wind = 0;
@@ -321,9 +329,11 @@ export class Game {
     this.button.reset();
     this.button.keepsake = !!this.round.wave.keepsake;
     this.radio.startRound();
-    this.say(this.round.wave.title);
+    // The lights on the machine have to be read.
+    if (!this.round.wave.franker) this.say(this.round.wave.title);
     if (this.round.wave.chase) this.addChase();
     else if (this.round.wave.thimble) this.addThimble();
+    else if (this.round.wave.franker) this.addFranker();
     else if (this.round.wave.boss) this.addBoss();
     this.nextTalk = this.jumpTalk?.wave === this.round.wave.name ? this.jumpTalk : this.talkAt(0);
     if (this.jumpTwist && this.thimble) {
@@ -345,6 +355,7 @@ export class Game {
       if (this.twist) this.updateTwist(dt);
       if (this.boss) this.updateBoss(dt);
       else if (this.thimble) this.updateThimble(dt);
+      else if (this.franker) this.updateFranker(dt);
       else if (this.chase) this.updateChase(dt);
       else {
         if (this.round.state === 'playing' && !this.ride && !this.nextTalk) this.updateSpawning(dt);
@@ -412,9 +423,9 @@ export class Game {
     this.respawn = CONFIG.elf.respawnDelay;
     if (talk.talk.speakers) this.sound.squeal();
     // What he just talked about.
-    if (this.round.wave.keepsake && talk.talk.wave === this.round.wave.name) this.button.showBow();
+    if (this.round.wave.keepsake && !this.round.wave.boss && talk.talk.wave === this.round.wave.name) this.button.showBow();
     this.sound.bells(1);
-    if (this.round.elapsed === 0) this.say(this.round.wave.title);
+    if (this.round.elapsed === 0 && !this.round.wave.franker) this.say(this.round.wave.title);
   }
 
   /** Small shapes empty the depot while nobody can see a thing. */
@@ -441,7 +452,7 @@ export class Game {
   private finish(dt: number) {
     this.endDelay += dt;
     if (this.twist && !this.twist.scene.done) return;
-    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.twist ? 0 : this.round.won ? CONFIG.boss.farewell : 0.7)) return;
+    if (this.round.won && this.chase ? !this.chase.brain.over : this.endDelay < (this.twist ? 0 : this.round.won ? (this.franker ? CONFIG.franker : CONFIG.boss).farewell : 0.7)) return;
     this.finished = true;
     this.hud.hush();
     const { round, waveIndex: wave } = this;
@@ -488,6 +499,7 @@ export class Game {
     if (this.chase?.brain.state === 'steering') this.radioCue('captain');
     if (round.wave.boss) {
       if (this.thimble) this.thimbleRadio(this.thimble.brain);
+      if (this.franker) this.frankerRadio(this.franker.brain);
       if (round.timeLeft < CONFIG.radio.hurry && !round.held) this.radioCue('hurry');
       return;
     }
@@ -676,6 +688,8 @@ export class Game {
       ? resolveBossShot(this.caster.ray, trees, this.boss.brain, loads)
       : this.thimble
       ? resolveThimbleShot(this.caster.ray, trees, this.thimble.brain, loads)
+      : this.franker
+      ? resolveFrankerShot(this.caster.ray, trees, this.franker.brain)
       : resolveShot(this.caster.ray, trees, this.elves.map((e) => e.brain), this.critter ? [this.critter.brain] : [], loads, this.environment.lights, this.franks.map((f) => f.brain));
     this.cannon.fire();
     this.sound.fire(this.round.ammo);
@@ -687,10 +701,13 @@ export class Game {
     if (shot.surface === 'elf') shot.elf!.startle();
     if (shot.surface === 'dodged') this.chase!.brain.duck();
     if (shot.sailor !== undefined) this.chase!.brain.startle(shot.sailor);
-    else if (shot.surface === 'boss') this.foe!.startle();
+    else if (shot.surface === 'boss') (this.franker?.brain ?? this.foe!).startle();
     shot.critter?.startle();
     shot.frank?.startle();
+    const { single } = this.round;
     this.effects.launch(this.cannon.muzzlePosition(), shot.point, () => {
+      // Whatever it hits, Button gets the last one back.
+      if (single && this.franker && shot.surface !== 'boss') this.franker.fetched = CONFIG.franker.fetch;
       const at = this.onScreen(shot.point.clone());
       if (shot.surface === 'stolen') return this.recoverParcel(shot.elf!, shot.point);
       if (shot.load) return this.hitBranch(shot.load, shot.point);
@@ -703,14 +720,21 @@ export class Game {
         return;
       }
       if (shot.frank) return this.jamFrank(shot.frank, shot.point);
+      if (shot.surface === 'helper') {
+        this.round.miss();
+        this.sound.miss();
+        this.hud.popup('He’s helping!', at.x, at.y + 0.08, 'miss');
+        return;
+      }
       if (shot.surface === 'brass') {
         this.round.miss();
+        this.franker?.view.bump(0.6);
         this.sound.clang(at.x);
         this.hud.popup('Clang', at.x, at.y + 0.08, 'miss');
         return;
       }
       if (shot.surface === 'hull') return this.hitHull(shot.point);
-      if (shot.surface === 'boss') return this.thimble ? this.hitThimble(shot.point) : this.hitBoss(shot.point);
+      if (shot.surface === 'boss') return this.franker ? this.hitFranker(shot.point) : this.thimble ? this.hitThimble(shot.point) : this.hitBoss(shot.point);
       if (shot.surface === 'coat') return this.hitCoat(shot.point);
       if (shot.critter) return this.hitCritter(shot.critter, shot.point);
       if (shot.hat) return this.hitHat(shot.hat, shot.point);
@@ -749,7 +773,7 @@ export class Game {
         if (++this.blocked >= 2) this.radioCue('pines');
       }
       this.hud.popup(shot.surface === 'tree' || shot.surface === 'crates' ? 'Blocked' : 'Missed', at.x, at.y + 0.05, 'miss');
-    }, shot.surface === 'tree' || shot.surface === 'snow');
+    }, shot.surface === 'tree' || shot.surface === 'snow', single ? this.lastParcel() : undefined);
   }
 
   /** Down comes the tower, all around him. */
@@ -887,6 +911,7 @@ export class Game {
   }
 
   private layClues() {
+    if (this.environment instanceof Environment) this.environment.cleared = !!this.round.wave.franker;
     if (this.environment instanceof Environment) this.environment.mailboxes = !!this.round.wave.mailboxes;
     if (this.environment instanceof Environment) this.environment.oldNames = !!this.round.wave.oldNames;
     if (this.environment instanceof Environment) this.environment.crates = !!this.round.wave.levels?.includes('crates');
@@ -932,6 +957,7 @@ export class Game {
   }
 
   private bossHits() {
+    if (this.franker) return { left: this.franker.brain.hitsLeft, groups: CONFIG.franker.phases.map((p) => p.hits) };
     if (this.thimble) return { left: this.thimble.brain.hitsLeft, groups: CONFIG.thimble.phases.map((p) => p.hits) };
     if (this.boss) return { left: this.boss.brain.hitsLeft, groups: CONFIG.boss.phases.map(() => CONFIG.boss.hits) };
     if (this.chase) return { left: this.chase.brain.hitsLeft, groups: CONFIG.run.phases.map((p) => p.hits) };
@@ -1004,6 +1030,131 @@ export class Game {
     if (brain.phase === 1) return this.say('Stay inside, all of you!', 'Thimble');
     this.round.held = true;
     this.say('Enough. Hats down, everyone.', 'Thimble');
+  }
+
+  private lastParcel() {
+    const parcel = createKeepsake();
+    parcel.scale.setScalar(1.7);
+    return parcel;
+  }
+
+  private addFranker() {
+    const brain = new FrankerBrain(Math.random, this.route.stops[0]);
+    const view = new FrankerView(brain, this.environment.look.snow);
+    view.update(0, this.pose);
+    this.scene.add(view.root, view.yard);
+    // Nothing hangs over the empty yard.
+    for (const { view } of this.loads) this.scene.remove(view.root);
+    this.loads = [];
+    this.franker = { brain, view, last: brain.state, fetched: null, loaded: false };
+    // The clock waits for the lights.
+    this.round.held = true;
+  }
+
+  private updateFranker(dt: number) {
+    const franker = this.franker!;
+    const { brain, view, last } = franker;
+    const F = CONFIG.franker;
+    const { lit, sweep } = brain;
+    const steps = brain.porters.map((p) => p.steps);
+    const letters = (k: number) => Math.ceil(k * 15);
+    brain.update(dt);
+    const { state } = brain;
+    if (letters(brain.lit) !== letters(lit)) this.sound.dry();
+    if (state !== last) {
+      if (last === 'entering') this.round.held = false;
+      if (state === 'raising') {
+        this.sound.creak(0);
+        if (brain.caller !== null) {
+          const { x, y } = F.hatches[brain.caller];
+          const at = brain.at({ x: x + F.caller.x, y });
+          this.sound.hail(this.panOf(at));
+          this.button.point(this.panOf(at));
+          if (!this.called && !this.radio.busy && y > 2) {
+            this.called = true;
+            this.say('That one next! Up there!', 'Elf');
+          }
+        }
+      }
+      if (state === 'open') this.sound.squeak(this.panOf(brain.at(F.hatches[brain.next])));
+      if (state === 'opening') this.sound.creak(0);
+      franker.last = state;
+    }
+    // Each arm that comes down is a thud of its own.
+    F.arms.forEach((x, i) => {
+      const from = (brain.direction * x + F.half) / (2 * F.half) * F.sweep + F.fall;
+      if (brain.sweep === null || brain.sweep < from || (sweep ?? -1) >= from) return;
+      const at = brain.at({ x: F.arms[i], y: 0.8 }, 2);
+      this.sound.clunk(this.panOf(at));
+      this.effects.snow(new Vector3(at.x, at.y, at.z), 5);
+      view.bump(0.35);
+    });
+    if (brain.porters.some((p, i) => p.steps !== steps[i])) this.sound.clunk(0.1);
+
+    if (state === 'empty' && !franker.loaded) {
+      if (brain.t >= F.speaks && brain.t - dt < F.speaks) this.button.showBow();
+      if (brain.t >= F.load) {
+        franker.loaded = true;
+        this.loadLast();
+      }
+    }
+    if (franker.fetched !== null && this.round.state === 'playing') {
+      franker.fetched -= dt;
+      if (franker.fetched <= 0) {
+        franker.fetched = null;
+        this.loadLast();
+        this.radioCue('got it back');
+      }
+    }
+    view.update(dt, this.pose);
+  }
+
+  /** Button lets go of the oldest parcel, and there it is in the rack. */
+  private loadLast() {
+    this.button.keepsake = false;
+    this.round.give();
+    this.sound.reload();
+  }
+
+  private frankerRadio(brain: FrankerBrain) {
+    const { state, t, phase } = brain;
+    const F = CONFIG.franker;
+    if (state === 'entering' && t > F.remark) this.radioCue('in lights');
+    if (state === 'raising' && phase === 0) this.radioCue('arms fall');
+    if (state === 'empty') this.radioCue('rack empty');
+    if (state === 'empty' && t > F.speaks) this.radioCue('kept this one');
+    if (phase === 2 && (state === 'opening' || state === 'waiting')) this.radioCue('don’t look');
+    if (state === 'waiting' && t > F.patience) this.radioCue('long enough');
+  }
+
+  private hitFranker(point: Vector3) {
+    const { brain, view } = this.franker!;
+    const at = this.onScreen(point.clone());
+    const helped = brain.phase === 1;
+    const first = brain.jammed.length === 0;
+    const result = brain.hit();
+    this.sound.hit(this.round.streak + 1);
+    this.hud.popup(`+${this.round.hit()}`, at.x, at.y + 0.16);
+    if (result === 'defeated') {
+      // No confetti, and nobody says a thing. He looks at the label.
+      this.hud.hush();
+      this.round.win();
+      return;
+    }
+    this.sound.jam(at.x);
+    this.effects.confetti(point);
+    view.bump();
+    if (result === 'hit') {
+      if (first) this.radioCue('serviced');
+      if (helped) this.radioCue('helping');
+      return;
+    }
+    if (brain.phase === 1) return this.radioCue('queue');
+    // Only Hobb is left now, and one parcel nobody knows about.
+    this.round.held = true;
+    this.round.runDry();
+    this.queued = false;
+    this.cannon.single = true;
   }
 
   private startTwist() {

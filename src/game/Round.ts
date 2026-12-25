@@ -17,6 +17,8 @@ export class Round {
   reloadLeft = 0;
   /** The clock stands still for as long as this is set. */
   held = false;
+  /** Nothing left but one parcel, handed over by `give`. No reload brings another. */
+  single = false;
   private cooldown = 0;
   score = 0;
   streak = 0;
@@ -89,12 +91,23 @@ export class Round {
     this.ammo--;
     this.shots++;
     this.cooldown = CONFIG.cannon.cooldown;
-    if (this.ammo === 0) this.reload();
+    if (this.ammo === 0 && !this.single) this.reload();
     return true;
   }
 
+  /** The rack is empty, and stays that way. */
+  runDry() {
+    this.single = true;
+    this.ammo = this.reloadLeft = 0;
+  }
+
+  /** The one parcel that is left goes into the cannon, for the first time or after a miss. */
+  give() {
+    this.ammo = 1;
+  }
+
   reload(): boolean {
-    if (this.state !== 'playing' || this.reloadLeft > 0 || this.ammo === CONFIG.cannon.magazine) return false;
+    if (this.single || this.state !== 'playing' || this.reloadLeft > 0 || this.ammo === CONFIG.cannon.magazine) return false;
     this.reloadLeft = CONFIG.cannon.reload;
     return true;
   }

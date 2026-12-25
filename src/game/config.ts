@@ -27,6 +27,8 @@ export type Wave = {
   chase?: boolean;
   /** This boss is Thimble. */
   thimble?: boolean;
+  /** This boss is Hobb, in the Great Franker. */
+  franker?: boolean;
   /** Title of the ledger page when it is lost. */
   lost?: string;
   duration?: number;
@@ -299,6 +301,61 @@ export const CONFIG = {
       { hits: 1, speed: 0, exposed: [0, 0], dash: 0, shake: 0, count: 0 },
     ],
   },
+  /** Hobb and the Great Franker. The machine stands `ahead` of the sledge; places on it are [right of its middle, up]. */
+  franker: {
+    ahead: 21,
+    half: 7.4,
+    deep: 2.4,
+    top: 5.95,
+    /** The lights that spell it out begin after `from` seconds and need `time`. */
+    enter: 6.6,
+    lights: { from: 0.7, time: 2.3 },
+    /** Odile lets the sign be read first. */
+    remark: 3.8,
+    /** Every hatch in turn: three storeys, with Hobb's window where the top middle one would be. */
+    hatches: [
+      { x: -4.2, y: 1.2 }, { x: 0, y: 1.2 }, { x: 4.2, y: 1.2 },
+      { x: -4.2, y: 3.05 }, { x: 0, y: 3.05 }, { x: 4.2, y: 3.05 },
+      { x: -4.2, y: 4.9 }, { x: 4.2, y: 4.9 },
+    ],
+    hatch: { half: 0.78, tall: 0.62, radius: 0.78 },
+    window: { x: 0, y: 4.9, radius: 0.85 },
+    /** The first one opens here, in the middle of the picture. */
+    first: 4,
+    /** The stamp arms stand between the hatches. `rest`: how far up they hang between two rounds. */
+    arms: [-5.75, -1.45, 2.75, 6.75],
+    rest: 0.75,
+    /** Seconds for the wave to cross the machine, and for one arm to come down. */
+    sweep: 0.9,
+    fall: 0.14,
+    idle: [0.4, 0.8],
+    jamming: 1.1,
+    breaking: 2.6,
+    /** From the empty rack to the parcel with the double bow in the cannon, `load` seconds in. */
+    empty: 7.2,
+    speaks: 3.3,
+    load: 6.4,
+    /** The blind goes up this slowly. From `seen` on there is enough of him to hit. */
+    opening: 3.6,
+    seen: 0.55,
+    /** Seconds until Button has fetched the parcel after a miss. */
+    fetch: 1.1,
+    /** Seconds of waiting before Button speaks up. */
+    patience: 7,
+    /** After the last hit: the lights go out, and then the results. */
+    dying: { from: 2.2, time: 1.6 },
+    farewell: 5.4,
+    /** Franks on their way past in phase 1, `ahead` of the sledge. They hide the lowest hatches. */
+    queue: { ahead: 15.6, count: 4, apart: 6.4, edge: 13.5 },
+    /** The elf beside a hatch who points it out. */
+    caller: { x: 1.55, y: 0.35, out: 0.75, radius: 0.5 },
+    /** `raise`: seconds with the arms up. `open`: how long a hatch stays open. `bluffs`: hatches that only rattle. */
+    phases: [
+      { hits: 3, raise: 0.8, open: 1.45, bluffs: 0 },
+      { hits: 5, raise: 1.1, open: 1.1, bluffs: 2 },
+      { hits: 1, raise: 0, open: 0, bluffs: 0 },
+    ],
+  },
   /** The twist, in seconds after the last hit on Thimble. */
   twist: {
     end: 30,
@@ -560,6 +617,7 @@ export const CONFIG = {
     { name: '4.1', title: 'Special delivery', region: 3, pace: [0.95, 1.05, 1.1], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.3, wicks: 0.15, levels: ['ground', 'crates', 'tree', 'tree'], stars: [16, 23], willing: true, lost: 'Three went without', note: 'Same cannon. They wave now.' },
     { name: '4.2', title: 'The Franks', region: 3, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.25, wicks: 0.15, levels: ['ground', 'ground', 'crates', 'tree'], stars: [14, 20], willing: true, franks: [0, 1, 1], hobb: 'recording', lost: 'Three went without', note: 'Hobb’s voice cracked. He blamed the speaker.' },
     { name: '4.3', title: 'Double shift', region: 3, pace: [0.95, 1, 1.05], dash: 1, crew: [2, 3, 3], stolen: 0, skitters: 0.2, wicks: 0.15, levels: ['ground', 'ground', 'crates', 'tree'], stars: [13, 19], willing: true, franks: [2, 2, 2], hobb: 'myself', keepsake: true, lost: 'Three went without', note: 'Button won’t let me fire the oldest one.' },
+    { name: 'Boss 4', title: 'The Great Franker', region: 3, pace: [1, 1, 1], dash: 1, crew: [0, 0, 0], stolen: 0, stars: [22, 37], boss: true, franker: true, keepsake: true, duration: 80, lost: 'He voided everything', note: 'The oldest one was for him.' },
   ] as Wave[],
 };
 

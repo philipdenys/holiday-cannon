@@ -231,4 +231,22 @@ export const TALKS: Talk[] = [
       { who: 'Button', text: 'Somebody we liked. Look, it’s a double bow.', mood: 'happy' },
     ],
   },
+  {
+    id: 'which-window',
+    wave: 'Boss 4',
+    stop: 0,
+    lines: [
+      { who: 'Hobb', text: 'The depot is closed. I have locked myself in the Great Franker.' },
+      { who: 'Tove', text: 'You’re hiding in a stamping machine?', mood: 'puzzled' },
+      {
+        who: 'Hobb', text: 'It voids the whole depot at once. By dawn, nothing was ever sent.',
+        replies: [
+          { text: 'The elves are watching.', then: [{ who: 'Hobb', text: 'Watching? Through which window?', mood: 'puzzled' }] },
+          { text: 'They still live here.', then: [{ who: 'Hobb', text: 'Not on paper. I made sure of that.', mood: 'puzzled' }] },
+        ],
+      },
+      { who: 'Tove', text: 'Come out, Hobb. It’s only mail.' },
+      { who: 'Hobb', text: 'It is eleven years of mail, courier. Kindly stand back.', mood: 'puzzled' },
+    ],
+  },
 ];

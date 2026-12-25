@@ -70,6 +70,16 @@ export const LINES = {
   'standing still': { lines: ['Well? I’m standing still.'], who: 'Thimble', urgent: true, silence: 6 },
   'not running': { lines: ['She’s not running, Tove.'], who: 'Button', urgent: true, silence: 60 },
   properly: { lines: ['Again. Properly, courier.'], who: 'Thimble', urgent: true },
+  'in lights': { lines: ['He put it in lights. Of course.'], urgent: true, silence: 0.2 },
+  'arms fall': { lines: ['Arms fall, hatch opens. Jam it, Stamps.'], tip: true, urgent: true },
+  serviced: { lines: ['That hatch was serviced on Tuesday!'], who: 'Hobb', urgent: true },
+  queue: { lines: ['Franks! Form an orderly queue!'], who: 'Hobb', urgent: true, silence: 0.2 },
+  helping: { lines: ['They’re helping! Everybody’s helping!'], who: 'Button', urgent: true },
+  'rack empty': { lines: ['Rack’s empty, Stamps. That was the last.'], urgent: true, silence: 0.2 },
+  'kept this one': { lines: ['Not the last. I kept this one.'], who: 'Button', urgent: true, silence: 0.2 },
+  'don’t look': { lines: ['Don’t look at me. Please.'], who: 'Hobb', urgent: true, silence: 6 },
+  'long enough': { lines: ['Go on. It’s waited long enough.'], who: 'Button', urgent: true, silence: 60 },
+  'got it back': { lines: ['Got it back! Mind the bow.'], who: 'Button', urgent: true, every: 6 },
   labels: { lines: ['So that’s where the labels went.'], urgent: true },
 } satisfies Record<string, Entry>;
 export type Cue = keyof typeof LINES;

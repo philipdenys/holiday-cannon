@@ -330,9 +330,10 @@ Every boss is beaten with the normal cannon and the normal rule: hit what is exp
 - **Arena:** the depot yard. Machine shutters replace trees as cover.
 - **Signature move:** all the stamp arms fall in a wave, and shutters open behind it.
 - **Phase 1:** jam three hatches as they open.
-- **Phase 2:** Franks cross in front while elves call out which hatch is next.
+- **Phase 2:** five more hatches. Franks cross in front and hide the lowest ones, several hatches rattle, and an elf in a drawer points out the one that will open.
 - **Phase 3:** the magazine holds one parcel. Hobb’s window opens slowly. A miss is handed back by Button, so nobody fails the last shot.
 - **Entrance and defeat:** the yard lights spell NO SUCH ADDRESS; after the hit, he switches the machine off himself.
+- **In the game now:** the whole fight, 80 seconds on the clock, which stops for the last parcel. After the last hit he looks at the parcel and the lights go out one by one. The scene with the mittens and the lever is still to be built.
 - **Consequence:** the register is restored and the final parcel is found.
 
 ## Regions
@@ -482,7 +483,7 @@ The player gets a breather and the characters get to talk. The full script is in
 - **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has its talk before play starts, so learning to shoot is never interrupted.
 - **Nothing is lost:** the clock, combo, score and parcels wait, and nobody is in view.
 - **One job each:** a joke, a relationship or one clue. No talk before Boss 3 hints that the parcels belong to the elves.
-- **Replies:** in six of the fifteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
+- **Replies:** in seven of the sixteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
 - **Once only:** a talk that has been heard is skipped when the wave is replayed, and any talk can be skipped at once.
 - **Portraits:** Tove stands on the right, whoever she talks to on the left. Each of the seven has three expressions: neutral, happy and puzzled. These carry character: Odile’s *puzzled* is guilty, and Thimble’s *happy* is a taunt.
 
@@ -503,6 +504,7 @@ The player gets a breather and the characters get to talk. The full script is in
 | Before 4.1 | Odile | She admits she knew about the stamp; Tove now delivers on purpose, with a reply |
 | 4.2 | Postmaster Hobb | He sends out the Franks over the loudspeakers, and cannot look out of the window, with a reply |
 | 4.3 | Button | Clue: the oldest parcel was sent by the elves, to somebody they liked |
+| Before Boss 4 | Postmaster Hobb | Locked in his machine, he turns out to be terrified of being seen, with a reply |
 
 ### Opening (25 seconds)
 

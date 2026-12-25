@@ -3,13 +3,14 @@ import { CONFIG } from '../game/config';
 import type { CritterBrain, CritterKind } from '../game/CritterBrain';
 import type { BossBrain } from '../game/BossBrain';
 import type { FrankBrain } from '../game/FrankBrain';
+import type { FrankerBrain } from '../game/FrankerBrain';
 import type { ElfBrain } from '../game/ElfBrain';
 import type { RunBrain, Weak } from '../game/RunBrain';
 import type { StreetLight } from '../game/StreetLight';
 import type { SnowLoad } from '../game/SnowLoad';
 import type { Hat, ThimbleBrain } from '../game/ThimbleBrain';
 
-export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; frank?: FrankBrain; sailor?: Weak['who']; hat?: Hat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'brass' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
+export type Shot = { point: Vector3; elf: ElfBrain | null; critter?: CritterBrain; load?: SnowLoad; light?: StreetLight; frank?: FrankBrain; sailor?: Weak['who']; hat?: Hat; surface: 'elf' | 'decoy' | 'critter' | 'stolen' | 'boss' | 'coat' | 'hull' | 'brass' | 'helper' | 'dodged' | 'branch' | 'lantern' | 'tree' | 'crates' | 'snow' | 'sky' };
 
 const FAR = 60;
 const caster = new Raycaster();
@@ -203,6 +204,49 @@ export function resolveThimbleShot(ray: Ray, trees: Mesh[], thimble: ThimbleBrai
   const { height, radius } = CONFIG.thimble.hat;
   const hat = thimble.hats.find((h) => meets(h.x, height, h.z, radius));
   if (hat) return { point: new Vector3(hat.x, height, hat.z), elf: null, hat, surface: 'decoy' };
+  return shot;
+}
+
+/** The Great Franker: Franks in the queue stop the parcel first, then the open hatch or Hobb himself counts, then the elf who helps, and the rest is brass. */
+export function resolveFrankerShot(ray: Ray, trees: Mesh[], franker: FrankerBrain): Shot {
+  const shot = resolveShot(ray, trees, []);
+  let reach = shot.surface === 'tree' ? shot.point.distanceTo(ray.origin) : FAR;
+  const { body } = CONFIG.frank;
+  let brass: Vector3 | null = null;
+  for (const { x, z } of franker.porters) {
+    bounds.min.set(x - body.half, 0, z - body.half);
+    bounds.max.set(x + body.half, body.top, z + body.half);
+    if (!ray.intersectBox(bounds, tmp) || tmp.distanceTo(ray.origin) >= reach) continue;
+    reach = tmp.distanceTo(ray.origin);
+    brass = tmp.clone();
+  }
+  const meets = ({ x, y, z }: { x: number; y: number; z: number }, r: number) => {
+    sphere.center.set(x, y, z);
+    sphere.radius = r;
+    return ray.intersectSphere(sphere, tmp) !== null && tmp.distanceTo(ray.origin) < reach;
+  };
+  const weak = franker.weakPoint;
+  if (weak) {
+    const at = franker.at(weak, 0.2);
+    if (meets(at, weak.r + CONFIG.elf.forgiveness)) return { point: new Vector3(at.x, at.y, at.z), elf: null, surface: 'boss' };
+  }
+  const { hatches, caller, half, top } = CONFIG.franker;
+  if (franker.caller !== null) {
+    const { x, y } = hatches[franker.caller];
+    if (meets(franker.at({ x: x + caller.x, y: y + caller.y }, caller.out), caller.radius)) return { point: tmp.clone(), elf: null, surface: 'helper' };
+  }
+  if (brass) return { point: brass, elf: null, surface: 'brass' };
+  // Its front is flat, and square to the sledge.
+  const left = franker.at({ x: -half, y: 0 });
+  const right = franker.at({ x: half, y: 0 });
+  const across = new Vector3(right.x - left.x, 0, right.z - left.z).normalize();
+  const normal = new Vector3(-across.z, 0, across.x);
+  const d = normal.dot(tmp.set(left.x, 0, left.z).sub(ray.origin)) / normal.dot(ray.direction);
+  if (d > 0 && d < reach) {
+    const at = ray.at(d, new Vector3());
+    const along = across.dot(tmp.copy(at).sub(new Vector3(left.x, 0, left.z)));
+    if (at.y > 0 && at.y < top && along > 0 && along < 2 * half) return { point: at, elf: null, surface: 'brass' };
+  }
   return shot;
 }
 

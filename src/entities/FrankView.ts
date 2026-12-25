@@ -11,6 +11,9 @@ const loop = new TorusGeometry(0.16, 0.05, 5, 8);
 /** Length of the arm when it is folded away and when it is raised. */
 const ARM = { short: 0.18, long: 0.72 };
 
+/** What there is to see of a Frank. */
+type Walking = Pick<FrankBrain, 'state' | 't' | 'x' | 'z' | 'open' | 'heading' | 'side' | 'steps' | 'beat' | 'progress' | 'jams'>;
+
 /** A franking machine on two short legs: brass box, letter slot, and one huge stamp arm. Reads his brain, never changes it. */
 export class FrankView {
   readonly root = new Group();
@@ -28,7 +31,7 @@ export class FrankView {
   private stride = 0;
   private raised = 0;
 
-  constructor(private brain: FrankBrain) {
+  constructor(private brain: Walking) {
     const { root, body, arm, stamp, flap, wrapping } = this;
     // The box, with darker edges and a counter on his chest.
     body.add(mesh(box, COLORS.brass, 0, 1.12, 0, 1.1, 1.36, 0.8));

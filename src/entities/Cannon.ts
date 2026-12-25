@@ -52,6 +52,9 @@ export class Cannon {
   private pivot = new Group();
   private barrel = new Group();
   private rack: Group[] = [];
+  /** Once the rack is empty: the parcel with the double bow, when it is there. */
+  private last = createKeepsake();
+  single = false;
   private muzzle = new Group();
   private recoil = 0;
   private fitted = HEIGHT;
@@ -120,6 +123,10 @@ export class Cannon {
       this.rack.push(p);
       rack.add(p);
     });
+    this.last.scale.setScalar(1.5);
+    this.last.position.set(0.02, 0.17, 0);
+    this.last.visible = false;
+    rack.add(this.last);
     // Only during the twist: her arm comes from the driver's side.
     const toShoulder = new Vector3(-0.75, 0.42, 0.5).normalize();
     const sleeve = part(new CylinderGeometry(0.11, 0.2, 1.8, 8), COLORS.coat);
@@ -170,9 +177,10 @@ export class Cannon {
     this.barrel.rotation.x = kick * 0.12 - breath * 0.22;
     const puff = 1 + breath * 0.05 + kick * 0.04;
     this.barrel.scale.set(puff, puff, 1);
+    this.last.visible = this.single && ammo > 0;
     this.rack.forEach((p, i) => {
       // Parcels drop back in one by one during the reload.
-      const shown = reloadLeft > 0 ? i < ammo || reload > 0.25 + i * 0.14 : i < ammo;
+      const shown = this.single ? false : reloadLeft > 0 ? i < ammo || reload > 0.25 + i * 0.14 : i < ammo;
       const s = p.scale.x + ((shown ? 1 : 0) - p.scale.x) * Math.min(1, dt * 22);
       p.scale.setScalar(Math.max(s, 0.001));
       p.visible = s > 0.03;
