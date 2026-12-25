@@ -160,6 +160,11 @@ export class Cannon {
     this.root.position.y = on ? HEIGHT : this.fitted;
   }
 
+  /** Out of view below the edge, from 1 to 0. */
+  set sunk(k: number) {
+    this.root.position.y = this.fitted - 2.2 * k;
+  }
+
   fire() {
     this.recoil = 1;
   }

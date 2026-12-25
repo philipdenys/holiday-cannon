@@ -4,21 +4,50 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** the first twenty are in the game; number twenty-one, the staged opening, is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Number thirteen, the twist, is a scene: `twist`. So are the three of the ending: `mittens`, `morning` and `map`.
+**Status:** all twenty are in the game. Add `?talk=<name>` to the address to open one: `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`, `which-window`. Five of them are scenes: number one, `opening`; number thirteen, the twist, `twist`; and the three of the ending, `mittens`, `morning` and `map`.
 
 ## 1. One night, one route
 
-Before wave 1.1 · intro story · *Tove takes the job, the mail is stolen, the cannon needs loading.*
+Before wave 1.1 · intro story · **a scene, not a talk**: no portraits, no text box · *Tove takes the job, the mail is stolen, the cannon needs loading.*
 
-- **Hobb** (neutral): One night. One route. Ignore the shed.
-- **Tove** (neutral): What’s in the shed?
-- **Hobb** (puzzled): Nothing with an address.
+29 seconds, built like numbers 13 and 18. It takes the place of a conversation with the same words.
 
-*The lights go out. Giggling, doors, silence. Odile takes Hobb's place on screen.*
+| Seconds | We see | We hear |
+|---|---|---|
+| 0–3.5 | Night, and snow. Tove, in full, with her bag, in front of the depot. The sign says DEPOT 6. She looks at the slip of paper in her mitten: *Depot 9*. | Wind |
+| 3.5–5.5 | She turns the 6 the right way up. It hangs from one nail, and swings back. | One small squeak |
+| 5.5–9 | The door opens a crack. Hobb stays inside, and holds a ledger out to her at arm’s length. | **Hobb:** One night. One route. Ignore the shed. |
+| 9–12 | Beside the depot, the shed. Its door bulges and creaks. One parcel drops into the snow. | **Tove:** What’s in the shed? |
+| 12–14.5 | Hobb comes out just far enough to push the parcel back with his shoe. It has string and a double bow. Its label is blank, with a red smudge across it. | **Hobb:** Nothing with an address. |
+| 14.5–18 | The windows go dark, one after the other. Small shapes run past, black against the snow, with their arms full. When the light comes back, every shelf behind the windows is empty and Hobb’s door is shut. | Giggling, doors, silence. Then a key, turning twice |
+| 18–21.5 | The sledge, with something large on it under a dust sheet. A small light comes on: the radio. | **Odile:** That giggling was tonight’s mail, leaving. |
+| | Tove pulls off the sheet. The cannon, with the bow at her muzzle. | **Odile:** Take the cannon. |
+| 21.5–25 | Tove looks into the barrel. It is empty. | **Tove:** And fire what? |
+| | Behind her the shed door gives up. Blank parcels slide out, as far as her boots. | **Odile:** Whatever’s in the shed. |
+| 25–29 | The view sinks into Tove’s seat, until it is the view of the game: two mittens on the handles, five parcels in the rack. The sledge glides in between the pines. | **Odile:** She holds five. Be polite to her. |
 
-- **Odile** (neutral): That giggling was tonight’s mail, leaving. Take the cannon.
-- **Tove** (puzzled): And fire what?
-- **Odile** (happy): Whatever’s in the shed. She holds five. Be polite to her.
+Then wave 1.1 begins, with its title and Odile’s first tip, as it does now.
+
+**Rules**
+
+- A click, tap, `Esc` or the **Skip** button ends the scene. Presses in the first second do nothing, so the click on the start page never skips it.
+- It plays once, before the first wave 1.1. Whoever has already heard the old conversation still gets to see it once. After that, a small button **“Opening”** on the start page shows it again, and `?talk=opening` always plays it.
+- The clock of wave 1.1 starts after the scene.
+- With reduced motion the view cuts instead of gliding, and the lights go out all at once.
+
+**Why it goes like this**
+
+- The first thing in the game is a wrong address on a sign, and Tove who tries to put it right. That is the whole story in five seconds, and it is also a joke.
+- Hobb never comes further out than he has to. In the last fight he turns out to be afraid of being seen.
+- His ledger is the results page after every wave.
+- The parcel he pushes back has a double bow. Nobody mentions it. In wave 4.3 Button keeps moving that same parcel aside, and in number 18 Hobb opens it.
+- The thieves are only shapes: no faces, no red hats. The first elf the player sees properly should be the one in wave 1.1.
+- Tove pulls a dust sheet off the cannon. In number 20 Odile pulls one off the map.
+- Tove is seen in full here and in number 19, and nowhere in between. From the last shot on, the player is her.
+
+**Compared with the old conversation:** the same words. Only Odile’s two longer lines are cut into shorter ones, because a line in a scene has eight words at most.
+
+**Compared with the story bible:** all five steps are there, in the same order. New are the slip of paper, the 9 that swings back, the parcel with the double bow, the shut door and the dust sheet. It takes 29 seconds instead of 25.
 
 ## 2. The worst thieves
 
@@ -379,49 +408,6 @@ Then the start page.
 - Nobody says who sent her parcel, or what is in it.
 
 **Compared with the story bible:** Hobb’s two lines, the card and Thimble’s line are unchanged. New are Button’s name in the register, the twelfth address on Tove’s label, the order in which the lights go out, and the lines for Tove and Odile. Hobb’s scene takes 26 seconds instead of 20.
-
-## 21. The opening (draft, not in the game)
-
-Before wave 1.1, in place of number 1 · **a scene, not a talk**: no portraits, no text box · *Tove takes the job, the mail is stolen, the cannon needs loading.*
-
-29 seconds, built like numbers 13 and 18. It says what number 1 says, so number 1 leaves the game.
-
-| Seconds | We see | We hear |
-|---|---|---|
-| 0–3.5 | Night, and snow. Tove, in full, with her bag, in front of the depot. The sign says DEPOT 6. She looks at the slip of paper in her mitten: *Depot 9*. | Wind |
-| 3.5–5.5 | She turns the 6 the right way up. It hangs from one nail, and swings back. | One small squeak |
-| 5.5–9 | The door opens a crack. Hobb stays inside, and holds a ledger out to her at arm’s length. | **Hobb:** One night. One route. Ignore the shed. |
-| 9–12 | Beside the depot, the shed. Its door bulges and creaks. One parcel drops into the snow. | **Tove:** What’s in the shed? |
-| 12–14.5 | Hobb comes out just far enough to push the parcel back with his shoe. It has string and a double bow. Its label is blank, with a red smudge across it. | **Hobb:** Nothing with an address. |
-| 14.5–18 | The windows go dark, one after the other. Small shapes run past, black against the snow, with their arms full. When the light comes back, every shelf behind the windows is empty and Hobb’s door is shut. | Giggling, doors, silence. Then a key, turning twice |
-| 18–21.5 | The sledge, with something large on it under a dust sheet. A small red light comes on: the radio. | **Odile:** That giggling was tonight’s mail, leaving. |
-| | Tove pulls off the sheet. The cannon, with the bow at her muzzle. | **Odile:** Take the cannon. |
-| 21.5–25 | Tove looks into the barrel. It is empty. | **Tove:** And fire what? |
-| | Behind her the shed door gives up. Blank parcels slide out, as far as her boots. | **Odile:** Whatever’s in the shed. |
-| 25–29 | The view sinks into Tove’s seat, until it is the view of the game: two mittens on the handles, five parcels in the rack. The sledge glides in between the pines. | **Odile:** She holds five. Be polite to her. |
-
-Then wave 1.1 begins, with its title and Odile’s first tip, as it does now.
-
-**Rules**
-
-- A click, tap, `Esc` or the **Skip** button ends the scene. Presses in the first second do nothing, so the click on the start page never skips it.
-- It plays once, before the first wave 1.1. Whoever has already heard number 1 still gets to see it once. After that, a small button **“Opening”** on the start page shows it again, and `?talk=opening` always plays it.
-- The clock of wave 1.1 starts after the scene.
-- With reduced motion the view cuts instead of gliding, and the lights go out all at once.
-
-**Why it goes like this**
-
-- The first thing in the game is a wrong address on a sign, and Tove who tries to put it right. That is the whole story in five seconds, and it is also a joke.
-- Hobb never comes further out than he has to. In the last fight he turns out to be afraid of being seen.
-- His ledger is the results page after every wave.
-- The parcel he pushes back has a double bow. Nobody mentions it. In wave 4.3 Button keeps moving that same parcel aside, and in number 18 Hobb opens it.
-- The thieves are only shapes: no faces, no red hats. The first elf the player sees properly should be the one in wave 1.1.
-- Tove pulls a dust sheet off the cannon. In number 20 Odile pulls one off the map.
-- Tove is seen in full here and in number 19, and nowhere in between. From the last shot on, the player is her.
-
-**Compared with number 1:** the same words. Only Odile’s two longer lines are cut into shorter ones, because a line in a scene has eight words at most.
-
-**Compared with the story bible:** all five steps are there, in the same order. New are the slip of paper, the 9 that swings back, the parcel with the double bow, the shut door and the dust sheet. It takes 29 seconds instead of 25.
 
 ## Short lines that change with them
 

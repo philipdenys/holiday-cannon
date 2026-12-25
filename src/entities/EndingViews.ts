@@ -2,7 +2,7 @@ import { CylinderGeometry, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Toru
 import { CONFIG, type ElfKind } from '../game/config';
 import type { Scene } from '../game/Ending';
 import type { FrankerBrain } from '../game/FrankerBrain';
-import { ahead, type Stop } from '../game/route';
+import { ahead, type Pose, type Stop } from '../game/route';
 import { ThimbleBrain } from '../game/ThimbleBrain';
 import { COLORS } from '../scene/palette';
 import { moustache } from './BossView';
@@ -20,22 +20,27 @@ export interface EndingView {
   readonly root: Group;
   /** The view is from the sledge, with the cannon and Button in front. */
   readonly aboard: boolean;
+  /** Where snow falls and shadows are sharp, if not around the sledge. */
+  readonly pose?: Pose;
+  /** How far the cannon still has to come up into view, from 1 to 0, and the parcels beside it. */
+  readonly sunk?: number;
+  readonly ammo?: number;
   update(dt: number): void;
   aim(camera: PerspectiveCamera): void;
   dispose(): void;
 }
 
 const UP = new Vector3(0, 1, 0);
-const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+export const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const torso = new CylinderGeometry(0.19, 0.3, 0.42, 8);
 const limb = new CylinderGeometry(0.075, 0.09, 0.26, 6).translate(0, -0.13, 0);
 const scarf = new CylinderGeometry(0.24, 0.26, 0.13, 8);
 const loop = new TorusGeometry(0.06, 0.014, 4, 8);
 const { mittens: M, morning: D, map: W } = CONFIG.ending;
 
-type Pose = { position: Vector3; turn: Quaternion };
-const look = (position: Vector3, at: Vector3, up = UP): Pose => ({ position, turn: new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(position, at, up)) });
-const take = (camera: PerspectiveCamera, a: Pose, b = a, k = 1) => {
+type Shot = { position: Vector3; turn: Quaternion };
+export const look = (position: Vector3, at: Vector3, up = UP): Shot => ({ position, turn: new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(position, at, up)) });
+export const take = (camera: PerspectiveCamera, a: Shot, b = a, k = 1) => {
   camera.position.lerpVectors(a.position, b.position, k);
   camera.quaternion.slerpQuaternions(a.turn, b.turn, k);
   camera.updateMatrixWorld();
@@ -175,7 +180,7 @@ export class MittensView implements EndingView {
   private outside = new Group();
   private lever = new Group();
   private worn = createMitten(1.15);
-  private rest: Pose;
+  private rest: Shot;
   private clock = 0;
 
   constructor(private scene: Scene, private machine: FrankerView, brain: FrankerBrain, camera: PerspectiveCamera) {

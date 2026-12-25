@@ -385,6 +385,22 @@ export const CONFIG = {
     title: { end: 4.5, shots: [{ shot: 'title', from: 0 }] },
     map: { end: 8, shots: [{ shot: 'sheet', from: 0 }, { shot: 'pin', from: 3.6 }], drop: 1.3 },
   },
+  /** The opening, in seconds from its start. */
+  opening: {
+    end: 29,
+    shots: [
+      { shot: 'sign', from: 0 }, { shot: 'door', from: 5.5 }, { shot: 'shed', from: 9 }, { shot: 'kick', from: 12 },
+      { shot: 'dark', from: 14.5 }, { shot: 'radio', from: 18 }, { shot: 'load', from: 21.5 }, { shot: 'seat', from: 25 },
+    ],
+    /** Tove turns the 9 the right way up, and it swings back. */
+    turn: 3.6, back: 4.6,
+    /** Hobb's door, the ledger, the parcel that drops out of the shed, and his shoe. */
+    open: 5.7, take: 8, drop: 10.7, kick: 13.1,
+    /** The first window goes dark, the thieves run, the light comes back, the key turns. */
+    out: 14.8, run: 15.6, light: 17.3, key: 17.45,
+    /** The radio comes on, the dust sheet comes off, the shed door gives up, five parcels go into the rack. */
+    radio: 18.4, sheet: 20.1, burst: 22.8, load: 26.6,
+  },
   /** The twist, in seconds after the last hit on Thimble. */
   twist: {
     end: 30,
@@ -440,8 +456,8 @@ export const CONFIG = {
     dazzle: 1.8,
     bonus: 50,
   },
-  /** Conversations: letters per second, and seconds in which a press is ignored, so a last shot skips nothing. `dark`: how long the lights stay out. */
-  talk: { letters: 42, guard: 0.35, dark: 2.2 },
+  /** Conversations: letters per second, and seconds in which a press is ignored, so a last shot skips nothing. */
+  talk: { letters: 42, guard: 0.35 },
   /** Odile. `gap`: seconds of silence after she speaks. `repeatTip`: rounds in which she explains the same thing. */
   radio: { gap: 4, repeatTip: 2, intro: [2.6, 8], hurry: 15 },
   /** Where opened gifts lie, as [right, ahead] of each stop: in view, low, and off the sledge's track. */

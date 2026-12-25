@@ -219,9 +219,10 @@ Do not make targets unfairly unpredictable. The player should feel that a miss w
 2. [x] **Wave 4.2:** the Franks, sent out by Hobb over the loudspeakers.
 3. [x] **Wave 4.3:** two Franks at once, and one parcel that keeps being moved aside.
 4. [x] **Boss 4:** Hobb and the Great Franker, with his own talk before the fight.
-5. [x] **The ending:** Hobb's mittens, dawn at the depot, the title card and the map. Script: numbers 18 to 20 in [conversations.md](conversations.md).
+5. [x] **The opening:** a scene before wave 1.1 instead of the first conversation. Script: number 1 in [conversations.md](conversations.md).
+6. [x] **The ending:** Hobb's mittens, dawn at the depot, the title card and the map. Script: numbers 18 to 20 in [conversations.md](conversations.md).
 
-**Next:** what is left in the list below, such as challenge waves, cannon skins, settings and a staged opening scene.
+**Next:** what is left in the list below, such as challenge waves, cannon skins and settings.
 
 Full scope of V3:
 

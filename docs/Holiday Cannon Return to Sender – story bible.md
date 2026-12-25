@@ -480,16 +480,15 @@ There are three ways to tell the story:
 
 The player gets a breather and the characters get to talk. The full script is in [conversations.md](conversations.md).
 
-- **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has its talk before play starts, so learning to shoot is never interrupted.
+- **When:** at most one per wave, as the sledge arrives at a stop, or just before a boss. Wave 1.1 has none: the opening scene comes before it, so learning to shoot is never interrupted.
 - **Nothing is lost:** the clock, combo, score and parcels wait, and nobody is in view.
 - **One job each:** a joke, a relationship or one clue. No talk before Boss 3 hints that the parcels belong to the elves.
-- **Replies:** in seven of the sixteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
+- **Replies:** in seven of the fifteen talks Tove picks one of two answers by firing at it. It changes the next line, never the story or the score.
 - **Once only:** a talk that has been heard is skipped when the wave is replayed, and any talk can be skipped at once.
 - **Portraits:** Tove stands on the right, whoever she talks to on the left. Each of the seven has three expressions: neutral, happy and puzzled. These carry character: Odile’s *puzzled* is guilty, and Thimble’s *happy* is a taunt.
 
 | Moment | With | Job |
 | --- | --- | --- |
-| Before 1.1 | Hobb, then Odile | The opening |
 | 1.2 | Odile | Clue: opened, but nothing taken |
 | 1.3 | Odile | Clue: only the labels are missing |
 | Before Boss 1 | Inspector of Snow | Joke, with a reply |
@@ -506,9 +505,9 @@ The player gets a breather and the characters get to talk. The full script is in
 | 4.3 | Button | Clue: the oldest parcel was sent by the elves, to somebody they liked |
 | Before Boss 4 | Postmaster Hobb | Locked in his machine, he turns out to be terrified of being seen, with a reply |
 
-### Opening (25 seconds)
+### Opening (29 seconds)
 
-**In the game now:** a conversation before wave 1.1 with these lines, slightly extended, in which the lights go out and something giggles. The staged version below is still to be built.
+**In the game now:** a scene before the first wave 1.1. The full script is number 1 in [conversations.md](conversations.md).
 
 1. Snow. A depot sign with the 9 hanging upside down.
 2. Hobb hands Tove a ledger. **Hobb:** “One night. One route. Ignore the shed.”

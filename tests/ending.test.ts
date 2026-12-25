@@ -14,10 +14,11 @@ const at = (id: SceneId, t: number, instant = false) => {
 };
 const chapter = (from: number, to: string) => script.slice(script.indexOf(`## ${from}.`), script.indexOf(to));
 const text: Partial<Record<SceneId, string>> = {
+  opening: chapter(1, '## 2.'),
   mittens: chapter(18, '## 19.'), morning: chapter(19, '## 20.'), map: chapter(20, '**Rules for all three**'),
 };
 
-describe('The ending', () => {
+describe('The opening and the ending', () => {
   it.each(all)('$id lasts no more than thirty seconds and shows its views in order', ({ id, end, shots }) => {
     expect(end).toBeLessThanOrEqual(30);
     const starts = shots.map((s) => s.from);
@@ -62,6 +63,16 @@ describe('The ending', () => {
     expect(mittens.nosuch).toBeLessThan(mittens.address);
     expect(morning.sit).toBeLessThan(morning.join);
     expect(morning.tear).toBeLessThan(morning.end);
+  });
+
+  it('opens with everything in the order of the script', () => {
+    const { turn, back, open, take, drop, kick, out, run, light, key, radio, sheet, burst, load, end } = CONFIG.opening;
+    const moments = [turn, back, open, take, drop, kick, out, run, light, key, radio, sheet, burst, load, end];
+    expect(moments).toEqual([...moments].sort((a, b) => a - b));
+    // The cannon is under its sheet until Odile says to take it.
+    expect(at('opening', sheet).line?.text).not.toBe('Take the cannon.');
+    // It never says whose parcels they are.
+    for (const l of SCRIPTS.opening.spoken) expect(l.text).not.toMatch(/(your|their|our|elves’|elf’s) (parcel|mail|name)|elves|elf/i);
   });
 
   it('ignores the last shot of someone still firing, and can be skipped after that', () => {

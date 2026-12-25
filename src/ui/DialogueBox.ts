@@ -70,7 +70,6 @@ export class DialogueBox {
       this.name.classList.toggle('right', line.who === 'Tove');
       this.spoken.textContent = line.text;
     }
-    this.root.classList.toggle('dark', talk.dark > 0);
     this.text.textContent = talk.text;
     this.more.hidden = !talk.complete || !!talk.replies;
     if (talk.replies !== this.offered) {

@@ -1,7 +1,7 @@
 /** Who can appear in a conversation. Tove stands on the right, and whoever talks to her on the left. */
 export type Who = 'Tove' | 'Button' | 'Odile' | 'Hobb' | 'Thimble' | 'Brindle' | 'Inspector';
 export type Mood = 'neutral' | 'happy' | 'puzzled';
-export type Line = { who: Who; text: string; mood?: Mood; /** The lamps go out first, and something giggles. */ lightsOut?: boolean };
+export type Line = { who: Who; text: string; mood?: Mood; };
 /** What Tove can answer, and what is said because of it. */
 export type Reply = { text: string; then: Line[] };
 export type Talk = {
@@ -17,19 +17,6 @@ export type Talk = {
 
 /** Every conversation that interrupts the shooting. No line is longer than fourteen words. The script is in `docs/conversations.md`. */
 export const TALKS: Talk[] = [
-  {
-    id: 'one-night',
-    wave: '1.1',
-    stop: 0,
-    lines: [
-      { who: 'Hobb', text: 'One night. One route. Ignore the shed.' },
-      { who: 'Tove', text: 'What’s in the shed?' },
-      { who: 'Hobb', text: 'Nothing with an address.', mood: 'puzzled' },
-      { who: 'Odile', text: 'That giggling was tonight’s mail, leaving. Take the cannon.', lightsOut: true },
-      { who: 'Tove', text: 'And fire what?', mood: 'puzzled' },
-      { who: 'Odile', text: 'Whatever’s in the shed. She holds five. Be polite to her.', mood: 'happy' },
-    ],
-  },
   {
     id: 'thieves',
     wave: '1.2',

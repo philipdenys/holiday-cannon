@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import type { Spoken } from './Twist';
 
-export type SceneId = 'mittens' | 'morning' | 'title' | 'map';
+export type SceneId = 'opening' | 'mittens' | 'morning' | 'title' | 'map';
 
 type Script = {
   /** Remembered between visits together with the conversations; also its name in `?talk=`. */
@@ -14,10 +14,24 @@ type Script = {
 };
 
 const { mittens, morning, title, map } = CONFIG.ending;
+const { opening } = CONFIG;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Numbers 18 to 20 in `docs/conversations.md`, with the title card in between. They play in this order. */
+/** Number 1 in `docs/conversations.md`; then the ending, numbers 18 to 20 with the title card in between, in this order. */
 export const SCRIPTS: Record<Script['id'], Script> = {
+  opening: {
+    id: 'opening', ...opening,
+    spoken: [
+      { at: 6.4, who: 'Hobb', text: 'One night. One route. Ignore the shed.' },
+      { at: 9.8, who: 'Tove', text: 'What’s in the shed?' },
+      { at: 12.9, who: 'Hobb', text: 'Nothing with an address.' },
+      { at: 18.5, who: 'Odile', text: 'That giggling was tonight’s mail, leaving.' },
+      { at: 20.5, who: 'Odile', text: 'Take the cannon.' },
+      { at: 21.8, who: 'Tove', text: 'And fire what?' },
+      { at: 23.6, who: 'Odile', text: 'Whatever’s in the shed.' },
+      { at: 25.8, who: 'Odile', text: 'She holds five. Be polite to her.' },
+    ],
+  },
   mittens: {
     id: 'mittens', ...mittens,
     ink: { ...mittens.ink, lines: ['Postmaster Hobb', 'Depot 9'] },
@@ -45,7 +59,7 @@ export const SCRIPTS: Record<Script['id'], Script> = {
 /** Where Tove lived, in the order she left. */
 export const MOVES = ['2 Mill Lane', '14 Harbour St', 'The Old Dairy', '7b Station Rd', '31 Birch Row', 'Flat 9, Kiln Yard', '5 Chapel Hill', 'c/o Mrs Lund', '88 North Quay', '3 Ferry Steps', '12 Lantern Row'];
 
-/** One scene of the ending. Only knows what happens when, nothing about pictures or sound. */
+/** One scene of the opening or the ending. Only knows what happens when, nothing about pictures or sound. */
 export class Scene {
   t = 0;
   private skipped = false;

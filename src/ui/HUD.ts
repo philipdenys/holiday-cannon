@@ -151,8 +151,8 @@ export class Sheet {
     this.el.innerHTML = '';
   }
 
-  /** `pick` is the name of a wave to start on. */
-  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}) {
+  /** `pick` is the name of a wave to start on. `opening` shows the first scene again. */
+  start(progress: Progress, play: (wave: number) => void, pick: string | null = null, ride = () => {}, opening?: () => void) {
     const { barn } = CONFIG;
     const after = CONFIG.waves.findIndex((w) => w.name === barn.before);
     const names = CONFIG.waves.map((w) => w.name);
@@ -174,8 +174,8 @@ export class Sheet {
       <p>Get him before the postmark ring closes. Three escapes end the wave. Shoot stolen gifts out of their arms for a bonus, or shoot a snowy branch to bury whoever is below.</p>
       <p>Leave the animals alone. Hit one and your combo is gone; a raccoon also costs you time.</p>
       <p class="keys"><span><b>Mouse</b>aim</span><span><b>Click</b>fire</span><span><b>R</b>reload</span><span><b>P</b>pause</span><span><b>M</b>mute</span></p>
-      <div class="waves">${regions.join('')}</div>`,
-      actions,
+      <div class="waves">${regions.join('')}</div>${opening ? '<button class="plain small">Opening</button>' : ''}`,
+      opening ? [...actions, opening] : actions,
       names.indexOf(pick ?? ''),
       true,
     );
