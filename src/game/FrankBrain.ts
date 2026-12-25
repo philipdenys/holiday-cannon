@@ -31,17 +31,23 @@ export class FrankBrain {
   target: ElfBrain | null = null;
   /** Points behind each cover, and how far along his way each one lies. */
   private lane: { x: number; z: number; at: number }[];
+  /** The gap he works in, or is on his way to. No other Frank goes there. */
+  private claim: number | null = null;
   private at: number;
   private phase = 0;
   private waited = 0;
   /** Somebody he could not get at. He tries another first. */
   private skipped: ElfBrain | null = null;
+  /** The second of two walks further back, so they can pass each other. */
+  private row: 0 | 1;
 
-  constructor(random: Random, readonly stop: Stop, private elves: () => ElfBrain[], private pace = 1) {
+  constructor(random: Random, readonly stop: Stop, private elves: () => ElfBrain[], private pace = 1, private franks: () => FrankBrain[] = () => []) {
+    this.row = this.others.some((f) => f.row === 0) ? 1 : 0;
+    const depth = CONFIG.frank.lane + this.row * CONFIG.frank.behind;
     let at = 0;
     this.lane = stop.frames.map(({ ax, az, rx, rz }, i, all) => {
       // (rz, -rx) points away from the player.
-      const point = (f: { ax: number; az: number; rx: number; rz: number }) => ({ x: f.ax + f.rz * CONFIG.frank.lane, z: f.az - f.rx * CONFIG.frank.lane });
+      const point = (f: { ax: number; az: number; rx: number; rz: number }) => ({ x: f.ax + f.rz * depth, z: f.az - f.rx * depth });
       const here = point({ ax, az, rx, rz });
       if (i) {
         const before = point(all[i - 1]);
@@ -54,8 +60,15 @@ export class FrankBrain {
     const room = (from: number) => Math.min(...prey.map((e) => Math.abs(this.lane[e.cover].at - from)));
     const left = prey.length ? room(0) : random();
     const right = prey.length ? room(at) : random();
-    this.at = left > right ? 0 : at;
-    this.heading = left > right ? 1 : -1;
+    // Two of them come from both ends.
+    const other = this.others.find((f) => f.state === 'marching');
+    const fromLeft = other ? other.heading < 0 : left > right;
+    this.at = fromLeft ? 0 : at;
+    this.heading = fromLeft ? 1 : -1;
+  }
+
+  private get others() {
+    return this.franks().filter((f) => f !== this && f.stop === this.stop && f.state !== 'gone');
   }
 
   private get end() {
@@ -124,20 +137,24 @@ export class FrankBrain {
 
   scares(elf: ElfBrain) {
     // Once he is nearly there, his victim knows it on the far side of the cover too.
-    const from = CONFIG.frank.scare + (elf === this.target && Math.abs(this.post(elf.cover).at - this.at) < 1.2 ? CONFIG.frank.post : 0);
+    const post = elf === this.target ? this.post(elf.cover) : undefined;
+    const from = CONFIG.frank.scare + (post && Math.abs(post.at - this.at) < 1.2 ? CONFIG.frank.post : 0);
     return this.onDuty && elf.stop === this.stop && !elf.aloft && Math.hypot(elf.x - this.x, elf.z - this.z) < from;
   }
 
   /** He cannot reach anyone up high, on the run, or with a parcel on its way. */
   private get prey() {
-    return this.elves().filter((e) => e.stop === this.stop && !e.aloft && ['hidden', 'peeking', 'exposed', 'retreating'].includes(e.state));
+    return this.elves().filter((e) => e.stop === this.stop && !e.aloft && ['hidden', 'peeking', 'exposed', 'retreating'].includes(e.state) && this.post(e.cover) && !this.others.some((f) => f.target === e));
   }
 
-  /** Where he stands to corner someone at a cover: in the gap, a stamp's reach away. */
+  /** Where he stands to corner someone at a cover: in a gap, a stamp's reach away. Undefined when other Franks have those gaps. */
   private post(cover: number) {
     const { at } = this.lane[cover];
-    const posts = ([1, -1] as const).map((side) => ({ at: at + side * CONFIG.frank.post, side })).filter((p) => p.at > 0 && p.at < this.end);
-    return posts.reduce((a, b) => (Math.abs(b.at - this.at) < Math.abs(a.at - this.at) ? b : a));
+    const posts = ([1, -1] as const).map((side) => ({ at: at + side * CONFIG.frank.post, side, gap: side > 0 ? cover : cover - 1 }));
+    const taken = this.others.map((f) => f.claim);
+    return posts
+      .filter((p) => p.at > 0 && p.at < this.end && !taken.includes(p.gap))
+      .sort((a, b) => Math.abs(a.at - this.at) - Math.abs(b.at - this.at))[0];
   }
 
   update(dt: number) {
@@ -183,13 +200,16 @@ export class FrankBrain {
     }
     const { target } = this;
     if (!target) {
+      this.claim = null;
       // Nobody about: on to the far end and out of sight, where he listens for a moment.
       if (!this.walk(this.heading > 0 ? this.end : 0, dt)) return;
       this.waited += dt;
       if (this.waited > CONFIG.frank.patience * 2) this.enter('gone', 0);
       return;
     }
-    const post = this.post(target.cover);
+    const post = this.post(target.cover)!;
+    // It stays his, also while the elf moves about.
+    this.claim = post.gap;
     if (!this.walk(post.at, dt)) return;
     if (target.state === 'hidden' && target.corner(post.side)) {
       this.side = -post.side as 1 | -1;
@@ -223,6 +243,7 @@ export class FrankBrain {
   }
 
   private enter(state: FrankState, duration: number) {
+    if (state === 'leaving' || state === 'gone') this.claim = null;
     this.state = state;
     this.t = 0;
     this.duration = duration;

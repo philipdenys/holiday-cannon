@@ -1,6 +1,6 @@
 import { CylinderGeometry, Group, RingGeometry } from 'three';
 import { COLORS } from '../scene/palette';
-import { createParcel } from './Cannon';
+import { createKeepsake, createParcel } from './Cannon';
 import { createHead } from './ElfView';
 import { ball, box, clamp, mesh } from './parts';
 
@@ -27,6 +27,10 @@ export class Button {
   /** An old postmark beside the label, too faded to read. */
   private stamp = new Group();
   private turn = 0;
+  /** The oldest parcel stands beside him, and goes up beside his hat for as long as he shows it. */
+  private bow = createKeepsake();
+  private bowing = 0;
+  private bowUp = 0;
   /** Seconds since he began to wonder whether there is one for him, or null. */
   wondering: number | null = null;
 
@@ -61,7 +65,8 @@ export class Button {
     this.stamp.rotation.z = Math.PI + 0.25;
     this.stamp.visible = false;
     this.parcel.add(this.stamp);
-    root.add(face.head, this.parcel);
+    this.bow.visible = false;
+    root.add(face.head, this.parcel, this.bow);
     // He is part of the view, like the cannon, and casts no shadow on the snow.
     root.traverse((o) => (o.castShadow = false));
   }
@@ -78,10 +83,31 @@ export class Button {
     this.stamp.visible = true;
   }
 
+  /** Holds up the parcel with the double bow, and puts it back. */
+  showBow() {
+    this.bowing = 4;
+  }
+
+  set keepsake(on: boolean) {
+    this.bow.visible = on;
+  }
+
   reset() {
-    this.pointing = this.cheering = this.showing = 0;
+    this.pointing = this.cheering = this.showing = this.bowing = this.bowUp = 0;
     this.wondering = null;
     this.stamp.visible = false;
+  }
+
+  /** Between its place on the sledge, whichever way he turns, and his raised hand. */
+  private placeBow() {
+    const k = this.bowUp;
+    const { y } = this.root.rotation;
+    // The spot on the sledge is given as the view sees it: to his right, near the cannon.
+    const [x, z] = [1.02, 0.25];
+    const rest = { x: x * Math.cos(y) - z * Math.sin(y), z: x * Math.sin(y) + z * Math.cos(y) };
+    this.bow.position.set(rest.x + (0.78 - rest.x) * k, 0.42 + 0.6 * k, rest.z + (0.3 - rest.z) * k);
+    this.bow.rotation.set(0.25 * (1 - k), (0.3 - y) * (1 - k), Math.sin(this.clock * 3) * 0.05 * k);
+    this.bow.scale.setScalar(2 + 0.4 * k);
   }
 
   cheer() {
@@ -94,7 +120,10 @@ export class Button {
     this.pointing = Math.max(0, this.pointing - dt);
     this.cheering = Math.max(0, this.cheering - dt);
     this.showing = Math.max(0, this.showing - dt);
-    const showing = this.showing > 0 && !this.cheering;
+    this.bowing = Math.max(0, this.bowing - dt);
+    const bowing = this.bowing > 0;
+    if (bowing) this.cheering = 0;
+    const showing = (this.showing > 0 || bowing) && !this.cheering;
     if (showing) this.pointing = 0;
     const busy = this.pointing > 0 || this.cheering > 0;
     // Facing the trees is a turn of pi; his face shows a little more while he reads.
@@ -103,7 +132,9 @@ export class Button {
     this.root.rotation.y = this.turn;
     this.boarding = Math.max(0, this.boarding - dt);
     this.root.position.y = SEAT - this.boarding ** 2 * 2.5 + (this.cheering > 0 ? Math.abs(Math.sin(c * 13)) * 0.09 : 0);
-    this.parcel.visible = !busy;
+    this.parcel.visible = !busy && !bowing;
+    this.bowUp += ((bowing ? 1 : 0) - this.bowUp) * Math.min(1, dt * 8);
+    this.placeBow();
     // Turns the parcel round and round, in case the name is on the other side.
     const flip = clamp((Math.sin(c * 0.9) - 0.55) * 4);
     this.parcel.rotation.set(0.9 + Math.sin(c * 1.7) * 0.12, flip * Math.PI, 0);

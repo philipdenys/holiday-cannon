@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** the first fifteen are in the game; number sixteen is a draft. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`. Number thirteen, the twist, is a scene: `twist`.
+**Status:** all sixteen are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `one-night-only`, `eleven-years`, `before-dawn`, `double-bow`. Number thirteen, the twist, is a scene: `twist`.
 
 ## 1. One night, one route
 
@@ -233,7 +233,7 @@ Note in the ledger: **“Hobb’s voice cracked. He blamed the speaker.”**
 - Nobody says “ashamed”. He cannot look out of the window, and later he claims to be a recording while answering what he sees.
 - Hobb gives no reason yet. “I only meant one year” stays for after Boss 4, and the parcel that keeps being moved aside stays for 4.3.
 
-## 16. The double bow (draft, not in the game)
+## 16. The double bow
 
 Wave 4.3, stop 2 · *Clue: one parcel is not for the elves. They sent it themselves. A quiet talk, the last one before Hobb.*
 
@@ -264,7 +264,7 @@ Note in the ledger: **“Button won’t let me fire the oldest one.”**
 - No reply choice. The last two talks had one, and nothing Tove could answer should sound like a guess.
 - Hobb’s last line brings the boss: from here on he works the machine himself.
 
-**To draw:** this parcel gets string and a double bow, unlike the plain ones, so it can be recognised on the sledge and again in the last shot. The string is cream; red stays reserved.
+**On the sledge:** this parcel has string and a double bow, unlike the plain ones, so it can be recognised beside Button and again in the last shot. After the talk he holds it up for a moment. The string is cream; red stays reserved.
 
 ## Short lines that change with them
 

@@ -25,6 +25,24 @@ export function createParcel(size = 1) {
   return g;
 }
 
+/** The oldest parcel in the shed. Elves tied it, with cream string and a double bow; it goes out last of all. */
+export function createKeepsake() {
+  const g = createParcel();
+  g.add(part(box, COLORS.cream, 0, 0, 0, 0.022, 0.212, 0.272), part(box, COLORS.cream, 0, 0, 0, 0.312, 0.212, 0.022), part(ball, COLORS.cream, 0, 0.12, 0, 0.022));
+  const loop = new TorusGeometry(0.042, 0.011, 4, 8);
+  for (const s of [-1, 1]) {
+    for (const [out, up, turn] of [[0.05, 0.128, 0.25], [0.034, 0.168, 0.95]]) {
+      const l = part(loop, COLORS.cream, s * out, up, 0, 1.25, 0.8, 1.2);
+      l.rotation.z = s * turn;
+      g.add(l);
+    }
+    const end = part(box, COLORS.cream, s * 0.035, 0.108, 0.05, 0.014, 0.008, 0.1);
+    end.rotation.y = s * 0.5;
+    g.add(end);
+  }
+  return g;
+}
+
 /** Of the whole thing, against the camera, in a wide window. */
 const HEIGHT = 0.06;
 

@@ -110,6 +110,41 @@ describe('A Frank', () => {
     expect(elves[0].voided).toBe(false);
   });
 
+  it('works with a second one: from both ends, never after the same elf or in the same gap, and each can be hit', () => {
+    const covers = coversOf(route);
+    let both = 0;
+    for (let seed = 1; seed < 60; seed++) {
+      const stop = stops[seed % 3];
+      const elves = [0, 1, 2].map((i) => new ElfBrain(seeded(seed * 7654321 + i * 999), stop, { willing: true, levels: ['ground'] }));
+      const franks: FrankBrain[] = [];
+      for (let i = 0; i < 2; i++) franks.push(new FrankBrain(seeded(seed * 1234567 + i), stop, () => elves, 1, () => franks));
+      const [a, b] = franks;
+      expect(a.heading).toBe(-b.heading);
+      const eye = new Vector3(stop.x, CONFIG.eyeHeight, stop.z);
+      const known = new Set<FrankBrain>();
+      for (let i = 0; i < 60 * 25; i++) {
+        for (const e of elves) {
+          if (!e.voided) e.ringLeft = 5;
+          e.wary = franks.some((f) => f.scares(e));
+          e.update(STEP);
+        }
+        for (const f of franks) f.update(STEP);
+        if (a.target) expect(a.target, `seed ${seed}`).not.toBe(b.target);
+        if (a.threatens && b.threatens) {
+          both++;
+          expect(Math.hypot(a.x - b.x, a.z - b.z), `seed ${seed}`).toBeGreaterThan(1.6);
+        }
+        for (const f of franks) {
+          if (!f.open || known.has(f)) continue;
+          known.add(f);
+          const aim = new Ray(eye, new Vector3(f.slot.x, f.slot.y, f.slot.z).sub(eye).normalize());
+          expect(resolveShot(aim, covers, [], [], [], [], franks).frank, `seed ${seed}`).toBe(f);
+        }
+      }
+    }
+    expect(both).toBeGreaterThan(0);
+  });
+
   it('keeps parcels that hit the brass while his arm is down', () => {
     const { frank } = yard(1);
     const eye = new Vector3(frank.x, 1.2, frank.z + 10);

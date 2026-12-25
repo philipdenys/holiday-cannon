@@ -83,4 +83,6 @@ The yard has walls of stamped parcels with a gap to look through, sorting machin
 
 Wave 4.2 brings the Franks, Hobb's stamping machines. From the second stop on, one of them marches along behind the walls, clunk-clunk, and elves nearby duck out of sight. He corners one, raises his arm and stamps when the ring runs out, which counts as an elf who went without. Hit the elf before the Frank gets there, or wait for the arm and shoot a parcel into the open slot. His rules are in `src/game/FrankBrain.ts`, his numbers in `frank` in `src/game/config.ts`. Add `?wave=4.2` to the address to go straight there.
 
+Wave 4.3 has two Franks at work from the start, one from each end. Button keeps the oldest parcel beside him on the sledge, the one with the double bow. Add `?wave=4.3` to the address to go straight there.
+
 Left out of V2 for now: carol singers and snowmen, since the raccoon and hare already play their part. Every sound is made in the browser by `src/systems/Sound.ts`; run the dev server and open `/sounds.html` to hear them one by one.

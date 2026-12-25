@@ -218,4 +218,17 @@ export const TALKS: Talk[] = [
       { who: 'Hobb', text: 'I keep the blinds down. This announcement is over.', mood: 'puzzled' },
     ],
   },
+  {
+    id: 'double-bow',
+    wave: '4.3',
+    stop: 1,
+    lines: [
+      { who: 'Tove', text: 'Button, you keep moving that parcel to the back.' },
+      { who: 'Button', text: 'It’s the oldest one. And it isn’t for us.', mood: 'puzzled' },
+      { who: 'Tove', text: 'The label’s blank. How can you tell?', mood: 'puzzled' },
+      { who: 'Button', text: 'That’s an elf knot. We tied it. We sent this one.' },
+      { who: 'Tove', text: 'Who to?' },
+      { who: 'Button', text: 'Somebody we liked. Look, it’s a double bow.', mood: 'happy' },
+    ],
+  },
 ];

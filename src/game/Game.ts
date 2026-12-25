@@ -319,6 +319,7 @@ export class Game {
     this.toveDue = false;
     this.asked = this.called = false;
     this.button.reset();
+    this.button.keepsake = !!this.round.wave.keepsake;
     this.radio.startRound();
     this.say(this.round.wave.title);
     if (this.round.wave.chase) this.addChase();
@@ -410,6 +411,8 @@ export class Game {
     this.round.state = 'playing';
     this.respawn = CONFIG.elf.respawnDelay;
     if (talk.talk.speakers) this.sound.squeal();
+    // What he just talked about.
+    if (this.round.wave.keepsake && talk.talk.wave === this.round.wave.name) this.button.showBow();
     this.sound.bells(1);
     if (this.round.elapsed === 0) this.say(this.round.wave.title);
   }
@@ -501,7 +504,7 @@ export class Game {
     }
     if (round.wave.oldNames && !round.wave.stampTalk && this.pose.stop > 0 && !this.pose.gliding) this.radioCue('old names');
     if (round.wave.frightened && this.pose.stop === 2 && !this.pose.gliding) this.radioCue('enough');
-    if (round.wave.franks && this.pose.stop === 2 && !this.pose.gliding && !this.nextTalk && this.pose.progress > 0.25) this.radioCue('recording');
+    if (round.wave.hobb && this.pose.stop === 2 && !this.pose.gliding && this.pose.progress > (round.wave.hobb === 'myself' ? 0.62 : 0.25)) this.radioCue(round.wave.hobb);
     if (this.emptied >= 3) this.radioCue('reloadKey');
     for (const { brain } of this.elves) {
       if (round.wave.wicks && brain.state === 'hidden' && this.environment.lights.some((l) => l.ready && l.stop === brain.stop && l.beside.some((b) => b.cover === brain.cover))) this.radioCue('lantern');
@@ -1210,6 +1213,7 @@ export class Game {
   private jamFrank(frank: FrankBrain, point: Vector3) {
     const at = this.onScreen(point.clone());
     frank.jam();
+    if (this.franks.length > 1 && this.franks.every((f) => f.brain.jams)) this.radioCue('both stuck');
     this.effects.confetti(point);
     this.sound.jam(at.x);
     this.hud.popup(`Jammed +${this.round.jam()}`, at.x, at.y + 0.3);
@@ -1223,7 +1227,7 @@ export class Game {
       this.frankIn -= dt;
       if (this.frankIn <= 0) {
         this.frankIn = CONFIG.frank.every;
-        const brain = new FrankBrain(Math.random, this.route.stops[this.pose.stop], () => this.elves.map((e) => e.brain), this.round.wave.pace[this.pose.stop]);
+        const brain = new FrankBrain(Math.random, this.route.stops[this.pose.stop], () => this.elves.map((e) => e.brain), this.round.wave.pace[this.pose.stop], () => this.franks.map((f) => f.brain));
         const view = new FrankView(brain);
         this.scene.add(view.root);
         this.franks.push({ brain, view, last: brain.state, steps: 0 });
