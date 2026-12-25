@@ -4,7 +4,7 @@ The talks that interrupt the shooting. The game says exactly these lines: they l
 
 **Limits:** three to six lines per talk, fourteen words per line. The word in brackets is the expression: *neutral*, *happy* or *puzzled*. What each expression looks like differs per character: Odile's *puzzled* is guilty, Thimble's *happy* is a taunt.
 
-**Status:** all twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `whole-entry`.
+**Status:** all twelve are in the game. Add `?talk=<name>` to the address to open one: `one-night`, `thieves`, `duck`, `inspector`, `spotter`, `whose-road`, `old-ink`, `ship`, `labels`, `mailboxes`, `real-way`, `whole-entry`. Number thirteen, the twist, is a draft and is not in the game yet.
 
 ## 1. One night, one route
 
@@ -151,6 +151,35 @@ Short lines during the fight:
 | You wait 15 seconds | Button | She’s not running, Tove. |
 | You miss her there | Thimble | Again. Properly, courier. |
 | The last hit | *nobody* | *silence* |
+
+## 13. That’s my name (draft, not in the game)
+
+After the last hit on Thimble · **a scene, not a talk**: no portraits, no text box, no replies · *The twist. Every parcel in the shed belonged to the elves.*
+
+About 28 seconds. It starts from the moment that is in the game now: she sits in the snow and turns the parcel over. Nobody explains anything. The label does it.
+
+| Seconds | We see | We hear |
+|---|---|---|
+| 0–4 | Thimble sits down beside the dead mailbox and turns the parcel over, looking for a label that says something. Score and clock are gone. | Wind, and paper moving in the trees |
+| 4–6 | The view glides in until her mittens and the label fill the screen. The label is blank. | The wind drops |
+| 6–12 | Ink rises out of the paper, one letter at a time: *Thimble* / *Third Pine* / *Sorting Pines*. | One soft pen scratch per letter |
+| 12–14 | The faded red stamp beside it sharpens, until it can be read for the first time: **NO SUCH ADDRESS**. | One dull thud, like a stamp |
+| 14–18 | Her face. She does not smile. | **Thimble:** That’s my name. |
+| | She tilts the label to the light. | **Thimble:** Posted eleven years ago. |
+| 18–22 | Button, on the sledge. He looks at the parcels behind him, then down at his own scarf, and holds the end of it. | **Button:** Is there one for... |
+| 22–25 | What he saw: the rack, full of brown parcels with blank labels. One of Tove’s mittens comes to rest on the top one. | Nothing |
+| 25–28 | Back to the clearing. Thimble stands up, the parcel under her arm, still closed. Behind her, faces appear under the hats at the pines. | **Tove:** Get in. We’re behind schedule. |
+
+Then the ledger opens. Its note changes from “She stopped running. I fired anyway.” to **“They were theirs. Every single one.”**
+
+**Rules**
+
+- A click, tap, `Esc` or the **Skip** button goes straight to the ledger. Presses in the first second do nothing, so the last shot never skips it.
+- It plays after the first win. After that the short ending of today returns. `?talk=twist` always plays it.
+- With reduced motion the view cuts instead of gliding, and the whole address appears at once.
+- Odile says nothing. She has known what the stamp says since wave 2.3, and she owes Tove an answer. That belongs at the start of wave 4.1.
+
+**Compared with the story bible:** its three spoken lines are unchanged. New are Thimble’s second line, because nobody can tell the age of a postmark from a picture, and the stamp that becomes readable, which answers the question Tove asked in 2.3. It takes 28 seconds instead of 20, still under the limit of 30.
 
 ## Short lines that change with them
 
