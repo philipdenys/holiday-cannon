@@ -1,5 +1,5 @@
 /** Who can appear in a conversation. */
-export type Who = 'Tove' | 'Button';
+export type Who = 'Tove' | 'Button' | 'Odile' | 'Hobb' | 'Thimble' | 'Brindle' | 'Inspector';
 export type Mood = 'neutral' | 'happy' | 'puzzled';
 export type Line = { who: Who; text: string; mood?: Mood };
 /** What Tove can answer, and what is said because of it. */

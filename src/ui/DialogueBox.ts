@@ -58,7 +58,7 @@ export class DialogueBox {
       for (const [side, who] of [['left', left], ['right', right]] as const) {
         const speaks = line.who === who;
         const bust = this.busts[side];
-        bust.classList.toggle('quiet', !speaks);
+        bust.className = `bust ${side} ${who.toLowerCase()} ${speaks ? '' : 'quiet'}`;
         // Whoever listens keeps the face they had.
         if (speaks || !bust.firstChild) bust.replaceChildren(portrait(who, (speaks && line.mood) || 'neutral'));
       }

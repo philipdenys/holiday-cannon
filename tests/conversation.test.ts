@@ -33,6 +33,11 @@ describe('Talks', () => {
     }
   });
 
+  it('have a drawn portrait for every face they ask for', () => {
+    const files = Object.keys(import.meta.glob('../src/assets/portraits/*.webp'));
+    for (const t of TALKS) for (const l of every(t)) expect(files).toContain(`../src/assets/portraits/${l.who.toLowerCase()}-${l.mood ?? 'neutral'}.webp`);
+  });
+
   it('never give away whose parcels they are', () => {
     for (const t of TALKS) for (const l of every(t)) expect(l.text).not.toMatch(/(your|their|our|elves’|elf’s) (own )?(parcel|mail|name)|theirs|yours|belongs? to/i);
   });

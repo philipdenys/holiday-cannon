@@ -7,7 +7,7 @@ One prompt per character for the pictures in conversations. Each prompt is compl
 1. **Attach `images/tove-early-concept.png`** as the style reference, every time. This matters more than any word in the prompt.
 2. Make the picture as large as the tool allows, at least 2,000 pixels wide.
 3. If only the face changes between tries, keep the best sheet and ask for *that* character again with the other expressions.
-4. Save the sheet in `images/` under the name given with the prompt. Claude cuts out the three figures and puts them in `src/assets/portraits/`.
+4. Save the sheet in `images/` under the name given with the prompt. `tools/cut-portraits.sh` cuts out the three figures; for a new sheet, set its positions there first.
 
 **Check before you keep one:** the three figures are clearly the same person, they look to the *right*, the background is plain, and no ribbon, text or extra red has crept in. Everyone talks to Tove, who stands on the right and looks left.
 
@@ -15,7 +15,7 @@ The files are called `neutral`, `happy` and `puzzled` because the game uses thos
 
 ## Button
 
-Save as `images/button-portraits.png`
+Save as `images/button-portraits.jpeg`
 
 ```text
 Character sheet for a storybook-style video game.
@@ -40,7 +40,7 @@ Background: completely flat, plain off-white (#F7F6F2). No scenery, no shadow, n
 
 ## Odile Crank
 
-Save as `images/odile-portraits.png`
+Save as `images/odile-portraits.jpeg`
 
 ```text
 Character sheet for a storybook-style video game.
@@ -63,7 +63,7 @@ Background: completely flat, plain off-white (#F7F6F2). No scenery, no shadow, n
 
 ## Postmaster Hobb
 
-Save as `images/hobb-portraits.png`
+Save as `images/hobb-portraits.jpeg`
 
 ```text
 Character sheet for a storybook-style video game.
@@ -86,7 +86,7 @@ Background: completely flat, plain off-white (#F7F6F2). No scenery, no shadow, n
 
 ## Thimble
 
-Save as `images/thimble-portraits.png`
+Save as `images/thimble-portraits.jpeg`
 
 ```text
 Character sheet for a storybook-style video game.
@@ -111,7 +111,7 @@ Background: completely flat, plain off-white (#F7F6F2). No scenery, no shadow, n
 
 ## Captain Brindle
 
-Save as `images/brindle-portraits.png`
+Save as `images/brindle-portraits.jpeg`
 
 ```text
 Character sheet for a storybook-style video game.
@@ -140,7 +140,7 @@ Not asked for, but the plan needs them: the Inspector speaks before the first bo
 
 ## The Inspector
 
-Save as `images/inspector-portraits.png`
+Save as `images/inspector-portraits.jpeg`
 
 ```text
 Character sheet for a storybook-style video game.
@@ -163,7 +163,7 @@ Background: completely flat, plain off-white (#F7F6F2). No scenery, no shadow, n
 
 ## Tove, two more expressions
 
-Save as `images/tove-portraits.png`. Tove looks to the **left**, unlike all the others.
+Save as `images/tove-portraits.jpeg`. Tove looks to the **left**, unlike all the others.
 
 ```text
 Character sheet for a storybook-style video game.

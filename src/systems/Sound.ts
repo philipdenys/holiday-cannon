@@ -20,6 +20,11 @@ const { ee, eh, ah, oh, oo } = VOWELS;
 const VOICES: Record<Who, { pitch: number; size: number; swing: number; length: number; pan: number }> = {
   Button: { pitch: 390, size: 1.25, swing: 0.16, length: 0.12, pan: -0.4 },
   Tove: { pitch: 215, size: 1.05, swing: 0.04, length: 0.13, pan: 0.4 },
+  Odile: { pitch: 190, size: 0.98, swing: 0.09, length: 0.15, pan: -0.4 },
+  Hobb: { pitch: 128, size: 0.9, swing: 0.05, length: 0.12, pan: -0.4 },
+  Thimble: { pitch: 275, size: 1.15, swing: 0.07, length: 0.13, pan: -0.4 },
+  Brindle: { pitch: 165, size: 1.1, swing: 0.22, length: 0.17, pan: -0.4 },
+  Inspector: { pitch: 300, size: 0.85, swing: 0.2, length: 0.15, pan: -0.4 },
 };
 
 const vary = (amount: number) => 1 + (Math.random() * 2 - 1) * amount;
@@ -165,7 +170,7 @@ export class Sound {
     });
   }
 
-  /** One word in a conversation: Button high and quick, Tove low and flat. */
+  /** One word in a conversation: everyone has a pitch and a temper of their own. */
   syllable(who: Who) {
     const { pitch, size, swing, length, pan } = VOICES[who];
     this.play('syllable', pan, 0.05, (s, out) => {

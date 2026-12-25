@@ -102,8 +102,10 @@ body.playing, body.playing #scene { cursor: none; }
 body.talking, body.talking #scene { cursor: none; }
 body.talking #cross path { stroke: var(--navy); filter: drop-shadow(1px 0 0 var(--cream)) drop-shadow(-1px 0 0 var(--cream)) drop-shadow(0 1px 0 var(--cream)) drop-shadow(0 -1px 0 var(--cream)); }
 body.talking #ammo, body.talking #reload, body.talking #buttons, body.talking #ring { display: none; }
-#talk .bust { position: absolute; bottom: 9.5em; height: 66vh; aspect-ratio: 4 / 5; transition: filter 0.2s, transform 0.2s; animation: from-left 0.35s ease-out; }
-#talk .bust img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: bottom; }
+#talk .bust { position: absolute; bottom: 9.5em; height: 66vh; transition: filter 0.2s, transform 0.2s; animation: from-left 0.35s ease-out; }
+#talk .bust img { height: 100%; display: block; }
+/* The smallest of the elves. */
+#talk .bust.button { height: 58vh; }
 #talk .bust.left { left: calc(50% - min(30em, 44vw)); transform-origin: bottom left; }
 #talk .bust.right { right: calc(50% - min(30em, 44vw)); transform-origin: bottom right; animation-name: from-right; }
 #talk .bust.quiet { filter: brightness(0.62) saturate(0.75); transform: scale(0.94); }
