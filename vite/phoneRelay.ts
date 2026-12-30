@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { networkInterfaces } from 'node:os';
-import { dirname, join } from 'node:path';
+import { homedir, networkInterfaces } from 'node:os';
+import { join } from 'node:path';
 import type { Duplex } from 'node:stream';
 import QRCode from 'qrcode';
 import { generate } from 'selfsigned';
@@ -17,6 +17,35 @@ const HEARTBEAT = 1500;
 /** Close codes the phone page explains to the player. */
 const BUSY = 4001;
 const WRONG_TOKEN = 4003;
+/** Holds the private key, so it stays outside the project folder, which Vite serves. */
+const CERT_DIR = join(homedir(), '.holiday-cannon');
+
+/** Everything the phone page loads. The rest of the project stays off the network. */
+const PHONE_FILES = new Set([
+  '/phone.html',
+  '/src/phone/main.ts',
+  '/src/phone/style.css',
+  '/src/game/config.ts',
+  '/src/systems/phoneAim.ts',
+  '/@vite/client',
+  '/node_modules/vite/dist/client/env.mjs',
+]);
+const PHONE_FONTS = /^\/node_modules\/@fontsource\/(inter|patrick-hand)\/(latin-400\.css|files\/[\w-]+\.woff2?)$/;
+
+/** Compares the address as sent, so an encoded or relative path never matches. */
+export function phoneMayLoad(url = '') {
+  const path = url.split('?')[0];
+  return PHONE_FILES.has(path) || PHONE_FONTS.test(path);
+}
+
+/** Nothing for an address that makes no sense; anyone on the Wi-Fi can send one. */
+export function parseAddress(url = '/') {
+  try {
+    return new URL(url, 'http://relay');
+  } catch {
+    return null;
+  }
+}
 
 /** The Mac's address on the home network. Skips VPNs, which a phone on the Wi-Fi cannot reach. */
 function lanAddress() {
@@ -26,8 +55,8 @@ function lanAddress() {
 }
 
 /** Kept between runs, so Safari warns only once for each address. */
-async function certificate(ip: string, dir: string) {
-  const file = join(dir, `phone-cert-${ip}.json`);
+async function certificate(ip: string) {
+  const file = join(CERT_DIR, `phone-cert-${ip}.json`);
   try {
     const saved = JSON.parse(readFileSync(file, 'utf8')) as { key: string; cert: string; until: number };
     if (saved.until > Date.now()) return saved;
@@ -46,7 +75,7 @@ async function certificate(ip: string, dir: string) {
     ],
   });
   const kept = { key: made.private, cert: made.cert, until: end.getTime() - 7 * 864e5 };
-  mkdirSync(dirname(file), { recursive: true });
+  mkdirSync(CERT_DIR, { recursive: true, mode: 0o700 });
   writeFileSync(file, JSON.stringify(kept), { mode: 0o600 });
   return kept;
 }
@@ -68,7 +97,6 @@ export function phoneRelay(): Plugin {
       let tries = 0;
 
       const tell = (message: object) => games.forEach((g) => g.send(JSON.stringify(message)));
-      const pathOf = (req: IncomingMessage) => new URL(req.url ?? '/', 'http://relay');
 
       /** A dropped Wi-Fi connection says nothing, so silence counts as gone. */
       const watch = (ws: WebSocket) => {
@@ -114,17 +142,20 @@ export function phoneRelay(): Plugin {
 
       // Vite's own hot-reload socket shares this server, so other paths are left alone.
       server.httpServer?.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-        if (pathOf(req).pathname !== PATH) return;
+        if (parseAddress(req.url)?.pathname !== PATH) return;
         // Other websites open in the browser may not listen in.
         if (req.headers.origin !== `http://${req.headers.host}`) return void socket.destroy();
         sockets.handleUpgrade(req, socket, head, onGame);
       });
 
-      const { key, cert } = await certificate(ip, server.config.cacheDir);
-      const lan = createServer({ key, cert }, server.middlewares);
+      const { key, cert } = await certificate(ip);
+      const lan = createServer({ key, cert }, (req, res) => {
+        if (phoneMayLoad(req.url)) return server.middlewares(req, res);
+        res.writeHead(404).end();
+      });
       lan.on('upgrade', (req, socket, head) => {
-        const url = pathOf(req);
-        if (url.pathname !== PATH) return void socket.destroy();
+        const url = parseAddress(req.url);
+        if (url?.pathname !== PATH) return void socket.destroy();
         sockets.handleUpgrade(req, socket, head, (ws) => onPhone(ws, url));
       });
       lan.on('error', (e: NodeJS.ErrnoException) => {
